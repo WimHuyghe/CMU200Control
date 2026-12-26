@@ -1,0 +1,48 @@
+<!--
+  CMU 200 Control - control software for the R&S CMU 200 radio communication tester
+  Copyright (c) 2026 Wim Huyghe
+  Licensed under the MIT License. The full text is in the file LICENSE in the root of this project.
+  SPDX-License-Identifier: MIT
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- WPF0001: the Fluent theme is still marked as experimental; NU1701: SkiaSharp.Views.WPF comes with ScottPlot -->
+    <NoWarn>$(NoWarn);WPF0001;NU1701</NoWarn>
+    <RootNamespace>Cmu200.App</RootNamespace>
+    <AssemblyName>Cmu200Control</AssemblyName>
+    <Version>1.13.0</Version>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Product>CMU 200 Control</Product>
+    <Description>Spectrum analyzer, power meter, signal generator and frequency response analyzer with the R&amp;S CMU 200</Description>
+  </PropertyGroup>
+
+  <!-- publish: one exe per build (help and license embedded; the native libraries of WPF and SkiaSharp are unpacked on the first start) -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != '' And '$(SelfContained)' == 'true'">
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ScottPlot.WPF" Version="5.1.59" />
+    <ProjectReference Include="..\Cmu200.Core\Cmu200.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\app.png" />
+    <None Remove="Help\**\*" />
+    <EmbeddedResource Include="Help\**\*" LogicalName="Help/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="Help/LICENSE.txt" />
+    <EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES.txt" LogicalName="Help/THIRD-PARTY-NOTICES.txt" />
+  </ItemGroup>
+</Project>

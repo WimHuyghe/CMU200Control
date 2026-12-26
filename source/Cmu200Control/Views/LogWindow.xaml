@@ -1,0 +1,61 @@
+<!--
+  CMU 200 Control - control software for the R&S CMU 200 radio communication tester
+  Copyright (c) 2026 Wim Huyghe
+  Licensed under the MIT License. The full text is in the file LICENSE in the root of this project.
+  SPDX-License-Identifier: MIT
+-->
+<Window x:Class="Cmu200.App.Views.LogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Log" Width="900" Height="520" MinWidth="500" MinHeight="250" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource AppBackground}" Foreground="{DynamicResource TextPrimary}">
+    <DockPanel Margin="10">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" LastChildFill="False">
+            <Button DockPanel.Dock="Right" Content="Close" Width="90" IsCancel="True" Click="Close_Click"/>
+            <Button DockPanel.Dock="Left" Style="{StaticResource GhostButton}" Tag="&#xE8B7;" Content="Open the logs folder" Click="Folder_Click"
+                    Foreground="{DynamicResource TextPrimary}"/>
+            <Button DockPanel.Dock="Left" Style="{StaticResource GhostButton}" Tag="&#xE8C8;" Content="Copy all" Click="Copy_Click"
+                    Foreground="{DynamicResource TextPrimary}"/>
+            <Button DockPanel.Dock="Left" x:Name="CopyLines" Style="{StaticResource GhostButton}" Tag="&#xE8C8;" Content="Copy" Click="CopyLines_Click" IsEnabled="False"
+                    Foreground="{DynamicResource TextPrimary}" ToolTip="Copies the selected lines (Ctrl+C). Shift or Ctrl with a click selects more lines, a click on the selected line selects nothing."/>
+            <Button DockPanel.Dock="Left" Style="{StaticResource GhostButton}" Tag="&#xE894;" Content="Clear the list" Click="Clear_Click"
+                    Foreground="{DynamicResource TextPrimary}" ToolTip="Empties this list (the log files are kept)"/>
+            <CheckBox DockPanel.Dock="Left" x:Name="FollowBox" Content="Follow" IsChecked="True" Margin="12,0,0,0" VerticalAlignment="Center"
+                      ToolTip="Scroll to the newest entry"/>
+        </DockPanel>
+        <ListBox x:Name="List" SelectionMode="Extended" SelectionChanged="List_SelectionChanged" FontFamily="{StaticResource NumberFont}" FontSize="12.5" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                 Background="{DynamicResource InputBackground}" BorderBrush="{DynamicResource CardBorder}">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Padding" Value="6,1"/>
+                    <Setter Property="MinHeight" Value="0"/>
+                    <Setter Property="Margin" Value="0"/>
+                    <EventSetter Event="PreviewMouseRightButtonDown" Handler="Line_RightDown"/>
+                </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding TimeText}" Foreground="{DynamicResource TextSecondary}" Width="100"/>
+                        <TextBlock x:Name="Lvl" Text="{Binding LevelText}" Width="52" Foreground="{DynamicResource TextSecondary}"/>
+                        <TextBlock x:Name="Msg" Text="{Binding Message}"/>
+                    </StackPanel>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding LevelText}" Value="WARN">
+                            <Setter TargetName="Lvl" Property="Foreground" Value="{DynamicResource WarningBrush}"/>
+                            <Setter TargetName="Msg" Property="Foreground" Value="{DynamicResource WarningBrush}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding LevelText}" Value="ERROR">
+                            <Setter TargetName="Lvl" Property="Foreground" Value="{DynamicResource ErrorBrush}"/>
+                            <Setter TargetName="Msg" Property="Foreground" Value="{DynamicResource ErrorBrush}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding LevelText}" Value="BUS">
+                            <Setter TargetName="Msg" Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

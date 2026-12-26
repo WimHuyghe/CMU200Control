@@ -1,0 +1,18 @@
+<!--
+  CMU 200 Control - control software for the R&S CMU 200 radio communication tester
+  Copyright (c) 2026 Wim Huyghe
+  Licensed under the MIT License. The full text is in the file LICENSE in the root of this project.
+  SPDX-License-Identifier: MIT
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Cmu200.Core</RootNamespace>
+    <AssemblyName>Cmu200.Core</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.IO.Ports" Version="10.0.0" />
+  </ItemGroup>
+</Project>

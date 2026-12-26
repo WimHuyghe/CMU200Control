@@ -1,0 +1,14 @@
+<!--
+  CMU 200 Control - control software for the R&S CMU 200 radio communication tester
+  Copyright (c) 2026 Wim Huyghe
+  Licensed under the MIT License. The full text is in the file LICENSE in the root of this project.
+  SPDX-License-Identifier: MIT
+-->
+<Project>
+  <!-- for all projects in this folder: the license is also in the properties of the exe and the dll files -->
+  <PropertyGroup>
+    <Authors>Wim Huyghe</Authors>
+    <Copyright>Copyright (c) 2026 Wim Huyghe. MIT License</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+</Project>

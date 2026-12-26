@@ -1,0 +1,45 @@
+// CMU 200 Control - control software for the R&S CMU 200 radio communication tester
+// Copyright (c) 2026 Wim Huyghe
+// Licensed under the MIT License. The full text is in the file LICENSE in the root of this project.
+// SPDX-License-Identifier: MIT
+
+using Cmu200.App.Infrastructure;
+using Cmu200.App.Views;
+using Cmu200.Core.Instrument;
+using Cmu200.Core.Measure;
+
+namespace Cmu200.App.Model;
+
+/// <summary>A connector of the unit: what it is used for now, what it can do, and the page with its settings (−1 = there are none).</summary>
+public sealed record ConnectorRow(string Name, string Way, string Now, string Range, string Most, string Can, int Page = -1);
+
+/// <summary>What all connectors at the front and at the rear can do, and what they do now.</summary>
+public static class Routing
+{
+    public static readonly (IqPath Path, string Name)[] Receiver = [(IqPath.Bypass, "RF input (normal)"), (IqPath.BypassWithOutput, "RF input, also to the I/Q and IF outputs"), (IqPath.IqInOut, "I/Q inputs"), (IqPath.IfInIqInOut, "IF input, through the I/Q connectors"), (IqPath.IfInOut, "IF output to IF input")];
+    public static readonly (IqPath Path, string Name)[] Transmitter = [(IqPath.Bypass, "RF output (normal)"), (IqPath.BypassWithOutput, "RF output, also to the I/Q and IF outputs"), (IqPath.IqInOut, "I/Q inputs"), (IqPath.IfInIqInOut, "IF input, through the I/Q connectors"), (IqPath.IfInOut, "IF output to IF input")];
+    public static string Name((IqPath Path, string Name)[] of, IqPath p) => Array.Find(of, q => q.Path == p).Name;
+    public static string ReceiverText(IqPath p) => p switch { IqPath.Bypass => "The I/Q and IF connectors are not used.", IqPath.BypassWithOutput => "The received signal is also at I/Q CH 1, pins 11 and 12 (1 V EMF), and at IF 3 RX CH 1 OUT (10.7 MHz), for an oscilloscope or another receiver.", IqPath.IqInOut => "Measures the two baseband signals at I/Q CH 1, pins 8 and 9: at most ±0.5 V. The level is shown as if it came from the RF input.", IqPath.IfInIqInOut => "The signal comes in at IF 3 RX CH 1 IN: 10.7 MHz. Pins 11 and 12 of I/Q CH 1 must be connected to pins 8 and 9.", _ => "IF 3 RX CH 1 OUT must be connected to IN, for example through a filter of your own." };
+    public static string TransmitterText(IqPath p) => p switch { IqPath.Bypass => "The I/Q and IF connectors are not used.", IqPath.BypassWithOutput => "The I/Q signals of the modulator are also at I/Q CH 1, pins 5 and 6 (±1 V EMF), and the IF at IF 3 TX CH 1 OUT (13.85 MHz).", IqPath.IqInOut => "Your own I/Q signals at I/Q CH 1, pins 2 and 3 (±0.5 V), are modulated on the carrier: a vector modulator up to 2.7 GHz.", IqPath.IfInIqInOut => "The signal comes in at IF 3 TX CH 1 IN: 13.85 MHz. Pins 5 and 6 of I/Q CH 1 must be connected to pins 2 and 3.", _ => "IF 3 TX CH 1 OUT must be connected to IN, for example through a filter of your own." };
+
+    public static string Output(AudioOutput o) => !o.On ? "off" : o.Source switch { AudioSource.Dc => $"{Eng.Neat(o.UsedVolts, "V", 4)} DC", AudioSource.Follow => $"follows a {(o.FollowsFrequency ? "frequency" : "level")}: {Eng.Neat(o.UsedVolts, "V", 4)} DC", AudioSource.Demodulated => o.UsedVolts > 0 ? $"demodulated tone: {Eng.Neat(o.UsedFrequency, "Hz", 5)}, {Eng.Neat(o.UsedVolts, "V", 4)}" : "demodulated tone: none", _ => $"tone {Eng.Neat(o.UsedFrequency, "Hz", 5)}, {Eng.Neat(o.UsedVolts, "V", 4)}" };
+    /// <summary>The audio analyzer measures this input now.</summary>
+    public static bool Listens(MainWindow w, int n) => w.Running && w.Job == Job.Audio && w.Ui.Audio.Uses(n);
+    public static List<ConnectorRow> Front(MainWindow w, CmuInfo i)
+    {
+        var u = w.Ui; var l = new List<ConnectorRow>(); foreach (var c in i.Connectors) { var now = new List<string>(); if (c.IsInput && u.Input.Connector == c.Name) now.Add("selected input"); if (!c.IsInput && u.Generator.On && u.Generator.Output == c.Name) now.Add($"{w.Generator1.ToLowerInvariant()}, {Controls.Units.F(u.Generator.Level, "0.##")} dBm"); if (!c.IsInput && u.Generator.AuxOn && u.Generator.AuxOutput == c.Name) now.Add($"generator 2, {Controls.Units.F(u.Generator.AuxLevel, "0")} dBm"); l.Add(new(Pages.UnitPage.Label(c.Name), c.IsInput ? "input" : "output", now.Count > 0 ? string.Join(", ", now) : "–", Pages.UnitPage.Range(c, i), c.Name == "RF3" ? "None: output only" : RfLimits.Power(c.Name, i), c.Name == "RF3" ? "Never connect a signal here. Highest level of the generator" : c.Note + (!c.IsInput ? "" : c.Name == "RF4" ? ". More than +13 dBm (20 mW) destroys it" : c.Name == "RF1" && RfLimits.Because(i) is { Length: > 0 } why ? $". Only 2 W instead of 50 W, because of the option{(why.Length > 1 ? "s" : "")} {string.Join(" and ", why)}" : ""), c.IsInput ? 0 : MainWindow.GeneratorTab)); }
+        const string no = "Needs the option B41 (audio generator and analyzer)"; bool a = i.HasAudio; string outCan = "Tone 20 Hz to 21 kHz, DC voltage, a voltage that follows a measured level or frequency, or the demodulated tone. At most 20 mA", inCan = "Audio analyzer: level, distortion, SINAD, frequency, DC voltage. 1 MΩ", volts = a ? "0 to 5 V" : "–", sees = a ? "50 µV to 30 V" : "–", none = a ? "None: output only" : "–", top = a ? "30 V" : "–";
+        l.Add(new("AF OUT", "output", a ? Output(u.Audio.Ch[0].Out) : "–", volts, none, a ? outCan : no, a ? MainWindow.AudioTab : -1)); l.Add(new("AF IN", "input", Listens(w, 0) ? "being measured" : "–", sees, top, a ? inCan : no, a ? MainWindow.AudioTab : -1)); l.Add(new("AUX 2", "output", a ? Output(u.Audio.Ch[1].Out) : "–", volts, none, a ? "The same as AF OUT, with its own settings" : no, a ? MainWindow.AudioTab : -1)); l.Add(new("AUX 1", "input", Listens(w, 1) ? "being measured" : "–", sees, top, a ? "The same as AF IN, with its own settings" : no, a ? MainWindow.AudioTab : -1));
+        var pins = new[] { (T: u.Sweep.Trigger, N: "Spectrum"), (T: u.Signal.Trigger, N: "Signal"), (T: u.Power.Trigger, N: "Power"), (T: u.Response.Trigger, N: "Response") }.Where(t => t.T.Source == TriggerKind.External).Select(t => $"trigger of the page {t.N}, pin {t.T.Pin}").ToArray(); l.Add(new("AUX 3", "input", pins.Length > 0 ? string.Join(", ", pins) : "–", "0 and 3.3 or 5 V (TTL)", "5 V", "External trigger: usually pin 8, also pin 7 or 6; ground at pin 1 and at pins 9 to 15. Choose it as the Trigger of the page Spectrum, Signal, Power or Response. The trigger outputs only work in tests of mobile phones", 0));
+        l.Add(new("SPEECH", "both", "–", "–", "–", "Telephone handset for the speech test of a mobile phone. No function for other signals; only pin 8 has a supply of +5.2 V, at most 100 mA")); l.Add(new("DATA 1, DATA 2", "–", "–", "–", "–", "Reserved by the maker: this firmware has no function for them")); return l;
+    }
+    public static List<ConnectorRow> Rear(MainWindow w, CmuInfo i)
+    {
+        var u = w.Ui; var g = u.Generator; IqPath rx = u.Input.RxPath, tx = g.TxPath; bool RxIn = rx is IqPath.IqInOut or IqPath.IfInIqInOut, TxIn = tx is IqPath.IqInOut or IqPath.IfInIqInOut, rxOn = rx != IqPath.Bypass, txOn = tx != IqPath.Bypass; int me = MainWindow.ConnectTab; string On(bool on, string t) => on ? t : "–";
+        List<ConnectorRow> l = [new("REF IN", "input", i.ReferenceExternal ? $"used, {Eng.Neat(i.ReferenceFrequency, "Hz", 8)}, {(i.ReferenceLocked ? "locked" : "NOT locked")}" : "–", "0.5 to 2 V, 50 Ω", "2 V", "External reference frequency, 10 kHz to 52 MHz", me), new("REF OUT 1", "output", i.ReferenceExternal ? "the reference of REF IN" : "10 MHz of this unit", "more than 1.4 V p-p", "None: output only", "Always on: the reference for other instruments"), new("REF OUT 2", "output", g.ClockOn ? $"clock {Eng.Neat(40e6 / g.ClockDivider, "Hz", 5)}" : "–", "more than 1 V p-p", "None: output only", "Clock of 40 MHz divided by 1 to 32", me)];
+        // these connectors have no function without the option B17
+        if (i.HasIq) l.AddRange([new("I/Q CH 1", "both", string.Join(", ", new[] { On(TxIn, "generator input"), On(txOn, "generator output"), On(RxIn, "receiver input"), On(rxOn, "receiver output") }.Where(s => s != "–").DefaultIfEmpty("–")), "in ±0.5 V, out ±1 V without load", "±0.5 V", "I and Q in and out, 50 Ω. Generator: in at pins 2 and 3, out at pins 5 and 6. Receiver: in at pins 8 and 9, out at pins 11 and 12. Ground: pins 1, 4, 7, 10, 13", me),
+            new("IF 3 RX CH 1", "both", On(rxOn, rx is IqPath.IfInIqInOut or IqPath.IfInOut ? "in and out" : "output"), "output up to +4 dBm", "+2 dBm", "Intermediate frequency of the receiver, 10.7 MHz, 50 Ω", me), new("IF 3 TX CH 1", "both", On(txOn, tx is IqPath.IfInIqInOut or IqPath.IfInOut ? "in and out" : "output"), "output up to −5 dBm", "−5 dBm", "Intermediate frequency of the generator, 13.85 MHz, 50 Ω", me)]);
+        l.AddRange([new("AUX 4", "input", "–", "TTL", "5 V", "Only in units that were ordered so: takes the place of AUX 3 as the trigger input"), new("AUX", "output", "–", "+5.2 V, 100 mA", "None: output only", "Supply at pin 2. No signals"), new("SERVICE", "–", "–", "–", "–", "Only for the maintenance of the unit")]); return l;
+    }
+}

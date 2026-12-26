@@ -1,0 +1,11 @@
+# build output
+bin/
+obj/
+.vs/
+*.user
+*.suo
+__pycache__/
+
+# the published program is attached to the GitHub release, not committed
+publish/
+release/

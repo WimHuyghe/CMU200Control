@@ -86,6 +86,8 @@ Saves the selected curves, or all visible ones when nothing is selected, as one 
 
 The plus puts copies of the curves that are shown in the list, with the time in their name. They stay in the plot, so the next measurement can be compared with them.
 
+On the page Response it is the same: what is shown there (now, minimum, maximum, average) comes in the list.
+
 #### Example: does this ferrite help?
 
 1. Measure the spectrum with the Maximum curve on for some seconds, press Keep.
@@ -147,6 +149,7 @@ The offset is added to the result, for example the gain of an antenna in dB.
 
 Name, color, line and width of a stored curve, and the settings of its measurement.
 
+- **Color**: 24 clearly different ones. New curves take the next color that is not in use.
 - **Offset**: a number that is added to all values, in the unit of the curve. −3 makes the curve 3 dB lower. Two offsets add up.
 - **Notes**: whatever you want to remember, for example the serial number of the device or the length of the cable. They are shown when the mouse is on the curve in the list, and they are saved in its CSV file.
 

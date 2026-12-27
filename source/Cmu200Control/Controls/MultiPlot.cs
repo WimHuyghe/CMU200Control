@@ -46,6 +46,8 @@ public sealed class Curve
     public bool ForX { get; init; } = true;
     /// <summary>Not drawn: it only gives the axes, for a plot that shows nothing but the persistence.</summary>
     public bool Hidden { get; init; }
+    /// <summary>A name that stands at the left side of the plot, with a line to this curve; empty = none.</summary>
+    public string Label { get; init; } = "";
     /// <summary>One level over the whole width of the plot, however it is scrolled: the first value of <see cref="Y"/>.</summary>
     public bool Across { get; init; }
     /// <summary>The values that decide the automatic y scale instead of all values of the curve (trend: the readings with the output on).</summary>
@@ -70,7 +72,7 @@ public sealed class MultiPlot : UserControl, IScalable
         public List<AxisGroup> Groups = [];
         public ScottPlot.Plottables.VerticalLine? Ruler, CursorA, CursorB;
         public ScottPlot.Plottables.HorizontalLine? LevelC, LevelD;
-        public FlagLayer? Flags; public PeakLayer? Peaks;
+        public FlagLayer? Flags; public PeakLayer? Peaks; public LabelLayer? Labels;
     }
     public sealed record View(double Left, double Right, Dictionary<string, (double Lo, double Hi)> Y, bool AutoX, bool AutoY);
 
@@ -326,7 +328,7 @@ public sealed class MultiPlot : UserControl, IScalable
             pane.CursorA = CursorsOn && double.IsFinite(Tx(CursorA)) ? Line(Tx(CursorA), "#D6D6DC", "A") : null;
             pane.CursorB = CursorsOn && double.IsFinite(Tx(CursorB)) ? Line(Tx(CursorB), "#D6D6DC", "B") : null;
             AddLevels(pane);
-            AddPoints(pane);
+            AddPoints(pane); AddLabels(pane);
             plot.Axes.Right.MinimumSize = LevelsOn || DateX ? 26 : 0;
             plot.Axes.Top.MinimumSize = _marks.Count > 0 || CursorsOn ? 26 : 12;
             if (Separate) plot.Layout.Fixed(new PixelPadding(88, 36, pane == _panes[^1] ? 52 : 12, first && (_marks.Count > 0 || CursorsOn) ? 28 : 8)); else { plot.Axes.Left.MinimumSize = 82; plot.Layout.Default(); }
@@ -366,6 +368,18 @@ public sealed class MultiPlot : UserControl, IScalable
             var peaks = Of(q => !q.Dot && !q.Flag); if (peaks.Count > 0) { var layer = pane.Peaks = new PeakLayer(peaks); pane.Control.Plot.Add.Plottable(layer); layer.Axes.YAxis = g.Axis; }
             var flags = Of(q => q.Flag); if (flags.Count > 0) { var layer = pane.Flags = new FlagLayer(flags, pane.Peaks); pane.Control.Plot.Add.Plottable(layer); layer.Axes.YAxis = g.Axis; }
         }
+    }
+
+    /// <summary>The names of the curves at the left side; the automatic x scale keeps room for them.</summary>
+    private void AddLabels(Pane pane)
+    {
+        pane.Labels = null; var l = pane.Groups.SelectMany(g => g.Curves.Where(c => c.Label.Length > 0 && !c.Hidden).Select(c => (c.Label, c.Color, LogX ? [.. c.X.Select(Tx)] : c.X, LogY ? [.. c.Y.Select(Ty)] : c.Y, g.Axis))).ToList(); if (l.Count == 0) return; pane.Labels = new LabelLayer(l); pane.Control.Plot.Add.Plottable(pane.Labels);
+    }
+    /// <summary>The labels of the curves as they were drawn the last time (tests).</summary>
+    public IReadOnlyList<(string Text, Rect Box, Point Curve)> LabelPlaces => _panes.Count > 0 ? _panes[0].Labels?.Drawn ?? [] : [];
+    private (double, double) WithLabels((double Lo, double Hi) r)
+    {
+        string[] t = [.. _curves.Where(c => c.Label.Length > 0 && !c.Hidden).Select(c => c.Label)]; if (t.Length == 0) return r; double wide = Math.Max(200, (ActualWidth > 0 ? ActualWidth : 900) - 110), part = Math.Min(.5, LabelLayer.Room(t) * LabelLayer.Columns(t.Length, (ActualHeight > 0 ? ActualHeight : 500) - 80) / wide); return (r.Hi - (r.Hi - r.Lo) / (1 - part), r.Hi);
     }
 
     private string LimitKey(AxisGroup g) => g.Key + (LogY ? "|log" : "");
@@ -489,7 +503,7 @@ public sealed class MultiPlot : UserControl, IScalable
             foreach (var v in c.X) { double x = Tx(v); if (!double.IsFinite(x)) continue; lo = Math.Min(lo, x); hi = Math.Max(hi, x); }
         if (!(hi >= lo)) return DateX ? (DateTime.Now.AddMinutes(-5).ToOADate(), DateTime.Now.ToOADate()) : (0, 1);
         if (DateX) return hi - lo < 1.0 / 86400 ? (hi - 1.0 / 86400, hi) : (lo, hi);
-        return PlotKit.AutoRange(lo, hi, XUnit, 0.02);
+        return WithLabels(PlotKit.AutoRange(lo, hi, XUnit, 0.02));
     }
 
     /// <summary>Every further axis gets a little more room above, so curves with the same shape (light and monitor current) do not cover each other.</summary>
@@ -532,6 +546,14 @@ public sealed class MultiPlot : UserControl, IScalable
 
     private View Present() => new(_x1, _x2, new Dictionary<string, (double, double)>(_limits), AutoX, AutoY);
     private void Push(View? v = null) { _back.Add(v ?? Present()); if (_back.Count > 50) _back.RemoveAt(0); }
+
+    /// <summary>The zoom, the automatic scales and the typed limits of now, for a plot that shows something else for a while.</summary>
+    public object Remember() => (Present(), new Dictionary<string, (double? Lo, double? Hi)>(_pins), _back.Count);
+    /// <summary>Puts back what <see cref="Remember"/> gave.</summary>
+    public void Restore(object was)
+    {
+        var (v, pins, back) = ((View, Dictionary<string, (double? Lo, double? Hi)>, int))was; (_x1, _x2, AutoX, AutoY) = (v.Left, v.Right, v.AutoX, v.AutoY); _limits.Clear(); foreach (var (k, l) in v.Y) _limits[k] = l; _pins.Clear(); foreach (var (k, p) in pins) _pins[k] = p; if (_back.Count > back) _back.RemoveRange(back, _back.Count - back); ViewChanged?.Invoke();
+    }
 
     /// <summary>Returns to the view before the last zoom or scroll.</summary>
     public void Back()

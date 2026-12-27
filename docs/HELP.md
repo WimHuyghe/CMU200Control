@@ -2,7 +2,7 @@
 
 # CMU 200 Control
 
-Makes a general RF laboratory of the Rohde &amp; Schwarz CMU 200: spectrum analyzer, signal analyzer, power meter, signal generator and frequency response analyzer, from 100 kHz to 2.7 GHz. Wizards lead through complete measurements. With the built-in simulator everything can be tried without the unit.
+Makes a general RF laboratory of the Rohde &amp; Schwarz CMU 200: spectrum analyzer, signal analyzer, power meter, signal generator and frequency response analyzer. The receiver works from 10 MHz to 2.7 GHz, the generators start at 100 kHz. Wizards lead through complete measurements. With the built-in simulator everything can be tried without the unit.
 
 > [!WARNING]
 > **Check the level before you connect a signal.** RF 4 IN is destroyed above +13 dBm (20 mW). Never connect a signal to RF 3 OUT. See [Connectors and highest levels](#connectors).
@@ -33,6 +33,7 @@ Makes a general RF laboratory of the Rohde &amp; Schwarz CMU 200: spectrum analy
 - [Power](#power)
   - [Trigger](#trigger)
 - [Response](#response)
+  - [Does it drift? Several sweeps together](#sweeps)
   - [Is the calibration good?](#direct)
 - [Audio](#audio)
   - [What the audio outputs can give](#afout)
@@ -171,6 +172,7 @@ Hold the mouse still on a button to see its name. All plots, also those of the w
 - **Ruler**: follows the mouse and shows the values of all curves.
 - **Right click**: a menu for the place under the mouse, for example to add a marker, to zoom in there, or to use this frequency on another page.
 - **Legend**: in the plot at the upper right and transparent. Its button has other places, and a background.
+- **Colors**: 24 clearly different ones, the same in every plot. With more curves the colors come again with another line pattern. For another color: right click on the curve in the list, **Color**.
 - The buttons have the same order above every plot: what is shown, scales, ruler, cursors and legend, open files, disk, own window.
 - **Open**: the folder above a plot opens curves from CSV and Touchstone files. They can also be dropped on the window.
 - **Own window**: the arrow at the top right gives the plot its own window, also on another screen. Everything keeps working.
@@ -284,7 +286,7 @@ The number of points follows from the span and the resolution bandwidth, so no l
 
 ### Persistence
 
-The color shows how often each level occurs, like the intensity grading of an oscilloscope. A short or rare signal stays visible under a strong one. It is made of the same spectra as the envelope: **Statistics of** sets how many, and the tooltip of the button tells how much time that is. The white line is the last spectrum; the button **Now** takes it away, so that only the colors are left.
+The color shows how often each level occurs, like the intensity grading of an oscilloscope. A short or rare signal stays visible under a strong one. It is made of the same spectra as the envelope: **Statistics of** sets how many, and the tooltip of the button tells how much time that is. The white line is the last spectrum; the button **Now** takes it away, so that only the colors are left. The page [Response](#sweeps) has the same for its sweeps.
 
 ![Persistence of a carrier with frequency modulation](img/12_persistence.png)
 
@@ -422,11 +424,11 @@ The pages Spectrum, Signal, Power and Response can wait for an external signal: 
 
 In the reference: [typical settings](reference/page-response.md#ref-tab-response) · [level](reference/page-response.md#ref-response-level) · [calibration](reference/page-response.md#ref-response-calibration) · [analysis](reference/page-response.md#ref-device-analysis)
 
-Generator 1 steps through the frequencies and the receiver follows: about 25 points per second. "Follow the level" measures weak points again with a more sensitive input, for deep stop bands.
+Generator 1 steps through the frequencies and the receiver follows: about 25 points per second. The range starts at 10 MHz: the generator can go lower, but the receiver cannot. "Follow the level" measures weak points again with a more sensitive input, for deep stop bands.
 
 ![Frequency response](img/05_response.png)
 
-1. Connect the two cables directly to each other and press **Direct**. This curve becomes 0 dB. For a measurement at several levels, "Calibrate at every level" measures it at each of them: more accurate, but slower. Leave the cables connected until the result appears. Look at the curve and choose **Accept** or **Reject**, see [below](#direct).
+1. Connect the two cables directly to each other and press **Direct**. This curve becomes 0 dB. For a measurement at several levels, "Calibrate at every level" measures it at each of them: more accurate, but slower. The curve grows in the plot while it is measured, so a wrong connection is visible at once. Leave the cables connected until the result appears. Look at the curve and choose **Accept** or **Reject**, see [below](#direct).
 2. Put the device between the cables and press **Run** or **Single**.
 3. Read the results under the plot: kind of device, loss, bandwidth, ripple and attenuation, with their certainty.
 
@@ -443,9 +445,27 @@ Generator 1 steps through the frequencies and the receiver follows: about 25 poi
 
 **Values of a component:** open the tab **Component** under the plot and press **Series** (the component is in the line) or **Shunt** (from the line to ground). The plot changes to the impedance with the fit, and goes back when you leave this tab. The button that is used is blue; the other one changes over.
 
+<a id="sweeps"></a>
+
+### Does it drift? Several sweeps together
+
+With **Run** the sweeps follow each other. The buttons above the plot show them together, as on the page Spectrum: **Now**, **Minimum**, **Maximum**, **Average**, **Envelope** and **Persistence**. **Statistics of** sets how many sweeps count, and the curved arrow starts again. The number of sweeps and their time are above the plot.
+
+![An amplifier that warms up: envelope, minimum, maximum and average of 41 sweeps](img/25_sweeps.png)
+
+The picture shows an amplifier that warms up. The first line of the results, **Largest change**, tells how much the curve moved, where, and whether the last sweep is higher or lower than the first. When the device is steady, the envelope is hardly wider than the line.
+
+With several levels every level has its own statistics. When Now is off, the results come from the average, the maximum or the minimum that is shown. New settings start again; a new calibration does not, because the sweeps are kept without it.
+
 <a id="direct"></a>
 
 ### Is the calibration good?
+
+**While it is measured** the plot shows the points of the calibration, with the earlier one in gray. After a few points a warning tells when hardly any signal arrives or the loss is much too high: press Stop, correct the connection and start again. The wizards also show the curve while they measure.
+
+![A calibration with an attenuator still in between: the warning comes after a few points](img/25_calibration_wrong.png)
+
+**An earlier calibration**: the eye beside it shows or hides it as a curve in the plot, also together with the response. The card tells its loss and whether it is smooth. So you see whether you can still use it, or want to measure it again.
 
 After a calibration with **Direct** a window shows the measured curve, with the earlier calibration as a dashed line. Two good cables lose a little more with a higher frequency, without jumps. The text tells the loss, whether the curve is smooth, and what changed since the last time. A deep notch, a step, or a loss that is larger at low frequencies comes from a bad cable or a loose connector.
 
@@ -654,6 +674,7 @@ Press **Wizards** (F9). A wizard asks for the settings, shows how to connect the
 
 - A wizard opens on the full screen.
 - Drag the space between the boxes for other sizes, for example to see all results at once. The sizes are the same for all wizards and are remembered; a double click gives the sizes of the start.
+- In the plots of the amplifier every curve has its frequency at its left end. The legend is off there; its button shows it.
 - **Open on the page Response** closes the wizard and shows the curve on that page, with all its functions.
 
 ![The list of wizards](img/d_wizards.png)
@@ -829,6 +850,8 @@ Complete measurements with settings that work. Change the frequencies for your o
 | Noise figure | Wizard Noise figure | Noise source 15 dB ENR, RF 4 IN | 0.5 to 4 dB |
 | Does it oscillate? | Page Spectrum | No input signal, full span, Maximum | No lines at all |
 
+**Does the gain change while it warms up?** Page Response, **Statistics of** all since the reset, **Envelope** on. Press Run and switch the amplifier on. After ten minutes the line Largest change gives the drift in dB. Press the curved arrow and look again: when the envelope stays narrow, the amplifier is warm.
+
 <a id="ex-antenna"></a>
 
 ### Match of an antenna
@@ -844,7 +867,7 @@ Complete measurements with settings that work. Change the frequencies for your o
 ### A quartz crystal
 
 1. Solder it in a small fixture in the line. Wizards, **Component**, Quartz crystal, Series.
-2. For 10 MHz: 9.99 to 10.02 MHz, 401 points, −20 dBm, bandwidth 1 kHz, wait 10 ms.
+2. For 12 MHz: 11.99 to 12.03 MHz, 401 points, −20 dBm, bandwidth 1 kHz, wait 10 ms.
 3. The curve has a peak (series resonance) and just above it a dip (parallel resonance).
 4. The result gives the series resistance (10 to 50 Ω is normal), the capacitance of the housing (3 to 7 pF) and the quality factor (20 000 to 200 000).
 

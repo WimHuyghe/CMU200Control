@@ -442,7 +442,14 @@ list			response show	What the curve shows.\nGain: output against input.\nReturn 
 switch	@log x	Log X	log scale	Logarithmic frequency axis\nEvery decade gets the same width. For wide ranges and for the slope of filters.
 switch		Fit	component fit	Finds the values of a component (R, L, C, resonance, quartz) that give the measured curve\nThen compare the dashed curve with the measured one: they must fall on each other.
 field		Smooth	smooth	Range: 1 … 101\nSmoothing: the average over this odd number of neighboring points; 1 = off
-button		Keep	keep	Puts the curve in the list (F8)\nStored curves stay when the measurement goes on, so you can compare before and after a change. They are only in memory: save them as a file to keep them.
+switch	@now	Now	statistics	The last sweep. It can be off beside every other choice here; the results then come from the average, the maximum or the minimum that is shown.\nThe curve moves with the signal. For a quiet curve look at the average.
+switch	@min	Minimum	statistics	The lowest value at every point\nWhat is there all the time, also under signals that come and go.
+switch	@max	Maximum	statistics	The highest value at every point\nRun it for some minutes to find signals that are there only now and then. The curved arrow starts again.
+switch	@average	Average	statistics	The mean power at every point. How many sweeps are used for the minimum, maximum, average, envelope and persistence is set under Statistics of in the panel at the left.\nMakes the noise smooth: signals that are 3 dB above it become visible. 100 spectra give ±0.4 dB.
+switch	@envelope	Envelope	statistics	The band between the lowest and the highest values. It shows a drift, for example of an amplifier that warms up.\nShows at once how much the level changes at every frequency.
+switch	@persistence	Persistence	persistence	The color tells how often each value occurs. Blue is rare, red is often.\nIt is made of the same sweeps as the minimum, maximum, average and envelope.\nUse it for signals that change, for bursts, and for interference under a strong signal. Switch "Now" off to see only the colors.
+button		Reset	statistics	Minimum, maximum, average, envelope and persistence start again\nPress it after every change of the signal or of the device, or the old values stay in the maximum.
+button		Keep	keep	Puts the curves that are shown (now, minimum, maximum, average) in the list (F8)\nStored curves stay when the measurement goes on, so you can compare before and after a change. They are only in memory: save them as a file to keep them.
 button		Fit all		Scales both axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.\nOne time only: the next curve can be outside the plot again when Auto X and Auto Y are off.
 switch	@auto x	Auto X		The x axis always shows all data. Zooming or scrolling with the mouse switches it off.\nWhile it is green, the plot jumps back to the whole range with every new curve.
 switch	@auto y	Auto Y		The y axes are scaled to the visible data. Zooming or scrolling with the mouse switches it off.\nSwitch it on when the level changes much, off when you want to compare: with a held scale a change of 1 dB stays visible. Zooming or scrolling up and down switches it off.
@@ -506,7 +513,7 @@ switch	@max	Maximum	statistics	The highest level at every frequency (max hold)\n
 switch	@average	Average	statistics	The mean power at every frequency. How many spectra are used for the minimum, maximum, average, envelope and persistence is set under Statistics of in the panel at the left.\nMakes the noise smooth: signals that are 3 dB above it become visible. 100 spectra give ±0.4 dB.
 switch	@envelope	Envelope	statistics	The band between the lowest and the highest levels\nShows at once how much the level changes at every frequency.
 switch	@persistence	Persistence	persistence	The color tells how often each level occurs, so short or rare signals stay visible under strong ones. Blue is rare, red is often.\nIt is made of the same spectra as the minimum, maximum, average and envelope: all since the reset. An older spectrum disappears. The number is set under Statistics of in the panel at the left.\nUse it for signals that change, for bursts, and for interference under a strong signal. Switch "Now" off to see only the colors.
-button		Reset	statistics	Minimum, maximum, average, envelope and persistence start again\nPress it after every change of the signal, or the old signal stays in the maximum.
+button		Reset	statistics	Minimum, maximum, average, envelope and persistence start again\nPress it after every change of the signal or of the device, or the old values stay in the maximum.
 button		Keep	keep	Puts the curves that are shown (now, minimum, maximum, average) in the list (F8)\nStored curves stay when the measurement goes on, so you can compare before and after a change. They are only in memory: save them as a file to keep them.
 switch	@peaks	Peaks	peak marks	Arrows at the highest peaks, with the frequency. How they are found is set under Peaks below the plot.\nHandy for a first look: which frequencies are there? The table Peaks has the same peaks with their levels.
 switch		Markers	marker	Shows or hides them in the plot. There are none yet: press here for the first one, at the highest peak.\nGreen: the markers are drawn. The check marks in the table hide single ones.
@@ -629,6 +636,8 @@ field				Range: −200 … 100 dBm\nReference level
 list		Bandwidth		Bandwidth of the receiver. Narrow: lower noise floor, but slower.\nChoices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
 === response calibration
 button		Direct		Connect the cable from the generator directly to the cable of the input, without the device, then press this button
+button		Remove this calibration		It is gone, also after a restart of the program. Without it the curve has the loss of the cables in it.
+switch		Show in the plot		This calibration as a curve of its own, to see whether you want to use it or measure it again\nThe curve is dashed. It can be shown with the response or alone. Is it smooth, and is its loss as you expect? Then you can use it; when not, measure it again. Click again to hide it.
 check		Use the calibration		Off: the level at the input minus the level of the generator, without correction of cables and connectors
 button		Open		Leave the measuring port of the bridge open, then press this button\nLeave the measuring port of the bridge open: everything comes back, with the sign +. Together with Short this is the 0 dB line.
 button		Short		Put a short circuit on the measuring port, then press this button\nEverything comes back with the sign −. The average of Open and Short takes the errors of the bridge out.
@@ -669,8 +678,8 @@ switch		Series	component fit	The component is in the line, between the generator
 switch		Shunt	component fit	The component is between the line and ground: for 0.05 Ω to 500 Ω.\nShows |Z| shunt and switches the fit on.
 === response settings
 list		Measure	response job	Transmission: gain or loss against frequency.\nReflection: return loss and VSWR of an antenna or input, with a directional bridge or coupler.\nLevel sweep: gain at one frequency against the level, for the compression point.\nChoices: Transmission · Reflection · Level sweep
-field		Start	response span	Range: 100 kHz … 2.7 GHz\nFirst frequency of the generator
-field		Stop	response span	Range: 100 kHz … 2.7 GHz\nLast frequency of the generator
+field		Start	response span	Range: 10 MHz … 2.7 GHz\nFirst frequency of the generator
+field		Stop	response span	Range: 10 MHz … 2.7 GHz\nLast frequency of the generator
 field		Points	response span	Range: 2 … 10001\nNumber of frequencies; about 25 points per second
 list		Steps	response span	Logarithmic: the same number of points in every decade\nChoices: Equal steps · Logarithmic
 field		Level	response level	Range: −90 … 13 dBm\nLevel of the generator at the device
@@ -679,18 +688,19 @@ list		Receiver	response receiver	Where the receiver measures. Harmonics: distort
 list		Bandwidth	response bandwidth	Bandwidth of the receiver. Narrow: lower noise floor, but slower.\nChoices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
 field		Wait	response wait	Range: 0 … 10 s\nExtra time after every step, for a device that settles slowly (crystals, narrow filters)
 field		Averages	response span	Range: 1 … 1000\nReadings at every point
+list		Statistics of	statistics	The complete sweeps that the curves Minimum, Maximum, Average and Envelope and the persistence are made of: the last ones, or all since the reset. In gray: about how long that many sweeps take with the present settings.\nChoices: All since the reset · 5 sweeps · 10 sweeps · 20 sweeps · 50 sweeps · 100 sweeps · 200 sweeps · 500 sweeps
 check		Follow the level	response level	Weak points are measured again with a more sensitive input: about 40 dB more range, but slower on steep slopes\nSwitch it on for filters with more than 70 dB attenuation.
 list		Trigger	trigger	What starts a sweep of the generator. The generator is already on at the first frequency; the first point is measured about 30 ms after the trigger.\nExternal: a digital signal (TTL) at the connector AUX 3 at the front.\nChoices: None: free running · External (AUX 3)
-field		Frequency	response span	Range: 100 kHz … 2.7 GHz\nFrequency of the level sweep
+field		Frequency	response span	Range: 10 MHz … 2.7 GHz\nFrequency of the level sweep
 field		From	response family	Range: −90 … 13 dBm\nFirst level
 field		To	response family	Range: −90 … 13 dBm\nLast level
 field		Step	response family	Range: 0.1 … 60 dB\nStep of the level
 === response show
 list				What the curve shows.\nGain: output against input.\nReturn loss, VSWR: with a bridge.\n|Z| series: component in the line; |Z| shunt: component from the line to ground.\nChoices: Gain · Level · Return loss · VSWR · |Z| series · |Z| shunt
 === response span
-field		Start		Range: 100 kHz … 2.7 GHz\nFirst frequency of the generator
-field		Stop		Range: 100 kHz … 2.7 GHz\nLast frequency of the generator
-field		Frequency		Range: 100 kHz … 2.7 GHz\nFrequency of the level sweep
+field		Start		Range: 10 MHz … 2.7 GHz\nFirst frequency of the generator
+field		Stop		Range: 10 MHz … 2.7 GHz\nLast frequency of the generator
+field		Frequency		Range: 10 MHz … 2.7 GHz\nFrequency of the level sweep
 === response wait
 field		Wait		Range: 0 … 10 s\nExtra time after every step, for a device that settles slowly (crystals, narrow filters)
 === routing
@@ -804,7 +814,7 @@ switch	@min	Minimum		The lowest level at every frequency\nWhat is there all the 
 switch	@max	Maximum		The highest level at every frequency (max hold)\nRun it for some minutes to find signals that are there only now and then. The curved arrow starts again.
 switch	@average	Average		The mean power at every frequency. How many spectra are used for the minimum, maximum, average, envelope and persistence is set under Statistics of in the panel at the left.\nMakes the noise smooth: signals that are 3 dB above it become visible. 100 spectra give ±0.4 dB.
 switch	@envelope	Envelope		The band between the lowest and the highest levels\nShows at once how much the level changes at every frequency.
-button		Reset		Minimum, maximum, average, envelope and persistence start again\nPress it after every change of the signal, or the old signal stays in the maximum.
+button		Reset		Minimum, maximum, average, envelope and persistence start again\nPress it after every change of the signal or of the device, or the old values stay in the maximum.
 === step
 button		The first spectrum (Home)		Goes to the oldest spectrum in the memory.
 button		Previous spectrum (left arrow; with Shift 10 spectra)		One spectrum older. The marker line in the waterfall moves with it.
@@ -985,9 +995,9 @@ button		Close		Closes the window. The settings are kept. A result of a wizard is
 button		Next		Goes to the next step. It is gray until this step has what it needs, for example a finished calibration.
 list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
 list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
-field		Frequency		Range: 100 kHz … 2.7 GHz\nFrequency of the level sweep, or the first one
+field		Frequency		Range: 10 MHz … 2.7 GHz\nFrequency of the level sweep, or the first one
 field		Number		Range: 1 … 21\nNumber of frequencies: with more than one, the compression point is shown against frequency
-field		Last frequency		Range: 100 kHz … 2.7 GHz\nLast frequency, when the number is more than 1
+field		Last frequency		Range: 10 MHz … 2.7 GHz\nLast frequency, when the number is more than 1
 field		Level from		Range: −90 … 13 dBm at RF3\nLowest input level: 20 to 30 dB below the expected compression
 field		Level to		Range: −90 … 13 dBm at RF3\nHighest input level. The amplifier must stand this level.
 field		Step		Range: 0.1 … 10 dB\nStep of the level
@@ -1005,8 +1015,8 @@ field		Known bandwidth	device analysis	Range: 0 … 2.7 GHz\nThe expected bandwi
 list		Edges at	device analysis	The level against the highest gain where the bandwidth is measured: usually −3 dB, for some filters −1 or −6 dB\nChoices: −0.5 dB · −1 dB · −3 dB · −6 dB · −10 dB · −20 dB · −40 dB · −60 dB
 list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
 list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
-field		Start		Range: 100 kHz … 2.7 GHz\nFirst frequency
-field		Stop		Range: 100 kHz … 2.7 GHz\nLast frequency
+field		Start		Range: 10 MHz … 2.7 GHz\nFirst frequency
+field		Stop		Range: 10 MHz … 2.7 GHz\nLast frequency
 field		Points		Range: 5 … 5001\nNumber of frequencies; about 25 points per second
 list		Steps		Logarithmic: the same number of points in every decade\nChoices: Equal steps · Logarithmic
 field		Level		Range: −90 … 13 dBm at RF3\nLevel of the generator. Passive devices: about −10 dBm. Amplifiers: so low that they do not saturate.
@@ -1019,8 +1029,8 @@ list		Component		Sets good starting values for the sweep\nChoices: Resistor, coi
 list		In the fixture		Series: for 5 Ω to 20 kΩ. Shunt: for 0.05 to 500 Ω\nChoices: Series: in the line · Shunt: from line to ground
 list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
 list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
-field		Start		Range: 100 kHz … 2.7 GHz\nFirst frequency. For a quartz: just below the frequency that is printed on it.
-field		Stop		Range: 100 kHz … 2.7 GHz\nLast frequency
+field		Start		Range: 10 MHz … 2.7 GHz\nFirst frequency. For a quartz: just below the frequency that is printed on it.
+field		Stop		Range: 10 MHz … 2.7 GHz\nLast frequency
 field		Points		Range: 5 … 5001\nNumber of frequencies; about 25 points per second
 list		Steps		Logarithmic: the same number of points in every decade\nChoices: Equal steps · Logarithmic
 field		Level		Range: −90 … 13 dBm at RF3\nLevel of the generator. Small quartz crystals: −20 dBm or lower.
@@ -1046,7 +1056,7 @@ switch		Your own I/Q signals to RF		The unit works as a vector modulator for the
 switch		I/Q signals of a received signal		The unit works as a receiver; an oscilloscope shows the two baseband signals.
 switch		Test an I/Q demodulator		Measures the two outputs of your own circuit: balance, 90° error, offset and mirror signal.
 switch		Your own filter in the IF path		Your filter for 10.7 MHz comes in the receiver of the unit, and its curve is measured.
-field		Frequency		Range: 100 kHz … 2.7 GHz\nFrequency of the RF signal
+field		Frequency		Range: 10 MHz … 2.7 GHz\nFrequency of the RF signal
 field		Test tone		Range: 100 Hz … 1 MHz\nDistance of the test signal from the center
 list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
 list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
@@ -1055,8 +1065,8 @@ button		Close		Closes the window. The settings are kept. A result of a wizard is
 button		Next		Goes to the next step. It is gray until this step has what it needs, for example a finished calibration.
 list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
 list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
-field		Input from		Range: 100 kHz … 2.7 GHz\nFirst frequency at the input of the mixer
-field		to		Range: 100 kHz … 2.7 GHz\nLast frequency at the input of the mixer
+field		Input from		Range: 10 MHz … 2.7 GHz\nFirst frequency at the input of the mixer
+field		to		Range: 10 MHz … 2.7 GHz\nLast frequency at the input of the mixer
 field		Oscillator		Range: 0 … 10 GHz\nFrequency of the local oscillator
 list		Output		The product that is measured at the output of the mixer\nChoices: Difference of the two · Sum of the two
 field		Points		Range: 5 … 5001\nNumber of frequencies; about 25 points per second
@@ -1098,8 +1108,8 @@ button		Close		Closes the window. The settings are kept. A result of a wizard is
 button		Next		Goes to the next step. It is gray until this step has what it needs, for example a finished calibration.
 list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
 list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
-field		Start		Range: 100 kHz … 2.7 GHz\nFirst frequency
-field		Stop		Range: 100 kHz … 2.7 GHz\nLast frequency
+field		Start		Range: 10 MHz … 2.7 GHz\nFirst frequency
+field		Stop		Range: 10 MHz … 2.7 GHz\nLast frequency
 field		Points		Range: 5 … 5001\nNumber of frequencies; about 25 points per second
 list		Steps		Logarithmic: the same number of points in every decade\nChoices: Equal steps · Logarithmic
 field		Level		Range: −90 … 13 dBm at RF3\nLevel of the generator. A bridge loses 12 dB or more, so use 0 to +10 dBm. An antenna radiates this signal: keep the level low.

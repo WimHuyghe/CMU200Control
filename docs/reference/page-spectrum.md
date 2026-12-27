@@ -108,7 +108,7 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 | [Average](#ref-statistics) | The mean power at every frequency. How many spectra are used for the minimum, maximum, average, envelope and persistence is set under Statistics of in the panel at the left.<br>Makes the noise smooth: signals that are 3 dB above it become visible. 100 spectra give ±0.4 dB. |
 | [Envelope](#ref-statistics) | The band between the lowest and the highest levels<br>Shows at once how much the level changes at every frequency. |
 | [Persistence](#ref-persistence) | The color tells how often each level occurs, so short or rare signals stay visible under strong ones. Blue is rare, red is often.<br>It is made of the same spectra as the minimum, maximum, average and envelope: all since the reset. An older spectrum disappears. The number is set under Statistics of in the panel at the left.<br>Use it for signals that change, for bursts, and for interference under a strong signal. Switch "Now" off to see only the colors. |
-| [Reset](#ref-statistics) | Minimum, maximum, average, envelope and persistence start again<br>Press it after every change of the signal, or the old signal stays in the maximum. |
+| [Reset](#ref-statistics) | Minimum, maximum, average, envelope and persistence start again<br>Press it after every change of the signal or of the device, or the old values stay in the maximum. |
 | [Keep](stored-curves.md#ref-keep) | Puts the curves that are shown (now, minimum, maximum, average) in the list (F8)<br>Stored curves stay when the measurement goes on, so you can compare before and after a change. They are only in memory: save them as a file to keep them. |
 | [Peaks](#ref-peak-marks) | Arrows at the highest peaks, with the frequency. How they are found is set under Peaks below the plot.<br>Handy for a first look: which frequencies are there? The table Peaks has the same peaks with their levels. |
 | [Markers](#ref-marker) | Shows or hides them in the plot. There are none yet: press here for the first one, at the highest peak.<br>Green: the markers are drawn. The check marks in the table hide single ones. |
@@ -352,6 +352,19 @@ The average is made of the power (watts), not of the dB values, so noise gets it
 
 The curved arrow above the plot starts again. A new range or resolution also starts again.
 
+#### On the page Response
+
+The same curves, made of complete sweeps of the frequency response. They show whether a device changes with time, for example an amplifier that warms up.
+
+1. Choose "All since the reset" in the list Statistics of, and switch Envelope on.
+2. Press Run, and switch the device on.
+3. Read the first line of the results: "Largest change" tells how many dB, at which frequency and in which time, and whether the last sweep is higher or lower than the first.
+4. Press the curved arrow when the device is warm: the envelope must stay narrow now.
+
+- With several levels every level has its own statistics, in its own color.
+- When Now is off, the results come from the average, the maximum or the minimum that is shown.
+- Other settings of the sweep start again. A new calibration does not: the sweeps are stored without it.
+
 #### Buttons
 
 | Name | What it does |
@@ -361,7 +374,7 @@ The curved arrow above the plot starts again. A new range or resolution also sta
 | Maximum | The highest level at every frequency (max hold)<br>Run it for some minutes to find signals that are there only now and then. The curved arrow starts again. |
 | Average | The mean power at every frequency. How many spectra are used for the minimum, maximum, average, envelope and persistence is set under Statistics of in the panel at the left.<br>Makes the noise smooth: signals that are 3 dB above it become visible. 100 spectra give ±0.4 dB. |
 | Envelope | The band between the lowest and the highest levels<br>Shows at once how much the level changes at every frequency. |
-| Reset | Minimum, maximum, average, envelope and persistence start again<br>Press it after every change of the signal, or the old signal stays in the maximum. |
+| Reset | Minimum, maximum, average, envelope and persistence start again<br>Press it after every change of the signal or of the device, or the old values stay in the maximum. |
 
 #### Settings
 
@@ -410,6 +423,10 @@ The white line is the last spectrum. The button "Now" takes it away, so that onl
 Center 433.92 MHz, span 2 MHz, resolution Automatic, Statistics of all since the reset. Let it run for some minutes: remote controls and sensors give blue peaks, a steady disturbance is red.
 
 The automatic scale also shows what is only in the persistence. It needs a linear frequency axis and a level in dBm, dBµV or dBmV.
+
+#### On the page Response
+
+It is made of complete sweeps: a thin red line is a steady device, a broad band is a device that drifts, and two lines are a bad contact. The frequency axis must be linear.
 
 #### Buttons
 

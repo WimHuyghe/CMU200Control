@@ -59,6 +59,8 @@ public enum ResponseJob { Transmission, Reflection, LevelSweep }
 /// <summary>The frequency response analyzer: the generator steps and the selective power meter follows.</summary>
 public sealed class ResponseSettings
 {
+    /// <summary>The first frequency of a response: the generator can go lower, but the input of the unit starts here.</summary>
+    public const double Lowest = 10e6;
     public ResponseJob Job { get; set; } public double Start { get; set; } = 100e6; public double Stop { get; set; } = 2.2e9; public int Points { get; set; } = 201; public bool Log { get; set; } public double Level { get; set; } = -10; public double Bandwidth { get; set; } = 1e5; public double DwellMs { get; set; } public int Averages { get; set; } = 1; public bool AutoRange { get; set; } = true;
     /// <summary>The receiver measures at Factor × generator frequency + Offset (a negative result is mirrored).</summary>
     public double Factor { get; set; } = 1; public double Offset { get; set; }

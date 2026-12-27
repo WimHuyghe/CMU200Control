@@ -32,7 +32,7 @@ public sealed partial class SimCmu
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     public static readonly (SimDut Dut, string Name)[] Names =
     [
-        (SimDut.Cable, "Cable from RF3 OUT to RF2"), (SimDut.BandPass, "Band-pass filter 900 MHz"), (SimDut.LowPass, "Low-pass filter 500 MHz"), (SimDut.Attenuator, "Attenuator 20 dB"), (SimDut.Amplifier, "Amplifier 20 dB"), (SimDut.Mixer, "Mixer with an oscillator of 800 MHz"), (SimDut.Crystal, "Quartz crystal 10 MHz, in series"), (SimDut.Inductor, "Inductor 100 nH, in series"), (SimDut.Capacitor, "Capacitor 10 pF, in series"),
+        (SimDut.Cable, "Cable from RF3 OUT to RF2"), (SimDut.BandPass, "Band-pass filter 900 MHz"), (SimDut.LowPass, "Low-pass filter 500 MHz"), (SimDut.Attenuator, "Attenuator 20 dB"), (SimDut.Amplifier, "Amplifier 20 dB"), (SimDut.Mixer, "Mixer with an oscillator of 800 MHz"), (SimDut.Crystal, "Quartz crystal 12 MHz, in series"), (SimDut.Inductor, "Inductor 100 nH, in series"), (SimDut.Capacitor, "Capacitor 10 pF, in series"),
         (SimDut.NoiseSource, "Noise source"), (SimDut.NoiseSourceOff, "Noise source, switched off"), (SimDut.NoiseThroughFilter, "Noise source and band-pass filter"), (SimDut.NoiseThroughAmplifier, "Noise source and amplifier"), (SimDut.NoiseOffThroughAmplifier, "Amplifier, noise source off"), (SimDut.Antenna, "Antenna with radio stations"), (SimDut.BridgeOpen, "Bridge with an open end"), (SimDut.BridgeShort, "Bridge with a short"), (SimDut.BridgeLoad, "Bridge with a 50 Ω load"), (SimDut.BridgeAntenna, "Bridge with an antenna for 868 MHz"), (SimDut.Nothing, "Nothing"),
     ];
 
@@ -126,7 +126,7 @@ public sealed partial class SimCmu
         SimDut.Crystal => Db(new Cx(100, 0) / (new Cx(100, 0) + Crystal(f))), SimDut.Inductor => Db(new Cx(100, 0) / (new Cx(100, 0) + 1 / (1 / new Cx(1.5 * Math.Sqrt(f / 1e8), 2 * Math.PI * f * 100e-9) + new Cx(0, 2 * Math.PI * f * .25e-12)))), SimDut.Capacitor => Db(new Cx(100, 0) / (new Cx(100, 0) + new Cx(.3, 2 * Math.PI * f * 1.1e-9 - 1 / (2 * Math.PI * f * 10e-12)))),
         SimDut.BridgeOpen or SimDut.BridgeShort => -12.5 - f / 1e9 + (Dut == SimDut.BridgeOpen ? .4 : -.4) * Math.Sin(f / 1.1e8), SimDut.BridgeLoad => -12.5 - f / 1e9 - 34, SimDut.BridgeAntenna => -12.5 - f / 1e9 + 20 * Math.Log10(Math.Max(.02, Reflect(f))), SimDut.NoiseSource or SimDut.NoiseSourceOff or SimDut.Antenna => -300, SimDut.Mixer => -45, _ => 0,
     };
-    private static Cx Crystal(double f) { double w = 2 * Math.PI * f; var m = new Cx(12, w * 10e-3 - 1 / (w * 25.33e-15)); return 1 / (1 / m + new Cx(0, w * 5e-12)); }
+    private static Cx Crystal(double f) { double w = 2 * Math.PI * f; var m = new Cx(12, w * 10e-3 - 1 / (w * 17.59e-15)); return 1 / (1 / m + new Cx(0, w * 5e-12)); }
     /// <summary>One line at the input: frequency, level in dBm, and which generator it comes from (for the modulation).</summary>
     private readonly record struct Tone(double F, double Dbm, int Of);
     private bool ToInput => _s["OUTP"] != _s["INP"];

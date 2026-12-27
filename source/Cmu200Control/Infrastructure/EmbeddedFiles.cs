@@ -51,7 +51,7 @@ public static class EmbeddedFiles
                         catch (IOException) { try { File.Delete(tmp); } catch { } }    // the other instance wrote it
                         catch (UnauthorizedAccessException) { try { File.Delete(tmp); } catch { } }
                     }
-                    File.WriteAllText(done, DateTime.Now.ToString("O"));
+                    try { File.WriteAllText(done, DateTime.Now.ToString("O")); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // several instances that start at the same moment write it together
                     CleanOldBuilds(Path.GetDirectoryName(dir)!, id);
                 }
                 return _dir = dir;

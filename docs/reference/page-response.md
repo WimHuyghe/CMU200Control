@@ -27,11 +27,13 @@ The [Wizards (F9)](measuring.md#ref-wizards) do the same with drawings.
 | Device | Range | Points | Level | Bandwidth |
 |---|---|---|---|---|
 | Band-pass filter 433 MHz | 423 to 443 MHz | 201 | 0 dBm | 10 kHz |
-| Low-pass filter 30 MHz | 1 to 300 MHz, logarithmic | 301 | 0 dBm | 10 kHz |
+| Low-pass filter 30 MHz | 10 to 300 MHz, logarithmic | 301 | 0 dBm | 10 kHz |
 | Cable | 10 MHz to 2.7 GHz | 201 | 0 dBm | 100 kHz |
 | Amplifier, 20 dB gain | 10 MHz to 2 GHz | 201 | −30 dBm | 100 kHz |
-| Crystal 10 MHz | 9.99 to 10.02 MHz | 401 | −20 dBm | 1 kHz, wait 10 ms |
+| Crystal 12 MHz | 11.99 to 12.03 MHz | 401 | −20 dBm | 1 kHz, wait 10 ms |
 | Antenna 2 m, with a bridge | 135 to 155 MHz | 201 | 0 dBm | 10 kHz |
+
+With Run the sweeps follow each other: [minimum, maximum, average, envelope](page-spectrum.md#ref-statistics) and [Persistence](page-spectrum.md#ref-persistence) show whether the device drifts.
 
 This is a scalar measurement: it knows the level, not the phase. That is enough for loss, gain, bandwidth and match.
 
@@ -91,7 +93,14 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 | [Own window](using-the-program-and-the-plots.md#ref-own-window) | Takes this plot out of the main window, so it can be as large as you like, also on another screen<br>Handy with two screens: the spectrum large on one, the settings on the other. Closing the window puts the plot back in its place. |
 | [Log X](page-spectrum.md#ref-log-scale) | Logarithmic frequency axis<br>Every decade gets the same width. For wide ranges and for the slope of filters. |
 | [Fit](#ref-component-fit) | Finds the values of a component (R, L, C, resonance, quartz) that give the measured curve<br>Then compare the dashed curve with the measured one: they must fall on each other. |
-| [Keep](stored-curves.md#ref-keep) | Puts the curve in the list (F8)<br>Stored curves stay when the measurement goes on, so you can compare before and after a change. They are only in memory: save them as a file to keep them. |
+| [Now](page-spectrum.md#ref-statistics) | The last sweep. It can be off beside every other choice here; the results then come from the average, the maximum or the minimum that is shown.<br>The curve moves with the signal. For a quiet curve look at the average. |
+| [Minimum](page-spectrum.md#ref-statistics) | The lowest value at every point<br>What is there all the time, also under signals that come and go. |
+| [Maximum](page-spectrum.md#ref-statistics) | The highest value at every point<br>Run it for some minutes to find signals that are there only now and then. The curved arrow starts again. |
+| [Average](page-spectrum.md#ref-statistics) | The mean power at every point. How many sweeps are used for the minimum, maximum, average, envelope and persistence is set under Statistics of in the panel at the left.<br>Makes the noise smooth: signals that are 3 dB above it become visible. 100 spectra give ±0.4 dB. |
+| [Envelope](page-spectrum.md#ref-statistics) | The band between the lowest and the highest values. It shows a drift, for example of an amplifier that warms up.<br>Shows at once how much the level changes at every frequency. |
+| [Persistence](page-spectrum.md#ref-persistence) | The color tells how often each value occurs. Blue is rare, red is often.<br>It is made of the same sweeps as the minimum, maximum, average and envelope.<br>Use it for signals that change, for bursts, and for interference under a strong signal. Switch "Now" off to see only the colors. |
+| [Reset](page-spectrum.md#ref-statistics) | Minimum, maximum, average, envelope and persistence start again<br>Press it after every change of the signal or of the device, or the old values stay in the maximum. |
+| [Keep](stored-curves.md#ref-keep) | Puts the curves that are shown (now, minimum, maximum, average) in the list (F8)<br>Stored curves stay when the measurement goes on, so you can compare before and after a change. They are only in memory: save them as a file to keep them. |
 | Fit all | Scales both axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.<br>One time only: the next curve can be outside the plot again when Auto X and Auto Y are off. |
 | Auto X | The x axis always shows all data. Zooming or scrolling with the mouse switches it off.<br>While it is green, the plot jumps back to the whole range with every new curve. |
 | Auto Y | The y axes are scaled to the visible data. Zooming or scrolling with the mouse switches it off.<br>Switch it on when the level changes much, off when you want to compare: with a held scale a change of 1 dB stays visible. Zooming or scrolling up and down switches it off. |
@@ -144,8 +153,8 @@ A good order: first a wide and fast sweep with 101 points to find the interestin
 | Name | What it does |
 |---|---|
 | [Measure](#ref-response-job) | Transmission: gain or loss against frequency.<br>Reflection: return loss and VSWR of an antenna or input, with a directional bridge or coupler.<br>Level sweep: gain at one frequency against the level, for the compression point.<br>Choices: Transmission · Reflection · Level sweep |
-| [Start](#ref-response-span) | Range: 100 kHz … 2.7 GHz<br>First frequency of the generator |
-| [Stop](#ref-response-span) | Range: 100 kHz … 2.7 GHz<br>Last frequency of the generator |
+| [Start](#ref-response-span) | Range: 10 MHz … 2.7 GHz<br>First frequency of the generator |
+| [Stop](#ref-response-span) | Range: 10 MHz … 2.7 GHz<br>Last frequency of the generator |
 | [Points](#ref-response-span) | Range: 2 … 10001<br>Number of frequencies; about 25 points per second |
 | [Steps](#ref-response-span) | Logarithmic: the same number of points in every decade<br>Choices: Equal steps · Logarithmic |
 | [Level](#ref-response-level) | Range: −90 … 13 dBm<br>Level of the generator at the device |
@@ -154,9 +163,10 @@ A good order: first a wide and fast sweep with 101 points to find the interestin
 | [Bandwidth](#ref-response-bandwidth) | Bandwidth of the receiver. Narrow: lower noise floor, but slower.<br>Choices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz |
 | [Wait](#ref-response-wait) | Range: 0 … 10 s<br>Extra time after every step, for a device that settles slowly (crystals, narrow filters) |
 | [Averages](#ref-response-span) | Range: 1 … 1000<br>Readings at every point |
+| [Statistics of](page-spectrum.md#ref-statistics) | The complete sweeps that the curves Minimum, Maximum, Average and Envelope and the persistence are made of: the last ones, or all since the reset. In gray: about how long that many sweeps take with the present settings.<br>Choices: All since the reset · 5 sweeps · 10 sweeps · 20 sweeps · 50 sweeps · 100 sweeps · 200 sweeps · 500 sweeps |
 | [Follow the level](#ref-response-level) | Weak points are measured again with a more sensitive input: about 40 dB more range, but slower on steep slopes<br>Switch it on for filters with more than 70 dB attenuation. |
 | [Trigger](page-signal.md#ref-trigger) | What starts a sweep of the generator. The generator is already on at the first frequency; the first point is measured about 30 ms after the trigger.<br>External: a digital signal (TTL) at the connector AUX 3 at the front.<br>Choices: None: free running · External (AUX 3) |
-| [Frequency](#ref-response-span) | Range: 100 kHz … 2.7 GHz<br>Frequency of the level sweep |
+| [Frequency](#ref-response-span) | Range: 10 MHz … 2.7 GHz<br>Frequency of the level sweep |
 | [From](#ref-response-family) | Range: −90 … 13 dBm<br>First level |
 | [To](#ref-response-family) | Range: −90 … 13 dBm<br>Last level |
 | [Step](#ref-response-family) | Range: 0.1 … 60 dB<br>Step of the level |
@@ -179,7 +189,7 @@ A good order: first a wide and fast sweep with 101 points to find the interestin
 
 ### Range and points
 
-From 100 kHz to 2.7 GHz.
+From 10 MHz to 2.7 GHz. The generator can go lower, but the receiver starts at 10 MHz.
 
 | Device | Range | Points |
 |---|---|---|
@@ -196,9 +206,9 @@ Logarithmic steps are good for a wide range: every decade gets the same number o
 
 | Name | What it does |
 |---|---|
-| Start | Range: 100 kHz … 2.7 GHz<br>First frequency of the generator |
-| Stop | Range: 100 kHz … 2.7 GHz<br>Last frequency of the generator |
-| Frequency | Range: 100 kHz … 2.7 GHz<br>Frequency of the level sweep |
+| Start | Range: 10 MHz … 2.7 GHz<br>First frequency of the generator |
+| Stop | Range: 10 MHz … 2.7 GHz<br>Last frequency of the generator |
+| Frequency | Range: 10 MHz … 2.7 GHz<br>Frequency of the level sweep |
 | Points | Range: 2 … 10001<br>Number of frequencies; about 25 points per second |
 | Steps | Logarithmic: the same number of points in every decade<br>Choices: Equal steps · Logarithmic |
 | Averages | Range: 1 … 1000<br>Readings at every point |
@@ -268,7 +278,7 @@ The generator and the receiver have the same reference, so a narrow filter never
 
 ### Wait
 
-Extra time after every step. A crystal or a very narrow filter needs time to settle: about 1 / its bandwidth. A crystal of 10 MHz with a high quality factor (bandwidth 100 Hz) needs about 10 ms.
+Extra time after every step. A crystal or a very narrow filter needs time to settle: about 1 / its bandwidth. A crystal of 12 MHz with a high quality factor (bandwidth 100 Hz) needs about 10 ms.
 
 Too short: the curve is shifted to the direction of the sweep, and its top is too low and has ripple. When a longer time gives the same curve, it is long enough.
 
@@ -308,6 +318,10 @@ Takes the cables, and the small errors of the generator and the receiver, out of
 - **Open** and **Short**, for reflection: the average of both takes out the errors of the bridge.
 - **Load**: shows how good the bridge is.
 
+The plot shows the curve while it is measured, with the earlier calibration in gray. For Direct a warning comes after a few points when hardly any signal arrives, or when the loss is much too high: press Stop, correct the connection and start again.
+
+The eye beside a calibration shows or hides its curve in the plot, with the response or alone. For Direct the card then also tells the loss and whether the curve is smooth. So you can decide to use it, or to measure it again.
+
 Use the same cables, adapters and settings for the calibration and for the measurement. An adapter that is only there in one of the two is counted as a part of the device.
 
 #### Calibrate at every level
@@ -322,7 +336,7 @@ The word beside the button tells how it stands:
 - **Valid**: it is finished and fits the present range. It stays valid until cables, connectors or range change.
 - **Invalid**: it does not fit the present range, or its levels do not agree with each other. It is not used.
 
-A direct connection gives nearly the same curve at every level. The program compares the levels with each other, and at the end it measures a few points of the beginning again. When the signal is different, a level is measured once more. When it stays different, nothing is stored, and the card tells what changed. Below 10 MHz the levels are not compared, because the unit itself is not accurate there with strong signals.
+A direct connection gives nearly the same curve at every level. The program compares the levels with each other, and at the end it measures a few points of the beginning again. When the signal is different, a level is measured once more. When it stays different, nothing is stored, and the card tells what changed.
 
 The last calibrations are remembered.
 
@@ -331,6 +345,8 @@ The last calibrations are remembered.
 | Name | What it does |
 |---|---|
 | Direct | Connect the cable from the generator directly to the cable of the input, without the device, then press this button |
+| Remove this calibration | It is gone, also after a restart of the program. Without it the curve has the loss of the cables in it. |
+| Show in the plot | This calibration as a curve of its own, to see whether you want to use it or measure it again<br>The curve is dashed. It can be shown with the response or alone. Is it smooth, and is its loss as you expect? Then you can use it; when not, measure it again. Click again to hide it. |
 | Open | Leave the measuring port of the bridge open, then press this button<br>Leave the measuring port of the bridge open: everything comes back, with the sign +. Together with Short this is the 0 dB line. |
 | Short | Put a short circuit on the measuring port, then press this button<br>Everything comes back with the sign −. The average of Open and Short takes the errors of the bridge out. |
 | Load 50 Ω | Put a good 50 Ω load on the measuring port: shows how well the bridge works (directivity), then press this button |
@@ -425,6 +441,8 @@ The fit finds the circuit that gives the measured curve: resistor, coil, capacit
 ### Results
 
 What follows from the curve: kind of device, loss or gain, bandwidth, center, ripple and attenuation; with a level sweep the gain and the compression point. The rows Check tell how sure this is.
+
+After two or more sweeps the first line is "Largest change": how much the curve moved, at which frequency, in which time, and whether the last sweep is higher or lower than the first. It uses the sweeps of [Statistics of](page-spectrum.md#ref-statistics).
 
 - **Analysis**: see [Analysis of a device](#ref-device-analysis). **Component**: see [Component](#ref-component-fit). **Levels**: one line for each level.
 - [Analysis on](#ref-analyzed-part) chooses the full curve or only the visible part.

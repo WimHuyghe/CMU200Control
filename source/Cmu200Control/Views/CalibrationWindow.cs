@@ -127,9 +127,9 @@ public sealed class CalibrationWindow
     /// <summary>Every loss, dotted when it is not in use, and the total of the checked ones where several are in series.</summary>
     private void Plot()
     {
-        string[] k = ["#4DA3FF", "#F2A33A", "#7BD35B", "#E879F9", "#22D3EE", "#FB7185", "#A3E635", "#B48CF2"]; double[] f = [.. Ui.Corrections.Where(c => c.F.Length > 1).SelectMany(c => new[] { c.F[0], c.F[^1] })]; var (lo, hi) = f.Length > 0 ? (f.Min(), f.Max()) : (100e3, 2.7e9);
-        Curve C(string name, double[] x, double[] y, string color, float width, ScottPlot.LinePattern p, bool dots) => new() { Name = name, Group = "loss", AxisTitle = "Loss", AxisShort = "Loss", Unit = "dB", Color = color, AxisColor = k[0], X = x, Y = y, Width = width, Pattern = p, Markers = dots };
-        var l = Ui.Corrections.Select((c, i) => C(c.Name, c.F.Length == 1 ? [lo, hi] : c.F, c.F.Length == 1 ? [c.Loss[0], c.Loss[0]] : c.Loss, k[i % k.Length], c == _sel ? 2.6f : 1.4f, c.Enabled ? ScottPlot.LinePattern.Solid : ScottPlot.LinePattern.Dotted, c.F.Length is > 1 and < 30)).ToList(); int n = 0;
+        double[] f = [.. Ui.Corrections.Where(c => c.F.Length > 1).SelectMany(c => new[] { c.F[0], c.F[^1] })]; var (lo, hi) = f.Length > 0 ? (f.Min(), f.Max()) : (100e3, 2.7e9);
+        Curve C(string name, double[] x, double[] y, string color, float width, ScottPlot.LinePattern p, bool dots) => new() { Name = name, Group = "loss", AxisTitle = "Loss", AxisShort = "Loss", Unit = "dB", Color = color, AxisColor = SpectrumPage.LiveColor, X = x, Y = y, Width = width, Pattern = p, Markers = dots };
+        var l = Ui.Corrections.Select((c, i) => C(c.Name, c.F.Length == 1 ? [lo, hi] : c.F, c.F.Length == 1 ? [c.Loss[0], c.Loss[0]] : c.Loss, PlotKit.Series(i), c == _sel ? 2.6f : 1.4f, c.Enabled ? ScottPlot.LinePattern.Solid : ScottPlot.LinePattern.Dotted, c.F.Length is > 1 and < 30)).ToList(); int n = 0;
         foreach (var (input, at) in Shared()) { var (x, y) = Correction.Total([.. Ui.Corrections.Where(c => c.For(input, at))], lo, hi); if (x.Length > 0) l.Add(C($"Total, {(input ? "input" : "generator")} {(at.Length > 0 ? UnitPage.Label(at) : "(all)")}", x, y, "#FFFFFF", 3, n++ == 0 ? ScottPlot.LinePattern.Solid : ScottPlot.LinePattern.Dashed, false)); }
         _lossPlot.SetCurves(l);
     }

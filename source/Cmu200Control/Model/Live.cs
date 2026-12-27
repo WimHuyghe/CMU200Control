@@ -53,7 +53,8 @@ public sealed class Live(UiState ui)
     public List<AudioReading> AudioReadings { get; } = []; public AudioSweepData? AudioSweep; public MultitoneData? Multitone; public HarmonicData? AudioHarmonics; public void Add(AudioReading r) { AudioReadings.Add(r); if (AudioReadings.Count > 100000) AudioReadings.RemoveRange(0, 10000); }
     /// <summary>The level of the present spectrum at a frequency, in dBm.</summary>
     public double LevelAt(double f) => Y.Length == 0 || double.IsNaN(f) ? double.NaN : SpectrumAnalysis.Interpolate(X, Base, f);
-    public ResponseData? Response; public ResponseSettings? ResponseWith; public MeasureSetup? ResponseSetup; public List<ResponseData> Family { get; } = [];
+    public ResponseData? Response; public ResponseSettings? ResponseWith; public MeasureSetup? ResponseSetup; public List<ResponseData> Family { get; } = []; /// <summary>The complete sweeps of the response, for the minimum, maximum, average and persistence.</summary>
+    public ResponseSweeps Sweeps { get; } = new();
 
     public NoiseFloor? FloorFor(SpectrumData d, InputSettings i) => Ui.Floors.Find(f => ThisUnit.Made(f.Unit) && f.Connector == i.Connector && f.Attenuation == i.Attenuation && f.Detector == d.Detector && Math.Abs(f.Level - (d.Level - i.Loss)) < .1 && Math.Abs(f.Rbw - d.Rbw) < .5 && f.X.Length > 1 && f.X[0] <= d.X[0] + 1 && f.X[^1] >= d.X[^1] - 1);
     /// <summary>The spectrum for calculations with the power in a band; with the peak detector it is an estimate.</summary>
@@ -142,7 +143,7 @@ public sealed class Live(UiState ui)
     public CcdfResult? GetCcdf() => Records.Count == 0 ? null : Ccdf ??= IqAnalysis.Ccdf(Records);
     public void AgainSignal() { if (Signal != null) Signal = new(Signal.Data, Ui); }
     public void ClearSignal() { Records.Clear(); Ccdf = null; }
-    public void Clear() { Spectrum = _whole = null; Y = _wholeY = []; Ready = 1; PlannedStop = double.NaN; Stats.Reset(); Persistence.Reset(); ClearHistory(); Readings.Clear(); Burst = null; Signal = null; Records.Clear(); Ccdf = null; Response = null; Family.Clear(); AudioReadings.Clear(); AudioSweep = null; Multitone = null; AudioHarmonics = null; }
+    public void Clear() { Spectrum = _whole = null; Y = _wholeY = []; Ready = 1; PlannedStop = double.NaN; Stats.Reset(); Persistence.Reset(); ClearHistory(); Readings.Clear(); Burst = null; Signal = null; Records.Clear(); Ccdf = null; Response = null; Family.Clear(); Sweeps.Reset(); AudioReadings.Clear(); AudioSweep = null; Multitone = null; AudioHarmonics = null; }
 
     /// <summary>The curve that a name in a calculation means: the live spectrum or response, or a stored one.</summary>
     public (double[] X, double[] Y)? Curve(string name, IEnumerable<Trace> stored, TraceKind kind)

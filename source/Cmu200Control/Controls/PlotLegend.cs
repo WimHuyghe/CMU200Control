@@ -97,7 +97,9 @@ public sealed class LegendOptions
     /// <summary>Some plot changed its legend: the settings are saved.</summary>
     public static event Action<LegendOptions>? AnyChanged;
 
-    private LegendOptions(string name) { Name = name; if (name == Intercept) _position = PlotLegendPosition.InsideUpperLeft; }
+    private LegendOptions(string name) { Name = name; if (name == Intercept) _position = PlotLegendPosition.InsideUpperLeft; else if (name == Named) _position = PlotLegendPosition.Hidden; }
+    /// <summary>The plots of the wizard for amplifiers: every curve has its name at its left end, and at the right the legend would be on the compression points. The legend button shows it.</summary>
+    public const string Named = "Wizard level";
     /// <summary>The plot of the wizard for intermodulation: its result, the intercept point, is always in the upper right corner, so the legend starts at the left.</summary>
     public const string Intercept = "Wizard intercept";
     /// <summary>Where the legend is until the user chooses another place: in the upper right corner of the plot without a background, so it takes no room from the plot.</summary>

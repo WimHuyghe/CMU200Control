@@ -1,5 +1,14 @@
 # Changes
 
+## v1.14 (December 2026)
+
+- Response: the lowest frequency is 10 MHz, also in the wizards, because the receiver of the unit starts there
+- Response: the curve of a calibration is in the plot while it is measured, with the earlier one in gray. With Direct, a warning after a few points tells when hardly any signal arrives or the loss is much too high. The wizards also show the curve while they measure
+- Response: the eye beside a calibration shows or hides its curve in the plot, to see whether it can still be used
+- Response: minimum, maximum, average, envelope and persistence of the sweeps, with "Statistics of" and Reset. "Largest change" in the results tells how much the device drifted, for example an amplifier that warms up
+- Wizard Amplifier: every curve has its frequency at its left end. The legend is off there, its button shows it
+- 24 clearly different colors for the curves in all plots, in the dark and in the light theme. After that the colors come again with another line pattern. The choice of a color shows all of them as small squares
+
 ## v1.13 (December 2026)
 
 First version on GitHub.

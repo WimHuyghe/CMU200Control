@@ -60,8 +60,8 @@ Measures the gain or loss of anything with an input and an output. First the cab
 | [Edges at](page-response.md#ref-device-analysis) | The level against the highest gain where the bandwidth is measured: usually −3 dB, for some filters −1 or −6 dB<br>Choices: −0.5 dB · −1 dB · −3 dB · −6 dB · −10 dB · −20 dB · −40 dB · −60 dB |
 | Generator | The output of the generator. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 2 · RF 3 OUT |
 | Input | The input where the signal comes in. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
-| Start | Range: 100 kHz … 2.7 GHz<br>First frequency |
-| Stop | Range: 100 kHz … 2.7 GHz<br>Last frequency |
+| Start | Range: 10 MHz … 2.7 GHz<br>First frequency |
+| Stop | Range: 10 MHz … 2.7 GHz<br>Last frequency |
 | Points | Range: 5 … 5001<br>Number of frequencies; about 25 points per second |
 | Steps | Logarithmic: the same number of points in every decade<br>Choices: Equal steps · Logarithmic |
 | Level | Range: −90 … 13 dBm at RF3<br>Level of the generator. Passive devices: about −10 dBm. Amplifiers: so low that they do not saturate. |
@@ -72,6 +72,8 @@ Measures the gain or loss of anything with an input and an output. First the cab
 ### Amplifier: gain and compression
 
 Raises the level step by step at one or more frequencies. The gain of every amplifier drops at a high level: at the 1 dB compression point (P1dB) it is 1 dB lower.
+
+In the plots every curve has its frequency at its left end, in its own color. The legend is off there, because it would cover the compression points; its button shows it.
 
 #### Which attenuator?
 
@@ -112,9 +114,9 @@ Switch the supply of the amplifier on before the generator gives a high level, a
 |---|---|
 | Generator | The output of the generator. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 2 · RF 3 OUT |
 | Input | The input where the signal comes in. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
-| Frequency | Range: 100 kHz … 2.7 GHz<br>Frequency of the level sweep, or the first one |
+| Frequency | Range: 10 MHz … 2.7 GHz<br>Frequency of the level sweep, or the first one |
 | Number | Range: 1 … 21<br>Number of frequencies: with more than one, the compression point is shown against frequency |
-| Last frequency | Range: 100 kHz … 2.7 GHz<br>Last frequency, when the number is more than 1 |
+| Last frequency | Range: 10 MHz … 2.7 GHz<br>Last frequency, when the number is more than 1 |
 | Level from | Range: −90 … 13 dBm at RF3<br>Lowest input level: 20 to 30 dB below the expected compression |
 | Level to | Range: −90 … 13 dBm at RF3<br>Highest input level. The amplifier must stand this level. |
 | Step | Range: 0.1 … 10 dB<br>Step of the level |
@@ -143,7 +145,7 @@ Needs a directional bridge or coupler. Open and short are the references, the lo
 | 2 m band | 135 to 155 MHz | 201 |
 | 70 cm band | 410 to 460 MHz | 201 |
 | Wi-Fi 2.4 GHz | 2300 to 2600 MHz | 151 |
-| Wideband | 100 kHz or the lowest frequency of the bridge, to 2.7 GHz | 401 |
+| Wideband | 10 MHz or the lowest frequency of the bridge, to 2.7 GHz | 401 |
 
 - The load shows how good the bridge is (its directivity). A bridge with 30 dB measures a return loss of 20 dB with an error of about 3 dB.
 - An antenna radiates the signal of the generator. Keep the level low, 0 dBm or less, and do not do this near a frequency that others need.
@@ -164,8 +166,8 @@ Needs a directional bridge or coupler. Open and short are the references, the lo
 |---|---|
 | Generator | The output of the generator. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 2 · RF 3 OUT |
 | Input | The input where the signal comes in. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
-| Start | Range: 100 kHz … 2.7 GHz<br>First frequency |
-| Stop | Range: 100 kHz … 2.7 GHz<br>Last frequency |
+| Start | Range: 10 MHz … 2.7 GHz<br>First frequency |
+| Stop | Range: 10 MHz … 2.7 GHz<br>Last frequency |
 | Points | Range: 5 … 5001<br>Number of frequencies; about 25 points per second |
 | Steps | Logarithmic: the same number of points in every decade<br>Choices: Equal steps · Logarithmic |
 | Level | Range: −90 … 13 dBm at RF3<br>Level of the generator. A bridge loses 12 dB or more, so use 0 to +10 dBm. An antenna radiates this signal: keep the level low. |
@@ -181,11 +183,11 @@ The component is between the two cables (series) or from the line to ground (shu
 
 | Component | Connect | Start, stop |
 |---|---|---|
-| Resistor 1 Ω to 50 Ω | Shunt | 1 to 500 MHz |
-| Resistor 100 Ω to 10 kΩ | Series | 1 to 500 MHz |
-| Coil 10 nH to 10 µH | Series | 1 MHz to 1 GHz |
-| Capacitor 10 pF | Series | 1 MHz to 1 GHz |
-| Capacitor 1 nF to 1 µF | Shunt | 0.1 to 500 MHz |
+| Resistor 1 Ω to 50 Ω | Shunt | 10 to 500 MHz |
+| Resistor 100 Ω to 10 kΩ | Series | 10 to 500 MHz |
+| Coil 10 nH to 10 µH | Series | 10 MHz to 1 GHz |
+| Capacitor 10 pF | Series | 10 MHz to 1 GHz |
+| Capacitor 1 nF to 100 nF | Shunt | 10 to 500 MHz |
 | Quartz crystal | Series | 0.1 % below and above its frequency |
 
 #### Good to know
@@ -211,8 +213,8 @@ The component is between the two cables (series) or from the line to ground (shu
 | In the fixture | Series: for 5 Ω to 20 kΩ. Shunt: for 0.05 to 500 Ω<br>Choices: Series: in the line · Shunt: from line to ground |
 | Generator | The output of the generator. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 2 · RF 3 OUT |
 | Input | The input where the signal comes in. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
-| Start | Range: 100 kHz … 2.7 GHz<br>First frequency. For a quartz: just below the frequency that is printed on it. |
-| Stop | Range: 100 kHz … 2.7 GHz<br>Last frequency |
+| Start | Range: 10 MHz … 2.7 GHz<br>First frequency. For a quartz: just below the frequency that is printed on it. |
+| Stop | Range: 10 MHz … 2.7 GHz<br>Last frequency |
 | Points | Range: 5 … 5001<br>Number of frequencies; about 25 points per second |
 | Steps | Logarithmic: the same number of points in every decade<br>Choices: Equal steps · Logarithmic |
 | Level | Range: −90 … 13 dBm at RF3<br>Level of the generator. Small quartz crystals: −20 dBm or lower. |
@@ -256,8 +258,8 @@ Input 430 to 436 MHz, Oscillator 422.3 MHz, Output: difference. Level −10 dBm.
 |---|---|
 | Generator | The output of the generator. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 2 · RF 3 OUT |
 | Input | The input where the signal comes in. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
-| Input from | Range: 100 kHz … 2.7 GHz<br>First frequency at the input of the mixer |
-| to | Range: 100 kHz … 2.7 GHz<br>Last frequency at the input of the mixer |
+| Input from | Range: 10 MHz … 2.7 GHz<br>First frequency at the input of the mixer |
+| to | Range: 10 MHz … 2.7 GHz<br>Last frequency at the input of the mixer |
 | Oscillator | Range: 0 … 10 GHz<br>Frequency of the local oscillator |
 | Output | The product that is measured at the output of the mixer<br>Choices: Difference of the two · Sum of the two |
 | Points | Range: 5 … 5001<br>Number of frequencies; about 25 points per second |
@@ -500,7 +502,7 @@ At RF frequencies below 1200.1 MHz the spectrum at the I/Q connectors is mirrore
 
 | Name | What it does |
 |---|---|
-| Frequency | Range: 100 kHz … 2.7 GHz<br>Frequency of the RF signal |
+| Frequency | Range: 10 MHz … 2.7 GHz<br>Frequency of the RF signal |
 | Test tone | Range: 100 Hz … 1 MHz<br>Distance of the test signal from the center |
 | Generator | The output of the generator. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 2 · RF 3 OUT |
 | Input | The input where the signal comes in. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |

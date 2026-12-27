@@ -10,7 +10,8 @@
 #   x86-self-contained       32 bit, fully portable
 #   x86-framework-dependent  32 bit, application only (small), needs the .NET 10 Desktop Runtime x86
 # Run:  powershell -ExecutionPolicy Bypass -File publish.ps1            (add -Screenshots to remake the pictures of the help file first)
-param([string]$OutName = 'publish', [switch]$Screenshots)
+# Test version, one build only:  publish.ps1 -OutName test -Only x64-self-contained
+param([string]$OutName = 'publish', [switch]$Screenshots, [string]$Only = '')
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $project = Join-Path $root 'source\Cmu200Control\Cmu200Control.csproj'
@@ -52,6 +53,7 @@ $variants = @(
     @{ Rid = 'win-x86'; Arch = 'x86'; Name = 'self-contained';      SelfContained = 'true'  },
     @{ Rid = 'win-x86'; Arch = 'x86'; Name = 'framework-dependent'; SelfContained = 'false' }
 )
+if ($Only) { $variants = @($variants | Where-Object { "$($_.Arch)-$($_.Name)" -eq $Only }); if (-not $variants) { throw "There is no build with the name $Only" } }
 $notices = [IO.File]::ReadAllText((Join-Path $root 'THIRD-PARTY-NOTICES.txt'))
 $made = @(); $failed = @()
 foreach ($v in $variants) {

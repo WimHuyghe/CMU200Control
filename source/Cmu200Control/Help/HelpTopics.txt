@@ -97,7 +97,7 @@ Minimum = What is there all the time, also under signals that come and go.
 Maximum = Run it for some minutes to find signals that are there only now and then. The curved arrow starts again.
 Average = Makes the noise smooth: signals that are 3 dB above it become visible. 100 spectra give ±0.4 dB.
 Envelope = Shows at once how much the level changes at every frequency.
-statistics / Reset = Press it after every change of the signal, or the old signal stays in the maximum.
+statistics / Reset = Press it after every change of the signal or of the device, or the old values stay in the maximum.
 Peaks = Handy for a first look: which frequencies are there? The table Peaks has the same peaks with their levels.
 Persistence = Use it for signals that change, for bursts, and for interference under a strong signal. Switch "Now" off to see only the colors.
 Center at the highest peak = The strongest signal in the span moves to the middle; the span stays the same. Press it again after a smaller span: it becomes more accurate each time.
@@ -157,6 +157,8 @@ Analysis = Fill in what you know about the device at the left: then the result i
 Component = Choose Series or Shunt first: how the component is connected.
 Levels = Gain, center and bandwidth for each level of the generator, one below the other.
 Calibrate at every level = Takes as many times longer as there are levels.
+response calibration / Remove this calibration = It is gone, also after a restart of the program. Without it the curve has the loss of the cables in it.
+response calibration / Show in the plot = The curve is dashed. It can be shown with the response or alone. Is it smooth, and is its loss as you expect? Then you can use it; when not, measure it again. Click again to hide it.
 response calibration / Open = Leave the measuring port of the bridge open: everything comes back, with the sign +. Together with Short this is the 0 dB line.
 response calibration / Short = Everything comes back with the sign −. The average of Open and Short takes the errors of the bridge out.
 One step up = The step is the last digit that you can choose in the list beside it. The same as the wheel of the mouse above the number.
@@ -1270,6 +1272,8 @@ Saves the selected curves, or all visible ones when nothing is selected, as one 
 # Keep (F8)
 The plus puts copies of the curves that are shown in the list, with the time in their name. They stay in the plot, so the next measurement can be compared with them.
 
+On the page Response it is the same: what is shown there (now, minimum, maximum, average) comes in the list.
+
 ## Example: does this ferrite help?
 1. Measure the spectrum with the Maximum curve on for some seconds, press Keep.
 2. Put the ferrite on the cable, press Reset, and measure as long as before.
@@ -1293,6 +1297,7 @@ The offset is added to the result, for example the gain of an antenna in dB.
 === properties
 # Properties
 Name, color, line and width of a stored curve, and the settings of its measurement.
+- **Color**: 24 clearly different ones. New curves take the next color that is not in use.
 - **Offset**: a number that is added to all values, in the unit of the curve. −3 makes the curve 3 dB lower. Two offsets add up.
 - **Notes**: whatever you want to remember, for example the serial number of the device or the length of the cable. They are shown when the mouse is on the curve in the list, and they are saved in its CSV file.
 
@@ -1442,6 +1447,17 @@ The average is made of the power (watts), not of the dB values, so noise gets it
 
 The curved arrow above the plot starts again. A new range or resolution also starts again.
 
+## On the page Response
+The same curves, made of complete sweeps of the frequency response. They show whether a device changes with time, for example an amplifier that warms up.
+1. Choose "All since the reset" in the list Statistics of, and switch Envelope on.
+2. Press Run, and switch the device on.
+3. Read the first line of the results: "Largest change" tells how many dB, at which frequency and in which time, and whether the last sweep is higher or lower than the first.
+4. Press the curved arrow when the device is warm: the envelope must stay narrow now.
+
+- With several levels every level has its own statistics, in its own color.
+- When Now is off, the results come from the average, the maximum or the minimum that is shown.
+- Other settings of the sweep start again. A new calibration does not: the sweeps are stored without it.
+
 === smooth
 # Smooth
 The average over neighboring points; 1 is off. A narrow line becomes lower and wider, so use it only for broad signals and noise. 5 to 15 is usual for the noise of a broad signal.
@@ -1470,6 +1486,9 @@ The white line is the last spectrum. The button "Now" takes it away, so that onl
 Center 433.92 MHz, span 2 MHz, resolution Automatic, Statistics of all since the reset. Let it run for some minutes: remote controls and sensors give blue peaks, a steady disturbance is red.
 
 The automatic scale also shows what is only in the persistence. It needs a linear frequency axis and a level in dBm, dBµV or dBmV.
+
+## On the page Response
+It is made of complete sweeps: a thin red line is a steady device, a broad band is a device that drifts, and two lines are a bad contact. The frequency axis must be linear.
 
 === log scale
 # Logarithmic frequency
@@ -2133,11 +2152,13 @@ The [[wizards]] do the same with drawings.
 ## Typical settings
 | Device | Range | Points | Level | Bandwidth |
 | Band-pass filter 433 MHz | 423 to 443 MHz | 201 | 0 dBm | 10 kHz |
-| Low-pass filter 30 MHz | 1 to 300 MHz, logarithmic | 301 | 0 dBm | 10 kHz |
+| Low-pass filter 30 MHz | 10 to 300 MHz, logarithmic | 301 | 0 dBm | 10 kHz |
 | Cable | 10 MHz to 2.7 GHz | 201 | 0 dBm | 100 kHz |
 | Amplifier, 20 dB gain | 10 MHz to 2 GHz | 201 | −30 dBm | 100 kHz |
-| Crystal 10 MHz | 9.99 to 10.02 MHz | 401 | −20 dBm | 1 kHz, wait 10 ms |
+| Crystal 12 MHz | 11.99 to 12.03 MHz | 401 | −20 dBm | 1 kHz, wait 10 ms |
 | Antenna 2 m, with a bridge | 135 to 155 MHz | 201 | 0 dBm | 10 kHz |
+
+With Run the sweeps follow each other: [[statistics|minimum, maximum, average, envelope]] and [[persistence]] show whether the device drifts.
 
 This is a scalar measurement: it knows the level, not the phase. That is enough for loss, gain, bandwidth and match.
 
@@ -2155,7 +2176,7 @@ A good order: first a wide and fast sweep with 101 points to find the interestin
 
 === response span | response points
 # Range and points
-From 100 kHz to 2.7 GHz.
+From 10 MHz to 2.7 GHz. The generator can go lower, but the receiver starts at 10 MHz.
 
 | Device | Range | Points |
 | Filter | 3 to 5 times its bandwidth, or more for its stop band | At least 50 in the pass band |
@@ -2200,7 +2221,7 @@ The generator and the receiver have the same reference, so a narrow filter never
 
 === response wait
 # Wait
-Extra time after every step. A crystal or a very narrow filter needs time to settle: about 1 / its bandwidth. A crystal of 10 MHz with a high quality factor (bandwidth 100 Hz) needs about 10 ms.
+Extra time after every step. A crystal or a very narrow filter needs time to settle: about 1 / its bandwidth. A crystal of 12 MHz with a high quality factor (bandwidth 100 Hz) needs about 10 ms.
 
 Too short: the curve is shifted to the direction of the sweep, and its top is too low and has ripple. When a longer time gives the same curve, it is long enough.
 
@@ -2222,6 +2243,10 @@ Takes the cables, and the small errors of the generator and the receiver, out of
 - **Open** and **Short**, for reflection: the average of both takes out the errors of the bridge.
 - **Load**: shows how good the bridge is.
 
+The plot shows the curve while it is measured, with the earlier calibration in gray. For Direct a warning comes after a few points when hardly any signal arrives, or when the loss is much too high: press Stop, correct the connection and start again.
+
+The eye beside a calibration shows or hides its curve in the plot, with the response or alone. For Direct the card then also tells the loss and whether the curve is smooth. So you can decide to use it, or to measure it again.
+
 Use the same cables, adapters and settings for the calibration and for the measurement. An adapter that is only there in one of the two is counted as a part of the device.
 
 ## Calibrate at every level
@@ -2233,7 +2258,7 @@ The word beside the button tells how it stands:
 - **Valid**: it is finished and fits the present range. It stays valid until cables, connectors or range change.
 - **Invalid**: it does not fit the present range, or its levels do not agree with each other. It is not used.
 
-A direct connection gives nearly the same curve at every level. The program compares the levels with each other, and at the end it measures a few points of the beginning again. When the signal is different, a level is measured once more. When it stays different, nothing is stored, and the card tells what changed. Below 10 MHz the levels are not compared, because the unit itself is not accurate there with strong signals.
+A direct connection gives nearly the same curve at every level. The program compares the levels with each other, and at the end it measures a few points of the beginning again. When the signal is different, a level is measured once more. When it stays different, nothing is stored, and the card tells what changed.
 
 The last calibrations are remembered.
 
@@ -2287,6 +2312,8 @@ The fit finds the circuit that gives the measured curve: resistor, coil, capacit
 === response results
 # Results
 What follows from the curve: kind of device, loss or gain, bandwidth, center, ripple and attenuation; with a level sweep the gain and the compression point. The rows Check tell how sure this is.
+
+After two or more sweeps the first line is "Largest change": how much the curve moved, at which frequency, in which time, and whether the last sweep is higher or lower than the first. It uses the sweeps of [[statistics|Statistics of]].
 
 - **Analysis**: see [[device analysis]]. **Component**: see [[component fit]]. **Levels**: one line for each level.
 - [[analyzed part|Analysis on]] chooses the full curve or only the visible part.
@@ -2601,6 +2628,8 @@ Measures the gain or loss of anything with an input and an output. First the cab
 # Amplifier: gain and compression
 Raises the level step by step at one or more frequencies. The gain of every amplifier drops at a high level: at the 1 dB compression point (P1dB) it is 1 dB lower.
 
+In the plots every curve has its frequency at its left end, in its own color. The legend is off there, because it would cover the compression points; its button shows it.
+
 ## Which attenuator?
 The output of the amplifier must stay below the highest power of the [[input connector|input]]; the first page shows it for this unit. Keep 10 dB of reserve:
 
@@ -2637,7 +2666,7 @@ Needs a directional bridge or coupler. Open and short are the references, the lo
 | 2 m band | 135 to 155 MHz | 201 |
 | 70 cm band | 410 to 460 MHz | 201 |
 | Wi-Fi 2.4 GHz | 2300 to 2600 MHz | 151 |
-| Wideband | 100 kHz or the lowest frequency of the bridge, to 2.7 GHz | 401 |
+| Wideband | 10 MHz or the lowest frequency of the bridge, to 2.7 GHz | 401 |
 
 - The load shows how good the bridge is (its directivity). A bridge with 30 dB measures a return loss of 20 dB with an error of about 3 dB.
 - An antenna radiates the signal of the generator. Keep the level low, 0 dBm or less, and do not do this near a frequency that others need.
@@ -2650,11 +2679,11 @@ The component is between the two cables (series) or from the line to ground (shu
 
 ## Which connection?
 | Component | Connect | Start, stop |
-| Resistor 1 Ω to 50 Ω | Shunt | 1 to 500 MHz |
-| Resistor 100 Ω to 10 kΩ | Series | 1 to 500 MHz |
-| Coil 10 nH to 10 µH | Series | 1 MHz to 1 GHz |
-| Capacitor 10 pF | Series | 1 MHz to 1 GHz |
-| Capacitor 1 nF to 1 µF | Shunt | 0.1 to 500 MHz |
+| Resistor 1 Ω to 50 Ω | Shunt | 10 to 500 MHz |
+| Resistor 100 Ω to 10 kΩ | Series | 10 to 500 MHz |
+| Coil 10 nH to 10 µH | Series | 10 MHz to 1 GHz |
+| Capacitor 10 pF | Series | 10 MHz to 1 GHz |
+| Capacitor 1 nF to 100 nF | Shunt | 10 to 500 MHz |
 | Quartz crystal | Series | 0.1 % below and above its frequency |
 
 ## Good to know

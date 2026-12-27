@@ -103,6 +103,18 @@ public static class PlotKit
         plot.Legend.OutlineColor = Hex(dark ? "#44444E" : "#CCCCCC");
     }
 
+    // ------------------------------------------------------------------ the colors of the curves
+    /// <summary>
+    /// The colors for curves in every plot: 24 that are as different as possible and that can be named, in an order that gives the first ones the largest differences. Calculated, not guessed: the two that are nearest to each other are
+    /// further apart than the nearest two of a usual list of 12. The first one is the color of the live curve.
+    /// </summary>
+    public static readonly string[] Colors = ["#4DA3FF", "#E17302", "#08C164", "#FF6DFE", "#FFED85", "#FC0561", "#1EF3FE", "#8F42FD", "#ADAFA6", "#8DFE01", "#FBC1F8", "#1E9A8F", "#936C54", "#B993ED", "#9C9507", "#1466FE", "#8DFEB0", "#B84C88", "#FEB174", "#6875AA", "#C805D2", "#088517", "#FA81A4", "#D4EFE9"];
+    /// <summary>The same colors for the light theme.</summary>
+    private static readonly string[] OnWhite = ["#0A66C2", "#F2560C", "#006E17", "#C309C4", "#907516", "#B4010C", "#489DB7", "#7609FE", "#6E6E78", "#39A80F", "#D76EAF", "#1C7573", "#783234", "#957DFD", "#574B06", "#0300EB", "#2F9E74", "#A3046A", "#BF7D2E", "#2D4975", "#5D0794", "#043719", "#E33561", "#93816F"];
+    public static readonly string[] ColorNames = ["Blue", "Orange", "Green", "Magenta", "Yellow", "Red", "Cyan", "Violet", "Gray", "Lime", "Light pink", "Teal", "Brown", "Lavender", "Olive", "Royal blue", "Mint", "Rose", "Apricot", "Steel blue", "Purple", "Dark green", "Salmon", "Ice"];
+    /// <summary>The color of a curve in a series, for example one curve for each level; after the last color the list starts again, with another <see cref="SeriesPattern"/>.</summary>
+    public static string Series(int i) => Colors[i % Colors.Length]; public static LinePattern SeriesPattern(int i) => (i / Colors.Length % 3) switch { 1 => LinePattern.Dashed, 2 => LinePattern.Dotted, _ => LinePattern.Solid };
+
     /// <summary>
     /// Pairs of curve colors (dark mode, light mode): a curve drawn in one mode keeps its meaning after the switch (blue reference, red measurement,
     /// white / black live trace …).
@@ -113,6 +125,7 @@ public static class PlotKit
         ("#EF4444", "#C62828"), ("#FFD60A", "#B45309"), ("#8C8C96", "#6B6B75"), ("#D6D6DC", "#222222"), ("#FFFFFF", "#000000"),
         ("#F2C230", "#9A7400"), ("#2DD4BF", "#0F8B7E"), ("#E879F9", "#A21CAF"), ("#60A5FA", "#1D4ED8"), ("#93C5FD", "#2563EB"), ("#FB7185", "#BE123C"), ("#FACC15", "#A16207"),
         ("#34D399", "#047857"), ("#A3E635", "#4D7C0F"), ("#FDBA74", "#C2410C"), ("#86EFAC", "#15803D"), ("#F97316", "#9A3412"), ("#94A3B8", "#475569"), ("#22D3EE", "#0E7490"),
+        .. Colors.Zip(OnWhite),
     ];
 
     /// <summary>The color for the current theme: a color of the other theme is replaced by its partner, any other color stays.</summary>

@@ -321,8 +321,8 @@ public sealed class MainWindow : Window
     private double Mean(IqRecord r) { double p = 0; for (int i = 0; i < r.Length; i++) p += r.I[i] * r.I[i] + r.Q[i] * r.Q[i]; return r.Length == 0 || p <= 0 ? double.NaN : AtInput(10 * Math.Log10(p / r.Length / 50 * 1e3), r.Center); }
     private void TakeSweep(Swept q)
     {
-        if (q.First && q.Family && q.Data.Done <= 1) Data.Family.Clear(); if (!q.Family) Data.Family.Clear(); var old = Data.Response; if (!q.Family && !q.Data.Complete && old != null && old.X.AsSpan().SequenceEqual(q.Data.X)) for (int i = q.Data.Done; i < q.Data.Dbm.Length; i++) q.Data.Dbm[i] = old.Dbm[i]; // the curve of the sweep before stays until the new points come
-        if (q.Family && q.Data.Complete) { Data.Family.RemoveAll(f => f.Level == q.Data.Level); Data.Family.Add(q.Data); } Data.Response = q.Data; Data.ResponseWith = q.Setup.Response; Data.ResponseSetup = q.Setup; if (q.Data.Complete) _count++;
+        Data.Sweeps.With(ResponseSweeps.KeyOf(q.Setup)); if (q.First && q.Family && q.Data.Done <= 1) Data.Family.Clear(); if (!q.Family) Data.Family.Clear(); var old = Data.Response; if (!q.Family && !q.Data.Complete && old != null && old.X.AsSpan().SequenceEqual(q.Data.X)) for (int i = q.Data.Done; i < q.Data.Dbm.Length; i++) q.Data.Dbm[i] = old.Dbm[i]; // the curve of the sweep before stays until the new points come
+        if (q.Family && q.Data.Complete) { Data.Family.RemoveAll(f => f.Level == q.Data.Level); Data.Family.Add(q.Data); } Data.Response = q.Data; Data.ResponseWith = q.Setup.Response; Data.ResponseSetup = q.Setup; if (q.Data.Complete) { Data.Sweeps.Window = Ui.ResponseAverages; Data.Sweeps.Add(q.Data); _count++; }
     }
     /// <summary>Draw with the next tick of the clock.</summary>
     public void Touch() => _dirty = true;
@@ -416,9 +416,12 @@ public sealed class MainWindow : Window
     public void RefreshAll() { GeneratorLook(); RefreshCards(); foreach (var v in _views) v?.Refresh(); List.Rebuild(); Touch(); }
     /// <summary>A stored curve is added to the list.</summary>
     public Trace Keep(Trace t, bool say = true) { if (t.Color.Length == 0) t.Color = FreeColor(t.Kind); string n = t.Name; for (int k = 2; Traces.Any(q => q.Name == t.Name); k++) t.Name = $"{n} ({k})"; Traces.Add(t); List.Rebuild(); List.Select(t); Touch(); SaveSoon(); if (say) Say($"{t.Name} is in the list"); return t; }
-    public static readonly string[] Palette = ["#F2A33A", "#7BD35B", "#B48CF2", "#EF5B5B", "#2DD4BF", "#E879F9", "#FB7185", "#22D3EE", "#A3E635", "#94A3B8", "#FACC15", "#4DA3FF"];
-    /// <summary>The colors to choose from, as lines of a menu.</summary>
-    public static void Colors(ItemsControl to, Action<string> pick) { foreach (var c in Palette) { var i = new MenuItem { Header = new Border { Width = 60, Height = 14, CornerRadius = new CornerRadius(3), Background = UiKit.HexBrush(c) } }; i.Click += (_, _) => pick(c); to.Items.Add(i); } }
+    /// <summary>The colors for stored curves, markers and followed frequencies: those of all plots, with the blue of the live curve as the last one.</summary>
+    public static readonly string[] Palette = [.. PlotKit.Colors.Skip(1), PlotKit.Colors[0]];
+    /// <summary>All colors to choose from, in one block.</summary>
+    public static Panel Swatches(Action<string> pick, string now = "") { var g = new System.Windows.Controls.Primitives.UniformGrid { Columns = 8, HorizontalAlignment = HorizontalAlignment.Left }; foreach (var c in Palette) { var b = new Border { Width = 24, Height = 21, Margin = new Thickness(0, 0, 4, 4), CornerRadius = new CornerRadius(4), Background = UiKit.HexBrush(c), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = PlotKit.ColorNames[Array.IndexOf(PlotKit.Colors, c)], BorderThickness = new Thickness(c == now ? 2.5 : 0), BorderBrush = UiKit.Brush("TextPrimary") }; b.MouseLeftButtonUp += (_, _) => pick(c); g.Children.Add(b); } return g; }
+    /// <summary>The colors to choose from, in a menu.</summary>
+    public static void Colors(ItemsControl to, Action<string> pick) => to.Items.Add(new MenuItem { Header = Swatches(pick), Focusable = false });
     public string FreeColor(TraceKind k) => Palette.FirstOrDefault(c => !Traces.Any(t => t.Kind == k && t.Color == c)) ?? Palette[Traces.Count % Palette.Length];
     private void WizardMenu(Button at) { var m = new ContextMenu { PlacementTarget = at, Placement = PlacementMode.Bottom }; Wizards.Catalog.Fill(m, this); m.IsOpen = true; }
 

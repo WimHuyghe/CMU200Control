@@ -44,7 +44,18 @@ public static class IqAnalysis
     /// <summary>Low-pass filter with a sharp edge.</summary>
     public static double[] LowPass(double[] y, double fs, double limit)
     {
-        if (!(limit > 0) || limit >= fs / 2) return y; int n = Fft.NextPower(y.Length + 64); var (a, b) = Line(y); double[] re = new double[n], im = new double[n]; for (int i = 0; i < n; i++) re[i] = i < y.Length ? y[i] - a - b * i : y[2 * y.Length - 2 - i is var j && j > 0 ? Math.Min(j, y.Length - 1) : 0] * 0; Fft.Run(re, im); double c = limit / fs * n; for (int i = 0; i < n; i++) { double f = Math.Min(i, n - i) / c, g = f <= .95 ? 1 : f >= 1.05 ? 0 : .5 * (1 + Math.Cos(Math.PI * (f - .95) / .1)); re[i] *= g; im[i] *= g; } Fft.Run(re, im, true); var r = new double[y.Length]; for (int i = 0; i < r.Length; i++) r[i] = re[i] + a + b * i; return r;
+        if (!(limit > 0) || limit >= fs / 2) return y; int n = Fft.NextPower(y.Length + 64); var (a, b) = Line(y); using Fast.Room ra = new(n), rb = new(n); Span<double> re = ra.Span, im = rb.Span; for (int i = 0; i < y.Length; i++) re[i] = y[i] - a - b * i; Pass(re, im, limit / fs * n); var r = new double[y.Length]; for (int i = 0; i < r.Length; i++) r[i] = re[i] + a + b * i; return r;
+    }
+    /// <summary>The same filter for two signals at once, in the time of one: they are the two parts of a complex signal, and the filter does not mix them.</summary>
+    public static (double[] A, double[] B) LowPass(double[] y, double[] z, double fs, double limit)
+    {
+        if (!(limit > 0) || limit >= fs / 2) return (y, z); int m = y.Length, n = Fft.NextPower(m + 64); var (a, b) = Line(y); var (c, d) = Line(z); using Fast.Room ra = new(n), rb = new(n); Span<double> re = ra.Span, im = rb.Span; for (int i = 0; i < m; i++) { re[i] = y[i] - a - b * i; im[i] = z[i] - c - d * i; } Pass(re, im, limit / fs * n); double[] p = new double[m], q = new double[m]; for (int i = 0; i < m; i++) { p[i] = re[i] + a + b * i; q[i] = im[i] + c + d * i; } return (p, q);
+    }
+    /// <param name="c">The limit in lines of the transform.</param>
+    private static void Pass(Span<double> re, Span<double> im, double c)
+    {
+        int n = re.Length; Fft.Run(re, im); int all = Math.Min(n / 2, (int)(.95 * c)), none = Math.Min(n / 2 + 1, (int)Math.Ceiling(1.05 * c)); for (int i = all; i < none; i++) { double f = i / c, g = f <= .95 ? 1 : f >= 1.05 ? 0 : .5 * (1 + Math.Cos(Math.PI * (f - .95) / .1)); re[i] *= g; im[i] *= g; if (i > 0 && i < n - i) { re[n - i] *= g; im[n - i] *= g; } }
+        if (none <= n / 2) { re[none..(n - none + 1)].Clear(); im[none..(n - none + 1)].Clear(); } Fft.Run(re, im, true);
     }
     public enum Kind { Am, Fm, Pm }
     /// <summary>Demodulates amplitude (percent of the average), frequency (Hz) or phase (rad) and measures the audio signal in it.</summary>
@@ -68,22 +79,35 @@ public static class IqAnalysis
     /// <param name="periods">About so many periods are in the first <paramref name="n"/> values.</param><param name="most">The highest number of periods that counts: the audio bandwidth.</param>
     private static (double Periods, double Sinad, double Thd) FewPeriods(double[] y, int n, double periods, int most)
     {
-        int step = Math.Max(1, n / Math.Max(512, 4 * most)), m = n / step; var w = new double[m]; double all = 0; for (int i = 0; i < m; i++) all += w[i] = Math.Pow(Math.Sin(Math.PI * (i + .5) / m), 2);
+        int step = Math.Max(1, n / Math.Max(512, 4 * most)), m = n / step; var u = new double[m]; double all = 0, square = 0; for (int i = 0; i < m; i++) { double s = Math.Sin(Math.PI * (i + .5) / m), h = s * s, v = y[i * step]; all += h; u[i] = h * v; square += h * v * v; }
+        // the sum of the weights times cos(l·x) and sin(l·x) over the whole record has a formula
+        static (double C, double S) Row(double t, int m) { double d = Math.Sin(t / 2), g = Math.Abs(d) < 1e-9 ? m * Math.Cos(m * t / 2) / Math.Cos(t / 2) : Math.Sin(m * t / 2) / d; var (s, c) = Math.SinCos(t * (m - 1) / 2); return (g * c, g * s); }
+        (double C, double S) Weight(double t) { double p = 2 * Math.PI / m; var (sp, cp) = Math.SinCos(p / 2); var a = Row(t, m); var b = Row(t + p, m); var c = Row(t - p, m); return (.5 * a.C - .25 * (b.C * cp - b.S * sp + c.C * cp + c.S * sp), .5 * a.S - .25 * (b.S * cp + b.C * sp + c.S * cp - c.C * sp)); }
         (double Noise, double[] A) Fit(double f)
         {
-            int orders = Math.Clamp((int)(most / f), 1, 9), k = 2 * orders + 1; var a = new double[k, k + 1]; var b = new double[k]; double square = 0; b[0] = 1;
-            for (int i = 0; i < m; i++) { double x = 2 * Math.PI * f * i * step / n, v = y[i * step]; for (int j = 1; j <= orders; j++) (b[2 * j], b[2 * j - 1]) = Math.SinCos(j * x); for (int r = 0; r < k; r++) { double q = w[i] * b[r]; for (int c = r; c < k; c++) a[r, c] += q * b[c]; a[r, k] += q * v; } square += w[i] * v * v; }
-            for (int r = 0; r < k; r++) for (int c = 0; c < r; c++) a[r, c] = a[c, r]; var right = new double[k]; for (int r = 0; r < k; r++) right[r] = a[r, k]; for (int p = 0; p < k; p++) { double d = a[p, p]; if (Math.Abs(d) < 1e-12) continue; for (int r = p + 1; r < k; r++) { double q = a[r, p] / d; for (int c = p; c <= k; c++) a[r, c] -= q * a[p, c]; } }
+            int orders = Math.Clamp((int)(most / f), 1, 9), k = 2 * orders + 1; var a = new double[k, k + 1]; double x = 2 * Math.PI * f * step / n; var l = new (double C, double S)[2 * orders + 1]; for (int j = 0; j < l.Length; j++) l[j] = Weight(j * x); a[0, 0] = l[0].C; a[0, k] = Fast.Tone(u, 0).C; for (int j = 1; j <= orders; j++) { (a[0, 2 * j - 1], a[0, 2 * j]) = (a[2 * j - 1, 0], a[2 * j, 0]) = l[j]; (a[2 * j - 1, k], a[2 * j, k]) = Fast.Tone(u, j * x); }
+            // products of two of them are sums of the tones with the sum and the difference of their numbers; row 2j − 1 is the cosine, row 2j the sine
+            for (int j = 1; j <= orders; j++) for (int i = 1; i <= orders; i++) { var p = l[i + j]; var q = l[Math.Abs(i - j)]; double qs = i >= j ? q.S : -q.S; a[2 * j - 1, 2 * i - 1] = .5 * (q.C + p.C); a[2 * j, 2 * i] = .5 * (q.C - p.C); a[2 * j - 1, 2 * i] = .5 * (p.S + qs); a[2 * j, 2 * i - 1] = .5 * (p.S - qs); }
+            var right = new double[k]; for (int r = 0; r < k; r++) right[r] = a[r, k]; for (int p = 0; p < k; p++) { double d = a[p, p]; if (Math.Abs(d) < 1e-12) continue; for (int r = p + 1; r < k; r++) { double q = a[r, p] / d; for (int c = p; c <= k; c++) a[r, c] -= q * a[p, c]; } }
             var o = new double[k]; for (int r = k - 1; r >= 0; r--) { double s = a[r, k]; for (int c = r + 1; c < k; c++) s -= a[r, c] * o[c]; o[r] = Math.Abs(a[r, r]) < 1e-12 ? 0 : s / a[r, r]; } double rest = square; for (int r = 0; r < k; r++) rest -= o[r] * right[r]; return (Math.Max(0, rest) / all, o);
         }
         double lo = Math.Max(1, periods - .7), hi = periods + .7; const double g = .6180339887; double x1 = hi - g * (hi - lo), x2 = lo + g * (hi - lo), r1 = Fit(x1).Noise, r2 = Fit(x2).Noise; for (int i = 0; i < 24; i++) if (r1 < r2) { (hi, x2, r2) = (x2, x1, r1); x1 = hi - g * (hi - lo); r1 = Fit(x1).Noise; } else { (lo, x1, r1) = (x1, x2, r2); x2 = lo + g * (hi - lo); r2 = Fit(x2).Noise; }
         double best = (lo + hi) / 2; var (noise, t) = Fit(best); double tone = (t[1] * t[1] + t[2] * t[2]) / 2, harmonics = 0; for (int j = 3; j < t.Length; j++) harmonics += t[j] * t[j] / 2; if (!(tone > 0)) return (best, 0, double.NaN); return (best, 10 * Math.Log10((tone + harmonics + noise) / Math.Max(1e-30, harmonics + noise)), 100 * Math.Sqrt(harmonics / tone));
     }
+    private sealed class Power { public readonly double[] P; public readonly double Sum; public Power(IqRecord r) { P = new double[r.Length]; for (int i = 0; i < P.Length; i++) Sum += P[i] = r.I[i] * r.I[i] + r.Q[i] * r.Q[i]; Array.Sort(P); } }
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IqRecord, Power> Powers = [];
+    /// <summary>Sorts the powers of a record for the distribution, before it is needed.</summary>
+    public static void Sort(IqRecord r) => Powers.GetValue(r, q => new(q));
+    /// <summary>The place of the first value that is not lower than this one.</summary>
+    private static int First(double[] sorted, double v) { int a = 0, b = sorted.Length; while (a < b) { int m = (a + b) / 2; if (sorted[m] < v) a = m + 1; else b = m; } return a; }
     /// <summary>How much of the time the power is higher than the average by a number of dB.</summary>
     public static CcdfResult Ccdf(IEnumerable<IqRecord> records)
     {
-        var p = new List<double>(); foreach (var r in records) for (int i = 0; i < r.Length; i++) p.Add(r.I[i] * r.I[i] + r.Q[i] * r.Q[i]); var a = p.ToArray(); Array.Sort(a); double avg = a.Average(); int n = 301; double[] x = new double[n], y = new double[n]; for (int i = 0; i < n; i++) { x[i] = i * .05; double lim = avg * Math.Pow(10, x[i] / 10); int k = Array.BinarySearch(a, lim); if (k < 0) k = ~k; y[i] = 100.0 * (a.Length - k) / a.Length; if (y[i] <= 0) y[i] = double.NaN; }
-        double[] at = [10, 1, .1, .01, .001]; var ro = at.Select(q => { int i = (int)Math.Ceiling(a.Length * (1 - q / 100)) - 1; return a.Length * q / 100 < 3 ? double.NaN : 10 * Math.Log10(a[Math.Clamp(i, 0, a.Length - 1)] / avg); }).ToArray(); return new(x, y, SpectrumAnalysis.Log(avg / 50 * 1e3), SpectrumAnalysis.Log(a[^1] / 50 * 1e3), at, ro);
+        // the sorted powers of a record are kept with it, so that only the newest record must be sorted
+        var l = records.Select(r => Powers.GetValue(r, q => new(q))).ToArray(); int all = l.Sum(s => s.P.Length); double avg = l.Sum(s => s.Sum) / all, peak = l.Max(s => s.P[^1]); int n = 301; double[] x = new double[n], y = new double[n]; var under = new int[n]; for (int i = 0; i < n; i++) { x[i] = i * .05; double lim = avg * Math.Pow(10, x[i] / 10); foreach (var s in l) under[i] += First(s.P, lim); y[i] = 100.0 * (all - under[i]) / all; if (y[i] <= 0) y[i] = double.NaN; }
+        // the value with this number in the order of all records: it is between two points of the curve, and only the values between them must be sorted
+        double Number(int k) { int hi = Array.FindIndex(under, u => u > k), lo = hi < 0 ? n - 1 : hi - 1; double a = lo < 0 ? double.NegativeInfinity : avg * Math.Pow(10, x[lo] / 10), b = hi < 0 ? double.PositiveInfinity : avg * Math.Pow(10, x[hi] / 10); var some = new List<double>(); int before = 0; foreach (var s in l) { int i = First(s.P, a), j = First(s.P, b); before += i; some.AddRange(s.P.AsSpan(i..j)); } some.Sort(); return some[k - before]; }
+        double[] at = [10, 1, .1, .01, .001]; var ro = at.Select(q => all * q / 100 < 3 ? double.NaN : 10 * Math.Log10(Number(Math.Clamp((int)Math.Ceiling(all * (1 - q / 100)) - 1, 0, all - 1)) / avg)).ToArray(); return new(x, y, SpectrumAnalysis.Log(avg / 50 * 1e3), SpectrumAnalysis.Log(peak / 50 * 1e3), at, ro);
     }
     /// <summary>The same curve for noise: the reference in the plot.</summary>
     public static double GaussCcdf(double db) => 100 * Math.Exp(-Math.Pow(10, db / 10));
@@ -98,7 +122,7 @@ public static class IqAnalysis
             if (!is_on && v[i] > half && v[i - 1] <= half) { int a = i; while (a > 1 && v[a - 1] > l10) a--; int b = i; while (b < n - 1 && v[b] < l90) b++; ups.Add((Cross(i, half), Math.Max(0, Cross(b, l90) - Cross(a, l10)))); is_on = true; }
             else if (is_on && v[i] < half && v[i - 1] >= half) { int a = i; while (a > 1 && v[a - 1] < l90) a--; int b = i; while (b < n - 1 && v[b] > l10) b++; downs.Add((Cross(i, half), Math.Max(0, Cross(b, l10) - Cross(a, l90)))); is_on = false; }
         }
-        double topDb = 20 * Math.Log10(on / Math.Sqrt(.05)), baseDb = 20 * Math.Log10(Math.Max(bottom, 1e-9) / Math.Sqrt(.05)); foreach (var (u, r) in ups) { int d = downs.FindIndex(q => q.Mid > u); double w = d < 0 ? double.NaN : downs[d].Mid - u, next = ups.Where(q => q.Mid > u).Select(q => q.Mid).DefaultIfEmpty(double.NaN).First(); l.Add(new(u, w, next - u, r, d < 0 ? double.NaN : downs[d].Edge, topDb, baseDb)); } return l;
+        double topDb = 20 * Math.Log10(on / Math.Sqrt(.05)), baseDb = 20 * Math.Log10(Math.Max(bottom, 1e-9) / Math.Sqrt(.05)); /* both lists are in the order of time */ int nd = 0, nu = 0; foreach (var (u, r) in ups) { while (nd < downs.Count && !(downs[nd].Mid > u)) nd++; while (nu < ups.Count && !(ups[nu].Mid > u)) nu++; int d = nd < downs.Count ? nd : -1; double w = d < 0 ? double.NaN : downs[d].Mid - u, next = nu < ups.Count ? ups[nu].Mid : double.NaN; l.Add(new(u, w, next - u, r, d < 0 ? double.NaN : downs[d].Edge, topDb, baseDb)); } return l;
     }
 
     // ------------------------------------------------------------------ phase noise

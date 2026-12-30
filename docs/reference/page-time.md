@@ -6,7 +6,7 @@
 
 [Reference](README.md) · [Help](../HELP.md)
 
-[Time](#ref-tab-time) · [Followed in time](#ref-follow) · [Shown part](#ref-follow-live) · [Memory](#ref-history) · [Waterfall](#ref-plot-waterfall) · [Spectrum of a moment](#ref-plot-moment)
+[Time](#ref-tab-time) · [Followed in time](#ref-follow) · [Shown part](#ref-follow-live) · [Memory](#ref-history) · [Save, open and play](#ref-recordings) · [Waterfall](#ref-plot-waterfall) · [Spectrum of a moment](#ref-plot-moment)
 
 <a id="ref-tab-time"></a>
 
@@ -16,9 +16,9 @@ Shows how a spectrum changes: curves of chosen quantities, a waterfall with all 
 
 #### How to use it
 
-1. Set the spectrum on the page Spectrum, then open this page and press Run.
+1. Set the spectrum on the page Spectrum and press Run. This page gets every spectrum, also while another page is open, so you can look back at any time.
 2. Click in a plot to see the spectrum of that moment. A marker line stays at this moment.
-3. The arrow keys go one spectrum back or forward, with Shift 10. End goes back to the newest one.
+3. Ctrl with the arrow keys goes one spectrum back or forward, with Shift too 10 spectra. End goes back to the newest one. Without Ctrl the arrow keys move the center and change the span, as on the page Spectrum.
 4. The arrow above the plots tells whether they follow the time: [Follow in time](using-the-program-and-the-plots.md#ref-follow-time).
 
 Drag the space between the boxes for other sizes; they are remembered. A double click there gives the sizes of the start.
@@ -87,6 +87,7 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 | Fit all | Scales the axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.<br>One time only: the next curve can be outside the plot again when Auto X and Auto Y are off. |
 | [Follow in time](using-the-program-and-the-plots.md#ref-follow-time) | The newest spectrum is always at the right and the time axis scrolls along. The vertical scale is not changed.<br>White: you zoomed or scrolled, so the plot stands still. Click: it goes on, and becomes green. A click on the green icon lets the plot stand still. |
 | [Auto Y](using-the-program-and-the-plots.md#ref-scale-button) | The y axes follow the data. Off: the scale is held.<br>Switch it on when the level changes much, off when you want to compare: with a held scale a change of 1 dB stays visible. Zooming or scrolling up and down switches it off. |
+| Previous view | Undo the last zoom or scroll<br>Works several times, one step for each zoom or scroll. The same is in the menu of the right mouse button. |
 | [Axis limits](using-the-program-and-the-plots.md#ref-scale-button) | Type the minimum and maximum of every axis<br>For pictures that must have the same scale, for example 0 to −100 dBm. An empty box means: this side follows the data. The icon is green as long as one limit is fixed. |
 | Ruler | A line that follows the mouse and shows the values of the curves<br>Also shows the values when the mouse stands still. For a difference use the two cursors. |
 | [Cursors A and B](using-the-program-and-the-plots.md#ref-cursors) | Two vertical lines that can be dragged; shows the values of the curves, the differences and slopes. Off removes them.<br>Example: put both at the edges of a pulse; the difference is its width, and 1 / difference its frequency. |
@@ -100,7 +101,7 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 
 | Name | What it does |
 |---|---|
-| [Shown part](#ref-follow-live) | Shown part of the time in both plots. The newest spectrum is always at the right; the older ones move to the left and leave the plot at the end of this time.<br>All: the whole memory; the axis becomes longer in steps (10 s, 20 s, 30 s, 1 min …).<br>In gray: about how many spectra that are with the present settings.<br>Choices: All · 10 s · 20 s · 30 s · 1 min · 2 min · 5 min |
+| [Shown part](#ref-follow-live) | Shown part of the time in both plots. The newest spectrum is always at the right; the older ones move to the left and leave the plot at the end of this time.<br>All: the whole memory; the axis becomes longer in steps (10 s, 20 s, 30 s, 1 min …).<br>In gray: about how many spectra that are with the present settings.<br>Choices: All · 2.5 s · 5 s · 10 s · 20 s · 30 s · 1 min · 2 min · 5 min |
 
 #### Right mouse button
 
@@ -163,8 +164,8 @@ This only chooses what you see. How much is remembered is set under [Memory](#re
 
 | Name | What it does |
 |---|---|
-|   | Shown part of the time in both plots. The newest spectrum is always at the right; the older ones move to the left and leave the plot at the end of this time.<br>All: the whole memory; the axis becomes longer in steps (10 s, 20 s, 30 s, 1 min …).<br>In gray: about how many spectra that are with the present settings.<br>Choices: All · 10 s · 20 s · 30 s · 1 min · 2 min · 5 min |
-|   | Follow live: only the last part of the time is shown and the plot scrolls along<br>Choices: All · 10 s · 1 min · 5 min · 1 h |
+|   | Shown part of the time in both plots. The newest spectrum is always at the right; the older ones move to the left and leave the plot at the end of this time.<br>All: the whole memory; the axis becomes longer in steps (10 s, 20 s, 30 s, 1 min …).<br>In gray: about how many spectra that are with the present settings.<br>Choices: All · 2.5 s · 5 s · 10 s · 20 s · 30 s · 1 min · 2 min · 5 min |
+|   | Follow live: only the last part of the time is shown and the plot scrolls along<br>Choices: All · 2.5 s · 5 s · 10 s · 1 min · 5 min · 1 h |
 
 <a id="ref-history"></a>
 
@@ -186,12 +187,14 @@ Choose a time window (for example the last 10 minutes) or a number of spectra. T
 
 The 32-bit version of the program keeps at most 75 million points of all spectra together. You only notice this with spectra of many thousands of points during hours; the 64-bit version has no such limit.
 
-The spectra are only in the memory of the computer: they are gone when the program closes. Save the curves with the plus, and the waterfall with the disk.
+The spectra are only in the memory of the computer: they are gone when the program closes. Save them as a [recording](#ref-recordings) to look at them later.
 
 #### Buttons
 
 | Name | What it does |
 |---|---|
+| [Open](#ref-recordings) | A recording takes the place of the memory, and can be looked at and played without the unit<br>The memory is replaced: save it first when you still need it. A new measurement takes the place of the recording; its file does not change. |
+| [Save](#ref-recordings) | All spectra of the memory in one file, to look at them later<br>The file has every spectrum of the memory with its time, and opens in this program only. For a spreadsheet use the disk button of a plot. |
 | Clear the memory | The waterfall and the curves start empty. What was not saved is gone. |
 
 #### Settings
@@ -200,6 +203,46 @@ The spectra are only in the memory of the computer: they are gone when the progr
 |---|---|
 | Time window | How far back the spectra stay in memory; older ones are removed. In gray: about how many spectra that are with the present settings.<br>Or choose a number of spectra.<br>Choices: A number of spectra · 10 s · 20 s · 30 s · 1 min · 2 min … 24 h |
 | One every | Range: 0 … 86.4 ks<br>Time between two spectra that are kept; 0 = all |
+| [Play speed](#ref-recordings) | How fast the button Play shows the memory again. Pauses in the measurement of more than some seconds are left out.<br>Choices: × 0.2 · × 0.5 · × 1 · × 2 · × 5 · × 10 · × 20 · × 50 · × 100 · × 500 · × 1000 |
+
+<a id="ref-recordings"></a>
+
+### Save, open and play
+
+All spectra of the memory can be saved in one file (.spectra), and opened again later or on another computer. The unit is not needed for that.
+
+- **Save** (disk in the card Memory): every spectrum with its time, and the settings of the input.
+- **Open** (folder): the recording takes the place of the memory. The waterfall, the curves and the spectrum of a moment work as usual. A new measurement takes its place again.
+- **Play** (triangle above the spectrum of a moment, or the space bar): shows the spectra again, one after the other, from the marker line or from the start.
+- **Play speed**: from 0.2 to 1000 times as fast as they were measured. Long pauses in the measurement are left out.
+
+#### Why play?
+
+The other pages get the spectra too, as if they were measured now. So you can still do this with a measurement of last week:
+
+- Maximum, average and persistence of the whole time, on the page Spectrum.
+- Markers, channel power and bandwidth, at every moment.
+- Limit lines: at which moment was the limit passed?
+
+#### Example: a disturbance in the night
+
+1. In the evening: the band on the page Spectrum, the memory at 24 h, one every 10 s, Run.
+2. In the morning: Stop, and Save.
+3. Open the file at your desk and press Play with a speed of 500. The waterfall shows when it was there, the curve Maximum how strong.
+
+#### Buttons
+
+| Name | What it does |
+|---|---|
+| Open | A recording takes the place of the memory, and can be looked at and played without the unit<br>The memory is replaced: save it first when you still need it. A new measurement takes the place of the recording; its file does not change. |
+| Save | All spectra of the memory in one file, to look at them later<br>The file has every spectrum of the memory with its time, and opens in this program only. For a spreadsheet use the disk button of a plot. |
+| Play | Shows the spectra of the memory again, one after the other, from the marker line or from the start (space bar).<br>The speed is in the card Memory. The other pages get these spectra too: markers, maximum, average, persistence and limit lines work on them.<br>Click again, or press the space bar, to pause. The marker line shows where it is. |
+
+#### Settings
+
+| Name | What it does |
+|---|---|
+| Play speed | How fast the button Play shows the memory again. Pauses in the measurement of more than some seconds are left out.<br>Choices: × 0.2 · × 0.5 · × 1 · × 2 · × 5 · × 10 · × 20 · × 50 · × 100 · × 500 · × 1000 |
 
 <a id="ref-plot-waterfall"></a>
 
@@ -269,6 +312,7 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 |---|---|
 | Fit all | Scales the axes one time to all data, with automatic colors (middle click in the plot)<br>One time only: the next curve can be outside the plot again when Auto X and Auto Y are off. |
 | [Follow the newest spectrum](using-the-program-and-the-plots.md#ref-follow-time) | Takes the marker line away and fits the time axis again, so the newest spectrum is always at the right. The frequency axis is not changed.<br>White: you chose a moment, zoomed or scrolled. Click: it follows again, and becomes green. A click on the green icon lets the plot stand still. |
+| [Auto Y](using-the-program-and-the-plots.md#ref-scale-button) | The y axes follow the data. Off: the scale is held.<br>Switch it on when the level changes much, off when you want to compare: with a held scale a change of 1 dB stays visible. Zooming or scrolling up and down switches it off. |
 | [Color scale](using-the-program-and-the-plots.md#ref-scale-button) | Type the lowest and the highest level, or let them follow the data<br>Lowest = blue, highest = red. With the pin a value is fixed, without it follows the data. Good: the lowest 5 dB below the noise, the highest at the strongest signal. |
 | [Copy or save the numbers (CSV) or the picture](using-the-program-and-the-plots.md#ref-export) | The menu: copy the picture, save it (PNG, JPEG, BMP, SVG), copy the numbers for a spreadsheet, or save them as a CSV file with all settings in its first lines. |
 | [Own window](using-the-program-and-the-plots.md#ref-own-window) | Takes this plot out of the main window, so it can be as large as you like, also on another screen<br>Handy with two screens: the spectrum large on one, the settings on the other. Closing the window puts the plot back in its place. |
@@ -292,7 +336,7 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 
 ### Spectrum of a moment
 
-The spectrum at the time that was clicked. The arrows go to the first, the previous, the next and the newest spectrum; the keys Home, left, right and End do the same, and with Shift 10 spectra at a time. The plus keeps this spectrum in the list, so you can compare two moments.
+The spectrum at the time that was clicked. The arrows go to the first, the previous, the next and the newest spectrum; the keys Home, Ctrl + left, Ctrl + right and End do the same, and with Shift too 10 spectra at a time. The triangle [plays](#ref-recordings) the memory. The plus keeps this spectrum in the list, so you can compare two moments.
 
 #### The plot
 
@@ -328,14 +372,16 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 
 | Name | What it does |
 |---|---|
-| [The first spectrum (Home)](the-generator.md#ref-step) | Goes to the oldest spectrum in the memory. |
-| [Previous spectrum (left arrow; with Shift 10 spectra)](the-generator.md#ref-step) | One spectrum older. The marker line in the waterfall moves with it. |
-| [Next spectrum (right arrow; with Shift 10 spectra)](the-generator.md#ref-step) | One spectrum newer. |
-| [Back to the newest spectrum, without the marker line (End)](the-generator.md#ref-step) | Both plots follow the measurement again. |
+| The first spectrum (Home) | Goes to the oldest spectrum in the memory. |
+| Previous spectrum (Ctrl + left arrow key; with Shift too: 10 spectra) | Without Ctrl the arrow keys move the center frequency and change the span, as on the page Spectrum.<br>One spectrum older. The marker line in the waterfall moves with it. |
+| Next spectrum (Ctrl + right arrow key; with Shift too: 10 spectra) | Without Ctrl the arrow keys move the center frequency and change the span, as on the page Spectrum.<br>One spectrum newer. |
+| Back to the newest spectrum, without the marker line (End) | Both plots follow the measurement again. |
+| [Play](#ref-recordings) | Shows the spectra of the memory again, one after the other, from the marker line or from the start (space bar).<br>The speed is in the card Memory. The other pages get these spectra too: markers, maximum, average, persistence and limit lines work on them.<br>Click again, or press the space bar, to pause. The marker line shows where it is. |
 | [Keep](stored-curves.md#ref-keep) | Puts this spectrum in the list<br>Stored curves stay when the measurement goes on, so you can compare before and after a change. They are only in memory: save them as a file to keep them. |
 | Fit all | Scales the axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.<br>One time only: the next curve can be outside the plot again when Auto X and Auto Y are off. |
 | [Auto X](using-the-program-and-the-plots.md#ref-scale-button) | The x axis follows the data. Zooming or scrolling with the mouse switches it off.<br>While it is green, the plot jumps back to the whole range with every new curve. |
 | [Auto Y](using-the-program-and-the-plots.md#ref-scale-button) | The y axes follow the data. Off: the scale is held.<br>Switch it on when the level changes much, off when you want to compare: with a held scale a change of 1 dB stays visible. Zooming or scrolling up and down switches it off. |
+| Previous view | Undo the last zoom or scroll<br>Works several times, one step for each zoom or scroll. The same is in the menu of the right mouse button. |
 | [Axis limits](using-the-program-and-the-plots.md#ref-scale-button) | Type the minimum and maximum of every axis<br>For pictures that must have the same scale, for example 0 to −100 dBm. An empty box means: this side follows the data. The icon is green as long as one limit is fixed. |
 | Ruler | A line that follows the mouse and shows the values of the curves<br>Also shows the values when the mouse stands still. For a difference use the two cursors. |
 | [Cursors A and B](using-the-program-and-the-plots.md#ref-cursors) | Two vertical lines that can be dragged; shows the values of the curves, the differences and slopes. Off removes them.<br>Example: put both at the edges of a pulse; the difference is its width, and 1 / difference its frequency. |

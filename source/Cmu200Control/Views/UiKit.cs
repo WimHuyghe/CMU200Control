@@ -62,7 +62,7 @@ public sealed class ValueBox : TextBox
         PreviewKeyDown += async (_, e) =>
         {
             if (e.Key == Key.Enter) { e.Handled = true; await ApplyAsync(); SelectAll(); }
-            else if (e.Key == Key.Escape) { e.Handled = true; Refresh(true); Keyboard.ClearFocus(); }
+            else if (e.Key == Key.Escape) { e.Handled = true; Refresh(true); MainWindow.Free(); }
         };
     }
 
@@ -131,6 +131,11 @@ public static class UiKit
     public static StackPanel UpDown(Action up, Action down, string upTip, string downTip)
     {
         var s = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Width = 22 }; foreach (var (glyph, a, tip) in new[] { ("\uE70E", up, upTip), ("\uE70D", down, downTip) }) { var t = new TextBlock { Text = glyph, FontSize = 9, FontFamily = (FontFamily)Application.Current.FindResource("IconFont") }; t.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary"); var b = new System.Windows.Controls.Primitives.RepeatButton { Style = Style("GhostButton"), ContentTemplate = null, Content = t, Padding = new Thickness(0), Height = 14, MinHeight = 0, MinWidth = 0, ToolTip = tip, Delay = 600, Interval = 250 }; System.Windows.Automation.AutomationProperties.SetName(b, tip); b.Click += (_, _) => a(); s.Children.Add(b); } return s;
+    }
+    /// <summary>A field with an arrow at each side: lower at the left, higher at the right, as on the axis of the plot. Holding a button goes on.</summary>
+    public static DockPanel Sides(FrameworkElement main, Action lower, Action higher, string lowerTip, string higherTip, string help)
+    {
+        var d = new DockPanel(); foreach (var (glyph, a, tip, side) in new[] { ("\uE76B", lower, lowerTip, Dock.Left), ("\uE76C", higher, higherTip, Dock.Right) }) { var t = new TextBlock { Text = glyph, FontSize = 12, FontFamily = (FontFamily)Application.Current.FindResource("IconFont") }; t.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary"); var b = new System.Windows.Controls.Primitives.RepeatButton { Style = Style("GhostButton"), ContentTemplate = null, Content = t, Padding = new Thickness(0), Width = 20, Height = 28, MinHeight = 0, MinWidth = 0, ToolTip = tip, Delay = 600, Interval = 250, Margin = side == Dock.Left ? new Thickness(0, 0, 2, 0) : new Thickness(2, 0, 0, 0) }; System.Windows.Automation.AutomationProperties.SetName(b, tip.Split('\n')[0]); b.Help(help); b.Click += (_, _) => a(); DockPanel.SetDock(b, side); d.Children.Add(b); } d.Children.Add(main); return d;
     }
     public static Button IconButton(string glyph, string tip, Action click, string? text = null, string style = "GhostButton")
     {
@@ -203,6 +208,12 @@ public static class UiKit
     {
         void Now() => g.RowDefinitions[0].Height = new GridLength(height()); var s = new GridSplitter { HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch, Background = System.Windows.Media.Brushes.Transparent, Focusable = false, ResizeDirection = GridResizeDirection.Rows, ResizeBehavior = GridResizeBehavior.PreviousAndNext, ToolTip = "Drag: another height. Double click: the size of the start" }; ToolTipService.SetInitialShowDelay(s, 900); Grid.SetRow(s, 1);
         s.DragCompleted += (_, _) => { g.UpdateLayout(); set(g.RowDefinitions[0].ActualHeight); }; s.MouseDoubleClick += (_, e) => { set(start); Now(); e.Handled = true; }; Now(); g.Children.Add(s); return s;
+    }
+    /// <summary>The border above a last row with a height in pixels.</summary>
+    public static GridSplitter BottomSplitter(Grid g, int gap, Action<double> set, double start)
+    {
+        var s = new GridSplitter { HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch, Background = System.Windows.Media.Brushes.Transparent, Focusable = false, ResizeDirection = GridResizeDirection.Rows, ResizeBehavior = GridResizeBehavior.PreviousAndNext, ToolTip = "Drag: another height. Double click: the size of the start" }; ToolTipService.SetInitialShowDelay(s, 900); Grid.SetRow(s, gap);
+        s.DragCompleted += (_, _) => { g.UpdateLayout(); set(g.RowDefinitions[gap + 1].ActualHeight); }; s.MouseDoubleClick += (_, e) => { set(start); e.Handled = true; }; g.Children.Add(s); return s;
     }
     /// <summary>A click on the only selected line of a list takes the selection away. With Ctrl or Shift, and for a double click, the list works as always.</summary>
     public static ListBox ClickAgainClears(ListBox list)

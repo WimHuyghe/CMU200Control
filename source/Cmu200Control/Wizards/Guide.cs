@@ -132,6 +132,8 @@ public abstract class Guide
     /// <summary>For tests: "Use the last one" for a measurement of the open page.</summary>
     public bool Reuse(int i) { if (!_run.TryGetValue(Step, out var r) || r.Shots[i].Earlier?.Invoke() is not { } old) return false; r.Shots[i].Result = old; r.Shots[i].Done = DateTime.Now; r.Show(); Refresh(); return true; }
     public async Task RunPage(bool optional = true, int count = 99) { if (!_run.TryGetValue(Step, out var r)) return; for (int i = 0; i < r.Shots.Length && i < count; i++) { if (r.Shots[i].Optional && !optional) continue; r.Pick(i); if (Before != null) await Before(r.Shots[i]); await r.Run(); } }
+    /// <summary>For the self test: one measurement of the open page.</summary>
+    public async Task RunShot(int i) { if (!_run.TryGetValue(Step, out var r) || i >= r.Shots.Length) return; r.Pick(i); await r.Run(); }
     protected static bool Ready(params Shot[] s) => s.All(q => q.Done != null || q.Optional);
 
     /// <summary>What the user knows about the device under test; a change calculates the result again.</summary>
@@ -143,7 +145,7 @@ public abstract class Guide
     /// <summary>The last page: the curve above, the table with the results below, the options at the left. All borders can be moved.</summary>
     protected FrameworkElement Result(string title, MultiPlot plot, ResultTable table, FrameworkElement? options = null)
     {
-        var box = new PlotBox(title, "wizard plot", plot, [.. PlotTools.ForCurves(plot, "Wizard")]); var head = UiKit.IconButton("\uE74E", "Export: the table as a CSV file", () => PlotTools.SaveText(Window, table.Csv(), title)).Help("export"); var low = UiBuild.Fill("Results", table, "\uE9D2", head); low.Margin = new Thickness(0); var d = Movable(box, low, true, 180, 120, () => Ui.WizardRows, v => { Ui.WizardRows = v; W.SaveSoon(); }, .62); if (options == null) return d; var side = Card("Options", UiKit.Side(options, false, false, 12), "\uE9E9"); return Movable(side, d, false, 300, 480, () => Ui.WizardColumns, v => { Ui.WizardColumns = v; W.SaveSoon(); }, .22);
+        var box = new PlotBox(title, "wizard plot", plot, [.. PlotTools.ForCurves(plot, "Wizard")]); var head = UiKit.IconButton("\uE74E", "Export: the table as a CSV file", () => PlotTools.SaveText(Window, table.Csv(), title)).Help("export"); FrameworkElement? all = null; var pdf = UiKit.IconButton("\uEA90", "PDF report: the plot, the results, the settings of this wizard and your notes", () => ReportWindow.Open(W, Window, Window.Title.Split(" – ")[0], () => all!, () => [.. _made.Take(1).OfType<DependencyObject>()])).Help("pdf report"); var low = UiBuild.Fill("Results", table, "\uE9D2", pdf, head); low.Margin = new Thickness(0); var d = Movable(box, low, true, 180, 120, () => Ui.WizardRows, v => { Ui.WizardRows = v; W.SaveSoon(); }, .62); all = d; if (options == null) return d; var side = Card("Options", UiKit.Side(options, false, false, 12), "\uE9E9"); return Movable(side, d, false, 300, 480, () => Ui.WizardColumns, v => { Ui.WizardColumns = v; W.SaveSoon(); }, .22);
     }
     protected static Curve Line(string name, double[] x, double[] y, string color, string title = "Level", string unit = "dBm", float width = 1.8f, ScottPlot.LinePattern? p = null, bool scale = true, string label = "") => new() { Label = label, Name = name, Group = unit + title, AxisTitle = title, AxisShort = title, Unit = unit, Color = color, AxisColor = color, X = x, Y = y, Width = width, Pattern = p ?? ScottPlot.LinePattern.Solid, ForScale = scale };
     protected static string Hz(double f, int digits = 6) => double.IsNaN(f) ? "–" : Eng.Neat(f, "Hz", digits); protected static string Db(double v, string f = "0.00", string unit = "dB") => double.IsNaN(v) ? "–" : $"{Units.F(v, f)} {unit}";
@@ -155,6 +157,7 @@ public static class Catalog
     public sealed record Entry(string Key, string Group, string Title, string Tip, string Glyph, Func<MainWindow, Guide> Make);
     public static readonly Entry[] All =
     [
+        new("limits", "Spectrum", "Check limits", "Mask of a transmitter, spurious emissions or field strength: all ranges of a table against their limits, whatever the spectrum shows now", "\uE73E", w => new LimitsGuide(w)),
         new("filter", "Frequency response", "Filter, cable or attenuator", "Gain or loss against frequency, bandwidth, ripple and attenuation", "\uE9D9", w => new FilterGuide(w)),
         new("amplifier", "Frequency response", "Amplifier: gain and compression", "Gain, 1 dB compression point and highest output power", "\uE9F5", w => new CompressionGuide(w)),
         new("reflection", "Frequency response", "Antenna or input match", "Return loss and VSWR with a measuring bridge", "\uEC05", w => new ReflectionGuide(w)),

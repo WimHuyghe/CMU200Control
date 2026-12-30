@@ -27,7 +27,8 @@ The [Wizards (F9)](measuring.md#ref-wizards) do the same with drawings.
 | Device | Range | Points | Level | Bandwidth |
 |---|---|---|---|---|
 | Band-pass filter 433 MHz | 423 to 443 MHz | 201 | 0 dBm | 10 kHz |
-| Low-pass filter 30 MHz | 10 to 300 MHz, logarithmic | 301 | 0 dBm | 10 kHz |
+| Low-pass filter 30 MHz | 1 to 300 MHz, logarithmic | 301 | 0 dBm | 10 kHz |
+| Ferrite, mains filter | 100 kHz to 100 MHz, logarithmic | 201 | 0 dBm | 10 kHz |
 | Cable | 10 MHz to 2.7 GHz | 201 | 0 dBm | 100 kHz |
 | Amplifier, 20 dB gain | 10 MHz to 2 GHz | 201 | −30 dBm | 100 kHz |
 | Crystal 12 MHz | 11.99 to 12.03 MHz | 401 | −20 dBm | 1 kHz, wait 10 ms |
@@ -83,6 +84,11 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 | [Ripple](#ref-response-results) | The difference between the highest and the lowest gain in the pass band. |
 | [Slope](#ref-response-results) | How the loss changes over the analyzed part. |
 | [Certainty](#ref-response-results) | High when all checks of the analysis are good. The table under the plot tells what is wrong. |
+| [Smallest loss](#ref-response-results) | The loss at the best point of the pass band. |
+| [Bandwidth](#ref-response-results) | The width between the two edges, at the number of dB in the line below it. |
+| [Center](#ref-response-results) | The middle between the two edges. Q is the center divided by the bandwidth. |
+| [Attenuation](#ref-response-results) | How far the stop band is below the pass band. It can be limited by the leakage between the cables. |
+| [Highest gain](#ref-response-results) | The highest point of the pass band. For a filter this is its loss (a negative number). |
 
 #### Buttons
 
@@ -144,7 +150,7 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 
 ### Settings of the response
 
-What is measured, range, number of points, level and bandwidth. The line below tells how long one curve takes; about 25 points per second.
+What is measured, range, number of points, level and bandwidth. The line below tells how long one curve takes; about 20 to 25 points per second.
 
 A good order: first a wide and fast sweep with 101 points to find the interesting part, then "Sweep the visible part" (right click in the plot) with more points.
 
@@ -153,20 +159,20 @@ A good order: first a wide and fast sweep with 101 points to find the interestin
 | Name | What it does |
 |---|---|
 | [Measure](#ref-response-job) | Transmission: gain or loss against frequency.<br>Reflection: return loss and VSWR of an antenna or input, with a directional bridge or coupler.<br>Level sweep: gain at one frequency against the level, for the compression point.<br>Choices: Transmission · Reflection · Level sweep |
-| [Start](#ref-response-span) | Range: 10 MHz … 2.7 GHz<br>First frequency of the generator |
-| [Stop](#ref-response-span) | Range: 10 MHz … 2.7 GHz<br>Last frequency of the generator |
+| [Start](#ref-response-span) | Range: 100 kHz … 2.7 GHz<br>First frequency of the generator |
+| [Stop](#ref-response-span) | Range: 100 kHz … 2.7 GHz<br>Last frequency of the generator |
 | [Points](#ref-response-span) | Range: 2 … 10001<br>Number of frequencies; about 25 points per second |
 | [Steps](#ref-response-span) | Logarithmic: the same number of points in every decade<br>Choices: Equal steps · Logarithmic |
 | [Level](#ref-response-level) | Range: −90 … 13 dBm<br>Level of the generator at the device |
 | [Several levels](#ref-response-family) | Measures the curve again at each of these levels<br>One curve for each level in the plot. They fall on each other as long as the device is linear. |
 | [Receiver](#ref-response-receiver) | Where the receiver measures. Harmonics: distortion against frequency. Converted: behind a mixer, a multiplier or a frequency converter.<br>Choices: Same frequency · 2nd harmonic · 3rd harmonic · Converted |
-| [Bandwidth](#ref-response-bandwidth) | Bandwidth of the receiver. Narrow: lower noise floor, but slower.<br>Choices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz |
+| [Bandwidth](#ref-response-bandwidth) | Bandwidth of the receiver. Narrow: lower noise floor, but slower. Below 10 MHz never more than a quarter of the frequency is used.<br>Choices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz |
 | [Wait](#ref-response-wait) | Range: 0 … 10 s<br>Extra time after every step, for a device that settles slowly (crystals, narrow filters) |
 | [Averages](#ref-response-span) | Range: 1 … 1000<br>Readings at every point |
 | [Statistics of](page-spectrum.md#ref-statistics) | The complete sweeps that the curves Minimum, Maximum, Average and Envelope and the persistence are made of: the last ones, or all since the reset. In gray: about how long that many sweeps take with the present settings.<br>Choices: All since the reset · 5 sweeps · 10 sweeps · 20 sweeps · 50 sweeps · 100 sweeps · 200 sweeps · 500 sweeps |
 | [Follow the level](#ref-response-level) | Weak points are measured again with a more sensitive input: about 40 dB more range, but slower on steep slopes<br>Switch it on for filters with more than 70 dB attenuation. |
 | [Trigger](page-signal.md#ref-trigger) | What starts a sweep of the generator. The generator is already on at the first frequency; the first point is measured about 30 ms after the trigger.<br>External: a digital signal (TTL) at the connector AUX 3 at the front.<br>Choices: None: free running · External (AUX 3) |
-| [Frequency](#ref-response-span) | Range: 10 MHz … 2.7 GHz<br>Frequency of the level sweep |
+| [Frequency](#ref-response-span) | Range: 100 kHz … 2.7 GHz<br>Frequency of the level sweep |
 | [From](#ref-response-family) | Range: −90 … 13 dBm<br>First level |
 | [To](#ref-response-family) | Range: −90 … 13 dBm<br>Last level |
 | [Step](#ref-response-family) | Range: 0.1 … 60 dB<br>Step of the level |
@@ -189,14 +195,14 @@ A good order: first a wide and fast sweep with 101 points to find the interestin
 
 ### Range and points
 
-From 10 MHz to 2.7 GHz. The generator can go lower, but the receiver starts at 10 MHz.
+From 100 kHz to 2.7 GHz. Below 10 MHz the program corrects the generator and the receiver, because the maker does not specify the receiver there. With a cable the curve was flat within 0.35 dB down to 100 kHz (measured on one unit); with a calibration this is taken away too.
 
 | Device | Range | Points |
 |---|---|---|
 | Filter | 3 to 5 times its bandwidth, or more for its stop band | At least 50 in the pass band |
 | Cable | Everywhere where you use it | 101 |
 | Crystal | 0.2 % around its frequency | 401 |
-| Unknown device | 10 MHz to 2.7 GHz, logarithmic | 201 |
+| Unknown device | 100 kHz to 2.7 GHz, logarithmic | 201 |
 
 A filter of 100 kHz wide in a sweep of 100 MHz with 101 points is missed completely: there is only one point in every MHz.
 
@@ -206,9 +212,9 @@ Logarithmic steps are good for a wide range: every decade gets the same number o
 
 | Name | What it does |
 |---|---|
-| Start | Range: 10 MHz … 2.7 GHz<br>First frequency of the generator |
-| Stop | Range: 10 MHz … 2.7 GHz<br>Last frequency of the generator |
-| Frequency | Range: 10 MHz … 2.7 GHz<br>Frequency of the level sweep |
+| Start | Range: 100 kHz … 2.7 GHz<br>First frequency of the generator |
+| Stop | Range: 100 kHz … 2.7 GHz<br>Last frequency of the generator |
+| Frequency | Range: 100 kHz … 2.7 GHz<br>Frequency of the level sweep |
 | Points | Range: 2 … 10001<br>Number of frequencies; about 25 points per second |
 | Steps | Logarithmic: the same number of points in every decade<br>Choices: Equal steps · Logarithmic |
 | Averages | Range: 1 … 1000<br>Readings at every point |
@@ -266,13 +272,13 @@ Measures the curve at several levels, from the first to the last one with a fixe
 | 1 kHz | 20 dB lower | Very deep stop bands |
 | 100 Hz | 30 dB lower | The last bit; slow |
 
-The generator and the receiver have the same reference, so a narrow filter never misses the signal. A converter with its own oscillator needs a bandwidth that is wider than its error.
+The generator and the receiver have the same reference, so a narrow filter never misses the signal. Below 10 MHz at most a quarter of the frequency is used, for example 20 kHz at 100 kHz: a wider filter would also receive what the receiver makes itself at 0 Hz. A converter with its own oscillator needs a bandwidth that is wider than its error.
 
 #### Settings
 
 | Name | What it does |
 |---|---|
-| Bandwidth | Bandwidth of the receiver. Narrow: lower noise floor, but slower.<br>Choices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz |
+| Bandwidth | Bandwidth of the receiver. Narrow: lower noise floor, but slower. Below 10 MHz never more than a quarter of the frequency is used.<br>Choices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz |
 
 <a id="ref-response-wait"></a>
 

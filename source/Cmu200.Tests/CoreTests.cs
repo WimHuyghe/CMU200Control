@@ -87,6 +87,19 @@ public class SimTests
         var (_, m) = Open(); var s = Setup(1e9, -20, Modulation.Fm); (s.Generator.FmFrequency, s.Generator.FmDeviation) = (fm, deviation); m.Generate(s); s.Sweep.Set(1e9 - span / 2, 1e9 + span / 2); (s.Sweep.AutoRbw, s.Sweep.Rbw) = (false, Math.Max(fm * 2, span / 200)); for (int i = 0; i < 5; i++) { var d = m.Spectrum(s); var p = SpectrumAnalysis.Peaks(d.X, d.Y, 10, -80); Assert.Single(p); Assert.InRange(p[0].X, 1e9 - deviation * .04, 1e9 + deviation * .04); Assert.InRange(p[0].Width, 1.6 * deviation, 3.2 * deviation); }
     }
     [Fact] public void Harmonics_tell_how_far_they_are_and_stop() { var (_, m) = Open(); var s = Setup(400e6); m.Generate(s); s.Sweep.Set(300e6, 500e6); var seen = new List<(int, int)>(); var l = m.Harmonics(s, 400e6, 5, 1e6, (a, b) => seen.Add((a, b))); Assert.Equal(5, l.Count); Assert.Equal(Enumerable.Range(1, 6).Select(i => (i, 6)), seen); using var stop = new CancellationTokenSource(); Assert.Throws<OperationCanceledException>(() => m.Harmonics(s, 400e6, 5, 1e6, (a, _) => { if (a == 3) stop.Cancel(); }, stop.Token)); }
+    /// <summary>WLAN: short bursts with only noise between them. The records may not be taken again and again.</summary>
+    [Theory, InlineData(3), InlineData(5), InlineData(20)] public void Bursts_do_not_repeat_every_record(int every)
+    {
+        var a = new AutoLevel(); int taken = 0, most = 0; for (int k = 0; k < 60; k++)
+        {
+            int rounds = 0; bool again = true; while (again && rounds < 6) { double level = a.Begin("x", 0, -77, 10), peak = taken++ % every == every - 1 ? -52 - taken % 7 : -87; bool over = peak > level; again = a.Judge(over ? double.NaN : peak, over, -77, 10, 4, 10, 10000); rounds++; } Assert.False(again); most = Math.Max(most, rounds);
+        }
+        Assert.True(taken <= 66, $"{taken} records taken for 60"); Assert.True(most <= 5); Assert.InRange(a.Level, -50, -10);
+    }
+    [Fact] public void The_level_follows_a_signal_without_overload()
+    {
+        var a = new AutoLevel(); a.Begin("x", 0, -77, 10); Assert.False(a.Judge(-6, false, -77, 10, 4, 10, 10000)); a.Begin("x", 0, -77, 10); Assert.False(a.Judge(-1, false, -77, 10, 4, 10, 10000)); /* good, but the next one gets more room */ Assert.Equal(5, a.Level); Assert.True(a.Judge(-60, false, -77, 10, 4, 10, 10000)); Assert.Equal(-55, a.Level); Assert.False(a.Judge(-60, false, -77, 10, 4, 10, 10000));
+    }
     [Fact] public void Automatic_level_reaches_a_strong_signal_after_a_weak_one()
     {
         // the power with frequency gives no value at an overload; from -77 dBm the level for a signal of -3 dBm must be found in the 5 repetitions of one reading

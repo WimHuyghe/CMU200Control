@@ -49,9 +49,9 @@ public sealed class PlotBox : Border
     /// <summary>Shows as many buttons as there is room for; the others go behind "…".</summary>
     public void Fit()
     {
-        double room = _head.ActualWidth; if (room < 10 || _pop.IsOpen) return; for (int i = 0; i < _items.Length; i++) if (_width[i] == 0 || ReferenceEquals(((FrameworkElement)_items[i]).Parent, Tools)) { _items[i].Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); _width[i] = _items[i].DesiredSize.Width; }
-        _out.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); _title.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); double one = _out.DesiredSize.Width, left = room - 10 - one - _title.DesiredSize.Width; int n = _items.Length; if (_width.Sum() > left) { left -= one; double sum = 0; n = 0; while (n < _items.Length && sum + _width[n] <= left) sum += _width[n++]; }
-        _sub.Visibility = left - _width.Take(n).Sum() < 100 ? Visibility.Collapsed : Visibility.Visible; int now = Tools.Children.Count - 2; if (n == now) return; while (Tools.Children.Count - 2 > n) { var e = Tools.Children[Tools.Children.Count - 3]; Tools.Children.Remove(e); _rest.Children.Insert(0, e); } while (Tools.Children.Count - 2 < n) { var e = _rest.Children[0]; _rest.Children.Remove(e); Tools.Children.Insert(Tools.Children.Count - 2, e); } _more.Visibility = n < _items.Length ? Visibility.Visible : Visibility.Collapsed;
+        double room = _head.ActualWidth; if (room < 10 || _pop.IsOpen) return; bool Off(int i) => _items[i].Visibility == Visibility.Collapsed; double Wide(int i) => Off(i) ? 0 : _width[i]; for (int i = 0; i < _items.Length; i++) if (!Off(i) && (_width[i] == 0 || ReferenceEquals(((FrameworkElement)_items[i]).Parent, Tools))) { _items[i].Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); _width[i] = _items[i].DesiredSize.Width; }
+        _out.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); _title.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); double one = _out.DesiredSize.Width, left = room - 10 - one - _title.DesiredSize.Width; int n = _items.Length; double all = 0; for (int i = 0; i < n; i++) all += Wide(i); if (all > left) { left -= one; all = 0; n = 0; while (n < _items.Length && all + Wide(n) <= left) all += Wide(n++); }
+        _sub.Visibility = left - all < 100 ? Visibility.Collapsed : Visibility.Visible; int now = Tools.Children.Count - 2; if (n == now) return; while (Tools.Children.Count - 2 > n) { var e = Tools.Children[Tools.Children.Count - 3]; Tools.Children.Remove(e); _rest.Children.Insert(0, e); } while (Tools.Children.Count - 2 < n) { var e = _rest.Children[0]; _rest.Children.Remove(e); Tools.Children.Insert(Tools.Children.Count - 2, e); } _more.Visibility = n < _items.Length ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Takes the plot with all its buttons out of the main window.</summary>
@@ -60,7 +60,7 @@ public sealed class PlotBox : Border
         if (_window != null) { _window.Activate(); return; } if (Window.GetWindow(this) is not MainWindow main) return; DependencyObject? d = this; while (d != null && d is not TabView) d = System.Windows.Media.VisualTreeHelper.GetParent(d); Page = d as TabView;
         var back = UiBuild.Button("Put it back", "\uE73F", Dock); back.Margin = new Thickness(0, 10, 0, 0); back.HorizontalAlignment = HorizontalAlignment.Center; var text = UiKit.Colored($"“{Title}” has its own window", "TextSecondary", 13.5); text.TextAlignment = TextAlignment.Center; var note = UiBuild.Stack(text, back); note.VerticalAlignment = VerticalAlignment.Center; Child = note;
         double n = 40 + 30 * Outside.Count; _window = new Window { Title = $"{Title} – {AppInfo.Name}", Icon = main.Icon, Width = 1100, Height = 760, MinWidth = 420, MinHeight = 300, WindowStartupLocation = WindowStartupLocation.Manual, Left = (double.IsFinite(main.Left) ? main.Left : 0) + n, Top = (double.IsFinite(main.Top) ? main.Top : 0) + n, ShowActivated = !App.Testing, Content = new Border { Style = UiKit.Style("Card"), Padding = Padding, Margin = new Thickness(8), Child = _all }.Help(_key) };
-        _window.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "AppBackground"); _window.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "TextPrimary"); _window.PreviewKeyDown += main.OnKey; double[]? at = main.Ui.Plots.GetValueOrDefault(_key);
+        _window.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "AppBackground"); _window.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "TextPrimary"); _window.PreviewKeyDown += main.OnKey; _window.PreviewMouseDown += MainWindow.Release; double[]? at = main.Ui.Plots.GetValueOrDefault(_key);
         _window.SourceInitialized += (s, _) => { var w = (Window)s!; WindowPlacement.Restore(w, at?.Take(4).ToArray()); WindowPlacement.KeepOnScreen(w); if (at is { Length: 5 } && at[4] > 0) w.WindowState = WindowState.Maximized; }; _window.Closing += (_, _) => Remember(main); _window.Closed += (_, _) => Back(main);
         _out.Tag = "\uE73F"; _out.ToolTip = "Puts the plot back in the main window (or close this window)"; Outside.Add(this); _window.Show(); main.Touch(); if (!App.Testing) Front(_window);
     }
@@ -109,10 +109,21 @@ public static class PlotTools
     /// <summary>Fit, automatic y scale, limits and ruler of a plot with curves. In a plot against time the button "Follow in time" stands in the place of Auto X: it is the same thing.</summary>
     public static UIElement[] Curves(MultiPlot p, FollowTool? follow = null)
     {
-        var x = DrawnIcons.Toggle("auto x", "Auto X: the x axis follows the data. Zooming or scrolling with the mouse switches it off.", p.AutoX, on => p.SetAuto(on, p.AutoY)); x.Help("scale button"); var y = DrawnIcons.Toggle("auto y", "Auto Y: the y axes follow the data. Off: the scale is held.", p.AutoY, on => p.SetAuto(p.AutoX, on)); y.Help("scale button"); p.ViewChanged += () => (x.IsChecked, y.IsChecked) = (p.AutoX, p.AutoY); Button? lim = null;
+        var x = DrawnIcons.Toggle("auto x", "Auto X: the x axis follows the data. Zooming or scrolling with the mouse switches it off.", p.AutoX, on => p.SetAuto(on, p.AutoY)); x.Help("scale button"); var y = DrawnIcons.Toggle("auto y", "Auto Y: the y axes follow the data. Off: the scale is held.", p.AutoY, on => p.SetAuto(p.AutoX, on)); y.Help("scale button"); var back = UiKit.IconButton("\uE7A7", "Previous view: undo the last zoom or scroll", p.Back); back.IsEnabled = p.CanGoBack; p.ViewChanged += () => (x.IsChecked, y.IsChecked, back.IsEnabled) = (p.AutoX, p.AutoY, p.CanGoBack); Button? lim = null;
         lim = LimitsButton(p); Button? leg = null; leg = UiKit.IconButton(LegendGlyph, "Legend: position and background", () => LegendOptions.For(p.PlotName).OpenMenu(leg));
         var (cur, lev) = Cursors(p); p.ViewChanged += () => (cur.IsChecked, lev.IsChecked) = (p.CursorsOn, p.LevelsOn);
-        if (follow != null) follow.Instead = x; return [UiKit.IconButton(FitGlyph, "Fit all: scales the axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.", p.FitAll), .. follow != null ? new UIElement[] { follow.Button } : [], x, y, lim, UiKit.Toggle(RulerGlyph, "Ruler: a line that follows the mouse and shows the values of the curves", false, p.SetRuler), cur, lev, leg];
+        if (follow != null) follow.Instead = x; return [UiKit.IconButton(FitGlyph, "Fit all: scales the axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.", p.FitAll), .. follow != null ? new UIElement[] { follow.Button } : [], x, y, back, lim, UiKit.Toggle(RulerGlyph, "Ruler: a line that follows the mouse and shows the values of the curves", false, p.SetRuler), cur, lev, leg];
+    }
+    /// <summary>The same buttons for a plot without curves: fit, automatic scales and limits.</summary>
+    public static UIElement[] Plane(IPlane p, bool colors)
+    {
+        var x = DrawnIcons.Toggle("auto x", "Auto X: the x axis follows the data. Zooming or scrolling with the mouse switches it off.", p.AutoX, on => p.SetAuto(on, p.AutoY)); x.Help("scale button"); Button? b = null; b = UiKit.IconButton(LimitsGlyph, "", () => PlaneLimits(p, b!)).Help("scale manual"); void Look() { x.IsChecked = p.AutoX; Fixed(b, p.Fixed.Any(v => v != null), "Axis limits: type the minimum and maximum of every axis" + (colors ? ", and the lowest and highest color" : "")); } p.ViewChanged += Look; Look();
+        return [UiKit.IconButton(FitGlyph, "Fit all: scales the axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.", p.Fit), x, AutoY(p), b];
+    }
+    public static ToggleButton AutoY(IPlane p) { var y = DrawnIcons.Toggle("auto y", "Auto Y: the y axes follow the data. Off: the scale is held.", p.AutoY, on => p.SetAuto(p.AutoX, on)); y.Help("scale button"); p.ViewChanged += () => y.IsChecked = p.AutoY; return y; }
+    private static void PlaneLimits(IPlane p, UIElement at)
+    {
+        var g = new StackPanel { Margin = new Thickness(12) }; for (int k = 0; k < p.Scales.Length; k++) { int s = k; g.Children.Add(new TextBlock { Text = p.Scales[s].Title, Style = UiKit.Style("CardTitle"), Margin = new Thickness(0, k > 0 ? 10 : 0, 0, 6) }); g.Children.Add(UiBuild.Rows(("Maximum", End(p.Scales[s].Unit, () => p.Ends(s).Hi, () => p.Fixed[2 * s + 1] != null, v => p.Fix(s, false, v))), ("Minimum", End(p.Scales[s].Unit, () => p.Ends(s).Lo, () => p.Fixed[2 * s] != null, v => p.Fix(s, true, v))))); } Pop(at, g);
     }
     /// <summary>The button of the axis limits: green as long as a limit is fixed, so nobody wonders why an axis does not follow the data.</summary>
     public static Button LimitsButton(MultiPlot p)
@@ -132,11 +143,17 @@ public static class PlotTools
     /// <summary>A small window with the two ends of a scale. Each has a pin: fixed, or following the data.</summary>
     public static void Limits(UIElement at, string title, string unit, Func<bool, double> now, Func<bool, bool> isFixed, Action<bool, double?> set)
     {
-        var g = new StackPanel { Margin = new Thickness(12) }; g.Children.Add(new TextBlock { Text = title, Style = UiKit.Style("CardTitle"), Margin = new Thickness(0, 0, 0, 6) }); FrameworkElement Limit(bool low)
-        {
-            double v = now(low); System.Windows.Controls.Primitives.ToggleButton? pin = null; ValueBox? box = null; box = UiKit.Value(unit, () => isFixed(low) ? v : now(low), x => { v = x; set(low, x); pin!.IsChecked = true; }, -1e12, 1e12); pin = UiKit.Toggle("\uE718", "Fixed: this limit stays. Off: it follows the data.", isFixed(low), on => { v = now(low); set(low, on ? v : null); box.Refresh(); }); return Dialogs.Beside(box, pin);
-        }
-        g.Children.Add(UiBuild.Rows(("Maximum", Limit(false)), ("Minimum", Limit(true)))); new Popup { Child = LimitsBox = new Border { Style = UiKit.Style("Card"), Child = g }, PlacementTarget = at, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true, IsOpen = true };
+        var g = new StackPanel { Margin = new Thickness(12) }; g.Children.Add(new TextBlock { Text = title, Style = UiKit.Style("CardTitle"), Margin = new Thickness(0, 0, 0, 6) }); FrameworkElement Limit(bool low) => End(unit, () => now(low), () => isFixed(low), v => set(low, v));
+        g.Children.Add(UiBuild.Rows(("Maximum", Limit(false)), ("Minimum", Limit(true)))); Pop(at, g);
+    }
+    /// <summary>One end of a scale with its pin.</summary>
+    private static FrameworkElement End(string unit, Func<double> now, Func<bool> isFixed, Action<double?> set)
+    {
+        double v = now(); ToggleButton? pin = null; ValueBox? box = null; box = UiKit.Value(unit, () => isFixed() ? v : now(), x => { v = x; set(x); pin!.IsChecked = true; }, -1e12, 1e12); pin = UiKit.Toggle("\uE718", "Fixed: this limit stays. Off: it follows the data.", isFixed(), on => { v = now(); set(on ? v : null); box.Refresh(); }); return Dialogs.Beside(box, pin);
+    }
+    private static void Pop(UIElement at, UIElement g)
+    {
+        new Popup { Child = LimitsBox = new Border { Style = UiKit.Style("Card"), Child = g }, PlacementTarget = at, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true, IsOpen = true };
     }
 
     /// <summary>One button for the numbers and the picture of a plot: clipboard or file.</summary>

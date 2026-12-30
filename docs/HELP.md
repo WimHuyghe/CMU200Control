@@ -2,7 +2,7 @@
 
 # CMU 200 Control
 
-Makes a general RF laboratory of the Rohde &amp; Schwarz CMU 200: spectrum analyzer, signal analyzer, power meter, signal generator and frequency response analyzer. The receiver works from 10 MHz to 2.7 GHz, the generators start at 100 kHz. Wizards lead through complete measurements. With the built-in simulator everything can be tried without the unit.
+Makes a general RF laboratory of the Rohde &amp; Schwarz CMU 200: spectrum analyzer, signal analyzer, power meter, signal generator and frequency response analyzer. The receiver and the generator work from 100 kHz to 2.7 GHz. Wizards lead through complete measurements. With the built-in simulator everything can be tried without the unit.
 
 > [!WARNING]
 > **Check the level before you connect a signal.** RF 4 IN is destroyed above +13 dBm (20 mW). Never connect a signal to RF 3 OUT. See [Connectors and highest levels](#connectors).
@@ -22,14 +22,19 @@ Makes a general RF laboratory of the Rohde &amp; Schwarz CMU 200: spectrum analy
   - [Attenuators protect the unit and make it more exact](#attbasics)
   - [How exact is it?](#accbasics)
 - [Spectrum](#spectrum)
+  - [Below 10 MHz](#low)
   - [Resolution, points and time](#long)
   - [Persistence](#persistence)
   - [Markers, peaks, channel power, bandwidth, harmonics, limits](#tables)
   - [Markers](#markers)
   - [Is this line real?](#clean)
+  - [Limits: masks, spurious emissions, EMI](#limitlines)
 - [Time](#time)
+  - [Save and play](#recordings)
 - [Signal](#signal)
+  - [Look back at the records](#records)
   - [Analysis: tell what you know](#analysis)
+  - [Digital modulation](#digital)
 - [Power](#power)
   - [Trigger](#trigger)
 - [Response](#response)
@@ -49,12 +54,14 @@ Makes a general RF laboratory of the Rohde &amp; Schwarz CMU 200: spectrum analy
 - [Wizards](#wizards)
   - [Example: a filter](#filterw)
   - [A device with a noise source](#noise)
+  - [Amplifier: gain and phase in one moment](#ampm)
   - [More examples](#others)
 - [Examples, step by step](#examples)
   - [Test a handheld radio (5 W, 145 MHz)](#ex-radio)
   - [What is on the air?](#ex-air)
   - [Find an interference that is there only now and then](#ex-interference)
   - [See a weak signal in the noise](#ex-weak)
+  - [EMI pre-scan of a device](#ex-emi)
   - [Drift of an oscillator](#ex-drift)
   - [A band-pass filter for 433.92 MHz](#ex-filter)
   - [Loss of a cable, and use it as a correction](#ex-cable)
@@ -66,6 +73,7 @@ Makes a general RF laboratory of the Rohde &amp; Schwarz CMU 200: spectrum analy
   - [An audio amplifier (option B41)](#ex-audio)
 - [Calibration](#cal)
 - [Stored curves and setups](#curves)
+- [PDF report](#report)
 - [Reference: every box, button and menu](#reference)
 - [Data sheet summary](#data)
   - [Measured on one unit](#measured)
@@ -115,7 +123,7 @@ The cable goes from a COM port of the computer to the connector **COM 1** of the
 
 - In the unit: **Setup &gt; Remote** at GPIB + Com 1, and **Setup &gt; Comm.** at 8 data bits, 1 stop bit, no parity, no protocol.
 - In the connection window choose **RS-232** and the COM port. The baud rate is found by itself. While connected the unit works at 115200 baud, and afterwards it gets its own setting back.
-- Everything works as with GPIB, but slower: about one spectrum per second instead of up to 9.
+- Everything works as with GPIB, but slower: about one spectrum per second instead of 14.
 
 <a id="first"></a>
 
@@ -141,7 +149,7 @@ The cable goes from a COM port of the computer to the connector **COM 1** of the
 3. **Generator 1** and **Generator 2**: the triangle starts (F4, and Shift + F4), the square stops. Green: the output is on. A unit without the option B95 or B96 has one button, **Generator**.
 4. **Calibration**: cables, reference frequency, noise and more, see [below](#cal).
 5. **Wizards** (F9): complete measurements step by step, with a drawing of the connections.
-6. Dark or light, load and save a setup, settings, **What's this?**, this help, and about.
+6. Dark or light, load and save a setup, a [PDF report](#report) of the results, settings, **What's this?**, this help, and about.
 7. The most important **results** in large type.
 8. **Pages**: every page is an instrument of its own.
 9. Minimizes the panel to a narrow strip with the same boxes, and opens it again. A click on a box in the strip opens the panel at that box. Drag the border for another width. The pages Unit and Connections have no panel: they use the whole window.
@@ -152,7 +160,7 @@ The cable goes from a COM port of the computer to the connector **COM 1** of the
 14. **Tables** with results. The arrow at the right folds the box.
 15. **Stored curves**, to compare them with the live measurement. The list opens with the first curve and closes when the last one is removed; the button with the folder above a plot opens files with curves.
 16. Shows or hides the results in large type, and the list, also when it is still empty.
-17. The last message, the speed, and the log of this session. Double click on the message when you have seen it: the line becomes empty, and a new message is easy to notice.
+17. The last message, the speed (its tooltip tells what takes the time), and the log of this session. Double click on the message when you have seen it: the line becomes empty, and a new message is easy to notice.
 
 > [!NOTE]
 > **What's this?** Press the question mark with the circle (or Shift+F1), then click on anything: a button, field, number or plot. A page of explanation opens, and nothing is started or changed. In the blue frame at the top is the part that you clicked, with its range and its choices.
@@ -176,6 +184,7 @@ Hold the mouse still on a button to see its name. All plots, also those of the w
 - The buttons have the same order above every plot: what is shown, scales, ruler, cursors and legend, open files, disk, own window.
 - **Open**: the folder above a plot opens curves from CSV and Touchstone files. They can also be dropped on the window.
 - **Own window**: the arrow at the top right gives the plot its own window, also on another screen. Everything keeps working.
+- **Previous view**: the curved arrow goes back to the part of the plot that you saw before the last zoom or scroll.
 - **Disk**: copy the numbers, export them as CSV, copy or save the picture. All numbers are in scientific notation with a decimal point.
 
 <a id="basics"></a>
@@ -249,18 +258,31 @@ The **attenuator** moves this window. **Low noise**: for weak signals when there
 
 ## Spectrum
 
-In the reference: [typical settings](reference/page-spectrum.md#ref-tab-spectrum) · [resolution](reference/page-spectrum.md#ref-rbw) · [statistics](reference/page-spectrum.md#ref-statistics) · [markers](reference/page-spectrum.md#ref-marker) · [harmonics](reference/page-spectrum.md#ref-harmonics) · [limit lines](reference/page-spectrum.md#ref-limits)
+In the reference: [typical settings](reference/page-spectrum.md#ref-tab-spectrum) · [resolution](reference/page-spectrum.md#ref-rbw) · [statistics](reference/page-spectrum.md#ref-statistics) · [markers](reference/page-spectrum.md#ref-marker) · [harmonics](reference/page-spectrum.md#ref-harmonics) · [limit lines](reference/page-spectrum.md#ref-limits) · [below 10 MHz](reference/page-spectrum.md#ref-low-range)
 
-A spectrum analyzer from 10 MHz to 2.7 GHz, with spans from 100 Hz to 2.69 GHz and resolution bandwidths from 10 Hz to 1 MHz: up to 9 spectra per second.
+A spectrum analyzer from 100 kHz to 2.7 GHz, with spans from 100 Hz up to the full range and resolution bandwidths from 10 Hz to 1 MHz: about 14 spectra per second over GPIB, also with the envelope and the persistence.
 
 ![Minimum, maximum, average and envelope, stored curves, a limit line and markers](img/10_markers.png)
 
-- **Center**: the arrows up and down move it by half a span. **Span**: choose a value from the list or type one.
+- **Center**: the arrows left and right of it move it by half a span. The keys <kbd>←</kbd> <kbd>→</kbd> do the same, with <kbd>Shift</kbd> a tenth of the span; <kbd>↑</kbd> <kbd>↓</kbd> make the span half or twice as large. **Span**: choose a value from the list or type one.
 - **Now, minimum, maximum, average, envelope**: the curves above the plot. **Statistics of** tells how many spectra count for minimum, maximum, average, envelope and persistence: the last 10, 20, 100 ... or all since the reset (the round arrow).
-- When a span does not fit around the center, the center moves as far as needed: the full span is always 10 MHz to 2.7 GHz.
+- When a span does not fit around the center, the center moves as far as needed. The list has two full spans: 100 kHz to 2.7 GHz, and the faster 10 MHz to 2.7 GHz.
 - The **plus** (F8) puts the visible curves in the list. They stay in the plot as overlays.
 - **Calculate** (the calculator in the list): difference, sum, average and more, of the live spectrum and stored curves. The result follows the live spectrum.
 - **Detector**: Automatic takes RMS, but Peak when the points are further apart than the resolution. RMS shows lines up to 9 dB too low there.
+
+<a id="low"></a>
+
+### Below 10 MHz
+
+The spectrum analyzer in the unit starts at 10 MHz, but its receiver works down to 100 kHz. The program uses that: it calculates the spectrum from I/Q records, corrects the level, and joins it to the sweep above 10 MHz. So short wave, the mains side of a power supply and the harmonics of a transmitter on 80 m can be measured too.
+
+![The mains side of a power supply from 150 kHz to 30 MHz, with the limits of class B](img/27_low.png)
+
+- The maker does not specify this range. The correction was measured on one unit: there the levels were within about 0.5 dB. Your unit can differ more, mostly below 500 kHz.
+- There is **no filter in front of the receiver**: a strong station can disturb the others. Use an attenuator or a filter, and [Check the lines](#clean).
+- 100 kHz to 10 MHz takes about 0.3 s with a resolution of 30 kHz, and 1.4 s with 1 kHz. Above 10 MHz nothing is slower than before.
+- Up to 30 MHz the list Resolution also has **9 kHz**, the filter for conducted emission.
 
 <a id="long"></a>
 
@@ -297,11 +319,11 @@ The color shows how often each level occurs, like the intensity grading of an os
 | Table | What it does |
 |---|---|
 | Markers | Level, difference, noise per hertz, or the width of a signal. See [below](#markers). |
-| Peaks | The highest peaks with their distance to the highest one; **At most** sets how many, 1 to 200. In the plot the texts are vertical, so peaks beside each other all have one. A broad signal with ripple on its top, such as FM, is one peak at its center as long as the ripple is smaller than **Above valleys** (12 to 15 dB for FM). The remark tells which lines the receiver may have made itself. |
+| Peaks | The highest peaks with their distance to the highest one; **At most** sets how many, 1 to 200. In the plot the texts are vertical, so peaks beside each other all have one. A broad signal with ripple on its top, such as FM, is one peak at its center as long as the ripple is smaller than **Above valleys** (12 to 15 dB for FM). The remark tells which lines the receiver may have made itself; **Check the lines** finds out, see [below](#clean). |
 | Channel power | The power in a channel, and in the channels beside it. |
 | Bandwidth | The band with 99 % of the power, and the width at −26 dB. |
 | Harmonics | Measures each harmonic with a narrow span; gives the total distortion. While it measures the button is green, with the time that is left. A check mark shows the results in the spectrum with orange arrows. |
-| Limits | Upper or lower lines, typed or from a stored curve. The tile shows Pass or FAIL. A second click on a line in the table selects nothing. |
+| Limits | Upper or lower lines: typed, from a stored curve, or from a table with a mask or EMI limits, see [below](#limitlines). The tile shows Pass or FAIL. A second click on a line in the table selects nothing. |
 
 | Channel power | Harmonics |
 |---|---|
@@ -332,9 +354,39 @@ Every table can be **sorted**: click on the title of a column. A second click tu
 
 Every receiver makes some lines itself. The CMU 200 has only a small filter in front of its first mixer, so strong signals can appear at other frequencies.
 
+**Check the lines**, in the table Peaks, finds out for all lines at once. It measures three spectra: as it is, with about 10 dB more attenuation, and once more as it is. A real signal keeps its level. Harmonics and intermodulation of the receiver change: they get a gray mark, and the remark in the table tells it.
+
+![Two strong signals: the lines beside them are made by the receiver](img/27_lines.png)
+
+An image frequency keeps its level too, so this check does not find it. You can also look yourself:
+
 - Change the **Attenuator** to Low distortion. Lines that change by more than the other ones come from the receiver.
 - Put 10 dB in front of the input and set External loss to 10 dB: real lines keep their level.
 - Choose a narrower resolution, or zoom in on the line.
+
+<a id="limitlines"></a>
+
+### Limits: masks, spurious emissions, EMI
+
+Rules for transmitters and devices have tables: a limit, a resolution and a detector for each range of frequencies. The program has examples of well-known ones, and you can make your own. There are two ways to use them:
+
+|  | What it does | Use it |
+|---|---|---|
+| **Limits of a range table**, in the table Limits | Puts the limits as lines in the spectrum, at the right height | To see at once what a change does |
+| Wizard **Check limits** | Measures all ranges, each with its own resolution and detector: PASS, FAIL or NOT SURE | For a result that you can keep, with a report |
+
+![Limits of a range table: the limits as a level in the plot, and the noise of the unit](img/27_limits.png)
+
+- **Limits in**: dBm at the connector, dBc below the carrier, dBµV at the input, dBµV/m field strength, or radiated power. The program asks only for what that unit needs: the antenna factor and the distance, or the carrier.
+- **A field strength is not a level at the input.** 40 dBµV/m is about −75 dBm with a dipole at 100 MHz. Without the antenna factor the lines are too high: only an indication.
+- **Own noise** tells what the unit itself shows. In orange ranges the noise is too close to the limit to judge a device: use RF 4 IN, less attenuation or a preamplifier.
+- A mask goes along with the carrier, in frequency and in level.
+- **How to read limits** explains the units, converts them, and tells what the unit cannot do for EMI: it has no quasi-peak detector and sees nothing above 2.7 GHz.
+
+![Wizard Check limits: the mask of a radio channel](img/27_mask.png)
+
+> [!NOTE]
+> The limits are those of well-known rules, but the rule that counts for your device must always be looked up. A good result is a useful check before the real test, not a proof.
 
 <a id="time"></a>
 
@@ -342,7 +394,7 @@ Every receiver makes some lines itself. The CMU 200 has only a small filter in f
 
 In the reference: [examples](reference/page-time.md#ref-tab-time) · [waterfall](reference/page-time.md#ref-plot-waterfall) · [memory](reference/page-time.md#ref-history)
 
-How a spectrum changes: curves of chosen quantities (level of a peak, its frequency, the power in a band, or a marker), a waterfall of all spectra, and the spectrum of any moment. Click in a plot to go to a moment; the arrow keys go one spectrum back or forward.
+How a spectrum changes: curves of chosen quantities (level of a peak, its frequency, the power in a band, or a marker), a waterfall of all spectra, and the spectrum of any moment. Click in a plot to go to a moment; <kbd>Ctrl</kbd> with the arrow keys goes one spectrum back or forward. This page gets every spectrum, also while another page is open.
 
 ![Trend, waterfall and the spectrum of a moment](img/02_time.png)
 
@@ -353,7 +405,17 @@ How a spectrum changes: curves of chosen quantities (level of a peak, its freque
 - **Waterfall**: every column is a fixed piece of time and shows the highest level in it. The limits of the colors can be fixed with a pin each.
 
 > [!NOTE]
-> Everything stays in memory, so a quantity that you add later also shows the past. The curves can be kept in the list and compared with a next run. The pages Signal, Power, Response and Audio need another measurement: the program asks before it stops a running one, so there is no gap by accident.
+> Everything stays in memory, so a quantity that you add later also shows the past. The curves can be kept in the list and compared with a next run. The pages Signal, Power, Response and Audio need another measurement: the program asks before it stops a running one, so there is no gap by accident. The question can be switched off in the settings.
+
+<a id="recordings"></a>
+
+### Save and play
+
+The card **Memory** saves all spectra in one file, and opens it again, also without the unit and on another computer. The triangle above the spectrum of a moment (or the space bar) plays them again, from 0.2 to 1000 times as fast as they were measured.
+
+![A recording is opened: the marker line shows the spectrum that is looked at](img/27_recording.png)
+
+While it plays, the page Spectrum gets the same spectra: markers, maximum, average, persistence and limit lines work as if it was measured now.
 
 <a id="signal"></a>
 
@@ -365,13 +427,25 @@ Records the signal itself (I and Q) and analyzes it. The resolution is finer and
 
 ![Four views of one record](img/03_signal.png)
 
-Each of the four plots can show: spectrum, spectrogram, level, frequency, phase, I and Q, vector diagram, distribution of the power (CCDF), demodulated AM, FM or PM, audio spectrum, a table of pulses, or the results of the analysis.
+Each of the four plots can show: spectrum, spectrogram, level, frequency, phase, I and Q, vector diagram, distribution of the power (CCDF), demodulated AM, FM or PM, audio spectrum, a table of pulses, the results of the analysis, and for signals that send data the constellation, the eye diagram and the bits.
 
 | Bandwidth | Longest record | Use |
 |---|---|---|
 | 2 MHz | 8 ms | Wide signals, pulses |
 | 500 kHz | about 30 ms | FM broadcast |
 | 50 kHz | 160 ms | Narrow signals, phase noise, audio |
+
+<a id="records"></a>
+
+### Look back at the records
+
+Results can pass too fast to read. The last records stay in the memory, normally one minute: press **Stop** and look back.
+
+![The strip Records with an earlier record](img/27_records.png)
+
+- The strip **Records** has one column for each record, with its spectrum in colors. Click or drag to see that record in all plots, or use <kbd>Ctrl</kbd> + <kbd>←</kbd> <kbd>→</kbd>.
+- You can still change the views, the analysis and the filters: they are calculated again for this record.
+- The transfer over GPIB sets the speed: about 13 records per second with 2048 samples, 4 with 8192 and 1 with 32768. The list **Samples** shows it.
 
 <a id="analysis"></a>
 
@@ -389,6 +463,19 @@ The program finds out what kind of signal it is and measures the values that bel
 **Only records with a signal** is for a transmitter that is on the air only now and then: Run leaves out the records with only noise, and the last one with a signal stays visible.
 
 **Certainty** tells how sure the result is: high when all checks are good. Otherwise the table tells what is wrong and what to change. On the page Spectrum, a right click in the plot opens this analysis for that frequency.
+
+<a id="digital"></a>
+
+### Digital modulation
+
+For signals that send data. The program finds the kind (OOK, FSK, PSK, QAM) and the symbol rate, tells how good the signal is, and shows the bits. Press **Digital views** in the card Digital modulation: the four plots change to the constellation, the eye diagram, the results and the bits.
+
+![QPSK with 100 000 symbols per second: constellation, eye diagram, results and bits](img/27_digital.png)
+
+- The bandwidth of the record must be 2 to 10 times the symbol rate, with some hundreds of symbols in the record.
+- **EVM** is the distance of the symbols from their ideal places. A few per cent is good.
+- Type the symbol rate or choose the kind when you know them: then short records and weak signals work too.
+- The bits are those that go through the air, with their code and scrambling. Wi-Fi, LTE, DAB and DVB-T have many carriers at once and are not demodulated.
 
 <a id="power"></a>
 
@@ -424,7 +511,7 @@ The pages Spectrum, Signal, Power and Response can wait for an external signal: 
 
 In the reference: [typical settings](reference/page-response.md#ref-tab-response) · [level](reference/page-response.md#ref-response-level) · [calibration](reference/page-response.md#ref-response-calibration) · [analysis](reference/page-response.md#ref-device-analysis)
 
-Generator 1 steps through the frequencies and the receiver follows: about 25 points per second. The range starts at 10 MHz: the generator can go lower, but the receiver cannot. "Follow the level" measures weak points again with a more sensitive input, for deep stop bands.
+Generator 1 steps through the frequencies and the receiver follows: 20 to 25 points per second, from 100 kHz to 2.7 GHz. Below 10 MHz the program corrects the levels: with only a cable the curve was flat within 0.35 dB down to 100 kHz (measured on one unit), and a calibration takes this away too. "Follow the level" measures weak points again with a more sensitive input, for deep stop bands.
 
 ![Frequency response](img/05_response.png)
 
@@ -541,7 +628,7 @@ With the option B95 or B96 the unit has two generators. Each one has its own but
 | Function | Range |
 |---|---|
 | Frequency | 100 kHz to 2.7 GHz, steps of 0.1 Hz |
-| Level | RF 3 OUT: −90 to +13 dBm; RF 2: −137 to −10 dBm; RF 1: −137 to −27 dBm. Less with modulation; above 2.2 GHz the data sheet guarantees +5, −16 and −33 dBm |
+| Level | RF 3 OUT: −90 to +13 dBm; RF 2: −137 to −10 dBm; RF 1: −137 to −27 dBm. Less with modulation, and up to 2.4 dB less below 300 kHz; above 2.2 GHz the data sheet guarantees +5, −16 and −33 dBm |
 | AM | 0 to 100 %, tone up to 300 kHz |
 | Double, single sideband | Tone up to 300 kHz, ±300 kHz |
 | FM | Deviation up to 539 kHz, tone 1 Hz to 50 kHz |
@@ -668,9 +755,9 @@ SPEECH works only in tests of mobile phones. DATA 1 and DATA 2 are reserved by t
 
 ## Wizards
 
-In the reference: [filter](reference/wizards.md#ref-wizard-filter) · [amplifier](reference/wizards.md#ref-wizard-amplifier) · [antenna](reference/wizards.md#ref-wizard-reflection) · [component](reference/wizards.md#ref-wizard-impedance) · [mixer](reference/wizards.md#ref-wizard-mixer) · [noise figure](reference/wizards.md#ref-wizard-noise-figure) · [phase noise](reference/wizards.md#ref-wizard-phase-noise) · [intermodulation](reference/wizards.md#ref-wizard-intermodulation)
+In the reference: [limits](reference/wizards.md#ref-wizard-limits) · [filter](reference/wizards.md#ref-wizard-filter) · [amplifier](reference/wizards.md#ref-wizard-amplifier) · [antenna](reference/wizards.md#ref-wizard-reflection) · [component](reference/wizards.md#ref-wizard-impedance) · [mixer](reference/wizards.md#ref-wizard-mixer) · [noise figure](reference/wizards.md#ref-wizard-noise-figure) · [phase noise](reference/wizards.md#ref-wizard-phase-noise) · [intermodulation](reference/wizards.md#ref-wizard-intermodulation)
 
-Press **Wizards** (F9). A wizard asks for the settings, shows how to connect the parts, sets the unit, measures, and shows the results. Every result can be kept or saved.
+Press **Wizards** (F9). A wizard asks for the settings, shows how to connect the parts, sets the unit, measures, and shows the results. Every result can be kept, saved, or put in a [PDF report](#report).
 
 - A wizard opens on the full screen.
 - Drag the space between the boxes for other sizes, for example to see all results at once. The sizes are the same for all wizards and are remembered; a double click gives the sizes of the start.
@@ -681,8 +768,9 @@ Press **Wizards** (F9). A wizard asks for the settings, shows how to connect the
 
 | Wizard | Needs | Result |
 |---|---|---|
+| Check limits | A cable, a LISN or an antenna | PASS or FAIL for a mask, spurious emissions or field strength, with the points closest to the limit |
 | Filter, cable or attenuator | 2 cables | Loss, bandwidth, ripple, attenuation; can be stored as an external loss |
-| Amplifier: gain and compression | 2 cables, often an attenuator | Gain, 1 dB compression point, highest output |
+| Amplifier: gain and compression | 2 cables, often an attenuator | Gain, 1 dB compression point, highest output, change of the phase with the level |
 | Antenna or input match | Directional bridge or coupler, open, short, load | Return loss, VSWR, frequency of the best match |
 | Component | A small fixture in the line or to ground | Impedance, and the values of a resistor, coil, capacitor or quartz |
 | Mixer or frequency converter | An oscillator, or the second generator | Conversion loss, leakage |
@@ -716,6 +804,16 @@ A noise source gives all frequencies at once. The wizard measures three spectra:
 - A strong source looks weaker than it is: −21 dBm at every point of the spectrum (1 MHz bandwidth) can be +10 dBm in total. The program chooses the level setting from the total power, also with the automatic level on the page Spectrum. With a fixed level choose at least the total power minus 6 dB.
 - The dashed line is the limit. A deeper stop band needs a stronger source or more averages.
 - An active device adds noise of its own. The wizard Noise figure measures that.
+
+<a id="ampm"></a>
+
+### Amplifier: gain and phase in one moment
+
+The wizard Amplifier can also make a **Record with AM**: the level then goes through the whole range 1000 times in a second. The result has the gain (AM/AM, dotted) and the phase (AM/PM, dashed) against the level. The phase matters for digital signals: it turns their points when the level is high.
+
+![Gain and phase of an amplifier at three frequencies](img/27_ampm.png)
+
+Press Record with AM in step 2, with the cables connected to each other, and again in step 3 with the amplifier. When the gain of this record is different from that of the slow level sweep, the amplifier becomes warm or its supply gives way.
 
 <a id="others"></a>
 
@@ -792,6 +890,26 @@ Complete measurements with settings that work. Change the frequencies for your o
 | Curve | Average of 100 | Signals 3 dB above the noise are clear |
 | Calibration, Noise | Subtract the noise | Down to 10 dB below the noise |
 
+<a id="ex-emi"></a>
+
+### EMI pre-scan of a device
+
+|  | In the air | In the mains cable |
+|---|---|---|
+| You need | An antenna with known antenna factor, 3 m from the device | A LISN, and a pulse limiter or attenuator |
+| Table | EMI pre-scan, class B at 3 m | Mains (LISN), class B |
+| Input | RF 4 IN, at most 1 mW | RF 2, External loss: that of the limiter |
+| Range | 30 MHz to 2.7 GHz | 150 kHz to 30 MHz |
+
+1. Page Spectrum, table Limits, **Limits of a range table**: choose the table and fill in the antenna factor. Press **Fit the spectrum** and **Show in the spectrum**.
+2. Run with the curve **Maximum**, the device switched off. Keep this curve (F8): it is the neighborhood.
+3. Press Reset, switch the device on, turn it and move its cables. What is new comes from the device.
+4. Lines within 6 dB of the limit need work. **Check the lines** tells whether the receiver made one itself.
+5. For the result, use the wizard **Check limits** and its PDF report.
+
+> [!WARNING]
+> A LISN gives strong pulses when the device is switched on or off. Use a pulse limiter, and take the cable off the input at that moment.
+
 <a id="ex-drift"></a>
 
 ### Drift of an oscillator
@@ -846,6 +964,7 @@ Complete measurements with settings that work. Change the frequencies for your o
 | Gain against frequency | Page Response | Level −30 dBm, 10 MHz to 2 GHz | 20 dB ± 1 dB in its band |
 | 1 dB compression | Wizard Amplifier | −40 to 0 dBm, steps of 1 dB | +10 to +18 dBm at the output |
 | Harmonics | Page Spectrum | Output 10 dB below the compression, Low distortion | 30 dB lower or better |
+| Phase against level | Wizard Amplifier, Record with AM | The same levels | A few °/dB at the compression point |
 | IP3 | Wizard Intermodulation | Two tones, 1 MHz apart, −30 to −20 dBm | 10 to 15 dB above the compression point |
 | Noise figure | Wizard Noise figure | Noise source 15 dB ENR, RF 4 IN | 0.5 to 4 dB |
 | Does it oscillate? | Page Spectrum | No input signal, full span, Maximum | No lines at all |
@@ -880,6 +999,7 @@ Complete measurements with settings that work. Change the frequencies for your o
 3. Highest level Fixed at −30 dBm; trigger **Power, wideband**, Medium. Tick **Only records with a signal** and press Run.
 4. Press a button of the remote control. The view Level shows the pulses, Pulses their width and period, Analysis tells whether it is on-off keying or FSK.
 5. Zoom in on the pulses: short and long ones are usually 0 and 1.
+6. Press Stop and go back through the strip Records to a good one. **Digital views** shows its symbols and bits.
 
 <a id="ex-receiver"></a>
 
@@ -942,22 +1062,32 @@ At most 30 V at the input: 112 W in 8 Ω. An amplifier with a bridge output has 
 - The list is remembered when the program closes. The disk button saves it in one CSV file.
 - A **setup** (buttons at the top right) has all settings of the program. It never switches the generator on.
 
+<a id="report"></a>
+
+## PDF report
+
+The button with the sheet, at the top right and beside the results of every wizard, makes a document of what you see: results, plots and tables, with the settings and your notes. Choose which pages must be in it.
+
+![The window for a PDF report](img/27_report.png)
+
+The plots are drawn on white paper with sharp lines, with the axes, markers and curves that are visible now. Switch **Data of the unit** off when others may not see the serial number.
+
 <a id="reference"></a>
 
 ## Reference: every box, button and menu
 
-- [Using the program and the plots](reference/using-the-program-and-the-plots.md): 16 pages
+- [Using the program and the plots](reference/using-the-program-and-the-plots.md): 17 pages
 - [Connection and unit](reference/connection-and-unit.md): 12 pages
 - [Measuring](reference/measuring.md): 9 pages
-- [The generator](reference/the-generator.md): 19 pages
+- [The generator](reference/the-generator.md): 18 pages
 - [Stored curves](reference/stored-curves.md): 8 pages
-- [Page Spectrum](reference/page-spectrum.md): 23 pages
-- [Page Time](reference/page-time.md): 6 pages
-- [Page Signal](reference/page-signal.md): 14 pages
+- [Page Spectrum](reference/page-spectrum.md): 27 pages
+- [Page Time](reference/page-time.md): 7 pages
+- [Page Signal](reference/page-signal.md): 16 pages
 - [Page Power](reference/page-power.md): 12 pages
 - [Page Response](reference/page-response.md): 16 pages
 - [Page Audio](reference/page-audio.md): 15 pages
-- [Wizards](reference/wizards.md): 11 pages
+- [Wizards](reference/wizards.md): 12 pages
 
 The same pages as **What's this?** in the program. Click on a title to open it. Each page tells what the part does, gives typical values, and lists all its buttons, settings and the items of the right mouse button.
 
@@ -989,8 +1119,9 @@ Values of a CMU 200 with firmware 5.21, with a cable from RF 3 OUT to RF 2. They
 
 | Quantity | Value |
 |---|---|
-| Spectra | 9 to 10 per second |
-| Response | 23 points per second, repeatable within 0.02 dB |
+| Spectra | 14 per second above 10 MHz; 3 per second for 100 kHz to 10 MHz with a resolution of 30 kHz |
+| Level below 10 MHz, corrected | Within about 0.5 dB from 100 kHz at RF 2 and RF 4 IN, from −50 to −10 dBm, against a generator |
+| Response | 20 to 23 points per second, repeatable within 0.02 dB |
 | Noise of RF 2 | −142 dBm/Hz (noise figure about 32 dB) |
 | Noise of RF 4 IN | −163 dBm/Hz (noise figure about 12 dB) |
 | Noise source of +10.5 dBm at RF 2 | Flat to 1 GHz; 45 dB above the analyzer on average. The same connection measured twice: 0 dB ± 0.2 dB from 10 MHz to 2.7 GHz |
@@ -1012,7 +1143,9 @@ Values of a CMU 200 with firmware 5.21, with a cable from RF 3 OUT to RF 2. They
 | Orange line about very low levels | The unit works with steps: more than 100 dB below its level setting it shows nothing. Choose the highest level Automatic, or a lower one. |
 | The analysis is wrong | Tell what you know: the kind, the frequency, the bandwidth. |
 | The noise is high | Use a smaller resolution bandwidth, a lower highest level, Low noise, or RF 4 IN. |
-| A line that should not be there | See [Is this line real?](#clean) |
+| A line that should not be there | Press **Check the lines** in the table Peaks, see [Is this line real?](#clean) |
+| The limits are far too high or too low | Look at **Limits in**: dBµV/m, dBµV and dBm are very different numbers. For a field strength the antenna factor is needed. |
+| Short wave: many weak lines everywhere | A strong station overloads the receiver, because there is no filter in front of it. Put 10 or 20 dB in front of the input. |
 | Frequencies are a little wrong | Correct the reference: Calibration, Reference frequency. |
 | "Not locked" | The external reference is missing or has another frequency than the one that was typed. |
 | Pulses move through the picture | Use a trigger: RF power for strong signals, IF power for weak ones. |
@@ -1034,14 +1167,16 @@ Values of a CMU 200 with firmware 5.21, with a cable from RF 3 OUT to RF 2. They
 | <kbd>Shift</kbd> + <kbd>F1</kbd> | What's this? |
 | <kbd>F4</kbd>, <kbd>Shift</kbd> + <kbd>F4</kbd> | Starts or stops generator 1, generator 2 |
 | <kbd>F5</kbd> | Run or stop |
-| <kbd>Esc</kbd> | Stops a long measurement, a calibration or a self-test |
+| <kbd>Esc</kbd> | Stops every measurement, a calibration or a self-test |
 | <kbd>F7</kbd> | Single |
 | <kbd>F8</kbd> | Keep: puts the visible curves in the list |
 | <kbd>F9</kbd> | Wizards |
-| <kbd>←</kbd> <kbd>→</kbd>, with <kbd>Shift</kbd> | Page Time: previous and next spectrum, 10 spectra |
-| <kbd>Home</kbd> <kbd>End</kbd> | Page Time: first and newest spectrum |
-| <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> | Page Spectrum: lower or higher frequency, smaller or larger span |
-| <kbd>Delete</kbd> | Remove the selected curves from the list; in the table of the markers: the selected marker |
+| <kbd>←</kbd> <kbd>→</kbd> | Pages Spectrum and Time: the center half a span lower or higher. Page Signal: half of the bandwidth. With <kbd>Shift</kbd>: a tenth |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Pages Spectrum and Time: span half or twice as large |
+| <kbd>Ctrl</kbd> + <kbd>←</kbd> <kbd>→</kbd> | Page Time: previous and next spectrum. Page Signal: previous and next record. With <kbd>Shift</kbd> too: 10 |
+| <kbd>Home</kbd> <kbd>End</kbd> | Pages Time and Signal: the oldest and the newest one |
+| <kbd>Space</kbd> | Page Time: plays the memory, or pauses |
+| <kbd>Delete</kbd> | Removes the selected curves from the list; in a table: the selected marker, limit line, range, step or external loss |
 | Wheel, <kbd>Ctrl</kbd> + wheel, <kbd>Shift</kbd> + wheel | Zoom both axes, only horizontally, only vertically |
 | Middle click, middle drag | Fit all one time, zoom into a rectangle |
 

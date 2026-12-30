@@ -66,8 +66,24 @@ public sealed class Correction
     }
 }
 /// <summary>A limit line: segments between points; a spectrum must stay below (or above) it.</summary>
+/// <summary>The carrier that a limit line belongs to: limits in dBc, and masks around the carrier.</summary>
+public sealed class LimitCarrier
+{
+    public double F { get; set; } public double Level { get; set; } /// <summary>The level is the power in this bandwidth; 0 = the whole signal.</summary>
+    public double Band { get; set; } /// <summary>A mask: the line goes along with the frequency.</summary>
+    public bool Mask { get; set; } /// <summary>Limits in dBc: the line goes along with the level.</summary>
+    public bool Relative { get; set; } /// <summary>The frequency was typed: only the level is looked for.</summary>
+    public bool Fixed { get; set; } public bool Follow { get; set; } = true;
+}
 public sealed class LimitLine
 {
+    /// <summary>The range table that this line was made from; empty = the user drew it.</summary>
+    public string Table { get; set; } = ""; public LimitCarrier? Carrier { get; set; }
+    /// <summary>Goes along with the carrier: the line keeps its distance to the level, and a mask also its place around the frequency.</summary>
+    public bool Follow(double f, double level)
+    {
+        if (Carrier is not { Follow: true } c || !double.IsFinite(f) || !double.IsFinite(level)) return false; double df = c.Mask && !c.Fixed ? f - c.F : 0, dl = c.Relative ? level - c.Level : 0; if (df == 0 && dl == 0) return false; F = [.. F.Select(v => v + df)]; Level = [.. Level.Select(v => v + dl)]; if (!c.Fixed) c.F = f; c.Level = level; return true;
+    }
     public string Name { get; set; } = "Limit"; public bool Upper { get; set; } = true; public bool Enabled { get; set; } = true; public bool Beep { get; set; } public double[] F { get; set; } = []; public double[] Level { get; set; } = []; public double At(double f) => SpectrumAnalysis.Interpolate(F, Level, f);
     /// <summary>The smallest distance between the curve and the limit; negative = the limit is exceeded.</summary>
     public (double Margin, double At) Check(double[] x, double[] y) { double m = double.PositiveInfinity, a = double.NaN; for (int i = 0; i < x.Length; i++) { double l = At(x[i]); if (double.IsNaN(l) || double.IsNaN(y[i])) continue; double d = Upper ? l - y[i] : y[i] - l; if (d < m) (m, a) = (d, x[i]); } return (m, a); }

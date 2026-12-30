@@ -50,7 +50,7 @@ public static class UiBuild
     /// <summary>The title, the icon and the short name of a card.</summary>
     public static (string Title, string Glyph, string Short) TitleOf(DependencyObject card) { var (t, g, s) = ((string Title, string Glyph, string Short))card.GetValue(CardTitleProperty); if (t.Length == 0 && card is Border { Child: Border inner }) return TitleOf(inner); return (t, g, SmallNames.GetValueOrDefault(t, s.Split(" (")[0])); }
     /// <summary>Names that fit under the icon of the minimized panel, for the cards with a longer title.</summary>
-    private static readonly Dictionary<string, string> SmallNames = new() { ["Followed in time"] = "Followed", ["Signal record"] = "Record", ["Power meter"] = "Power", ["Reference and limits"] = "Limits", ["Frequency response"] = "Response", ["Calibration of the response"] = "Calibrate", ["Audio measurement"] = "Audio", ["Audio outputs"] = "Audio out" };
+    private static readonly Dictionary<string, string> SmallNames = new() { ["Followed in time"] = "Followed", ["Signal record"] = "Record", ["Power meter"] = "Power", ["Reference and limits"] = "Limits", ["Frequency response"] = "Response", ["Calibration of the response"] = "Calibrate", ["Audio measurement"] = "Audio", ["Audio outputs"] = "Audio out", ["Digital modulation"] = "Digital" };
     /// <summary>The name of a card in the minimized strip, where there is room for about nine letters in a line.</summary>
     public static T Short<T>(this T card, string name) where T : FrameworkElement { var (t, g, _) = TitleOf(card); card.SetValue(CardTitleProperty, (t, g, name)); return card; }
 

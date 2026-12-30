@@ -123,7 +123,7 @@ The offset is added to the result, for example the gain of an antenna in dB.
 | Name | What it does |
 |---|---|
 | New calculated curve | Choose curve A, what to do, and curve B. It is calculated again with every new spectrum. |
-| Remove the selected curve | Only the calculated curve; the curves that it is made of stay. |
+| Remove the selected curve (Delete) | Only the calculated curve; the curves that it is made of stay. |
 | Close | Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it. |
 
 #### Settings

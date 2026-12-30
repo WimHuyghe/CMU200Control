@@ -51,7 +51,7 @@ public class FunctionTests
     {
         double[] f = [.. Enumerable.Range(0, 201).Select(i => 1e8 + 3.5e6 * i)], low = [.. f.Select(v => v / 100)], thru = [.. Enumerable.Range(0, 201).Select(i => -1.2 - .013 * i)], gap = [.. Enumerable.Range(0, 201).Select(i => -27.3 + .07 * i)], near = [.. thru.Select(v => v + .3)], part = [.. thru.Select((v, i) => i > 150 ? v - 20 : v)], once = [.. thru.Select((v, i) => i == 9 ? v - 5 : v)];
         Assert.Equal(0, ResponseAnalysis.Differ(f, thru, -40, near, -30)); Assert.InRange(ResponseAnalysis.Differ(f, thru, -40, gap, -30), -27, -25); Assert.InRange(ResponseAnalysis.Differ(f, part, -40, thru, -30), 19, 21); Assert.Equal(0, ResponseAnalysis.Differ(f, thru, -40, once, -30)); Assert.InRange(ResponseAnalysis.Differ([1e8], [-1.0], 0, [-4.0], 0, true), -3.1, -2.9);
-        Assert.Equal(0, ResponseAnalysis.Differ(low, thru, -40, gap, -30)); // below 10 MHz the unit itself makes such differences
+        Assert.Equal(0, ResponseAnalysis.Differ(low, thru, -40, gap, -30, highest: 2.7e9)); Assert.InRange(ResponseAnalysis.Differ(low, thru, -40, gap, -30), -27, -25); // the part below 10 MHz only counts when there is nothing else
         double[] weak = [.. thru.Select(v => v - 60)], noise = [.. thru.Select((v, i) => v - 60 + 6 * Math.Sin(i * 7.0))]; Assert.Equal(0, ResponseAnalysis.Differ(f, noise, -40, weak, -30)); // too little signal to say anything
         Assert.True(ResponseAnalysis.Differ([1e8, 2e8, 3e8], [-1, -1, -1], -40, [-20, -20, -20], -30) < -15); Assert.True(ResponseAnalysis.Differ([1e8], [-1], -40, [-20], -30) < -15);
     }

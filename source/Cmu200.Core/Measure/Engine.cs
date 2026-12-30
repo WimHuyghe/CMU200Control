@@ -24,13 +24,14 @@ public sealed class Engine : IDisposable
     public event Action? Reconnected;
     /// <summary>The settings of the unit when the connection was made.</summary>
     public IReadOnlyDictionary<string, string>? Found => _found;
-    public Engine() { _thread = new Thread(Work) { IsBackground = true, Name = "CMU 200" }; _thread.Start(); }
+    public Engine() { _thread = new Thread(Work) { IsBackground = true, Name = "CMU 200", Priority = ThreadPriority.AboveNormal /* it mostly waits, and a finished sweep must be fetched within 12 ms */ }; _thread.Start(); }
     private void Set(LinkState s) { if (State == s) return; State = s; Changed?.Invoke(); }
 
     private void Work()
     {
         while (!_end || _jobs.Count > 0)
         {
+            if (_loop == null && State == LinkState.On && _c is { Sweeping: true } still) try { still.EndSweeps(); } catch (Exception e) when (e is CmuException or GpibException) { Handle(e); }
             Action? job; int wait = _loop != null && State == LinkState.On && Environment.TickCount64 >= _next ? 0 : State == LinkState.Lost || _loop != null ? 100 : 1000;
             try { if (!_jobs.TryTake(out job, wait)) job = null; } catch (InvalidOperationException) { break; }
             if (job != null) { Busy = true; try { job(); } finally { Busy = false; } continue; }

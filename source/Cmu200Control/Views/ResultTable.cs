@@ -78,8 +78,23 @@ public sealed class ResultTable : ContentControl
     public ResultTable(double inCard = 12, params double[] minWidths) { _min = minWidths; Focusable = false; var s = new StackPanel(); s.Children.Add(_g); _empty.Margin = new Thickness(4, 6, 0, 0); s.Children.Add(_empty); _sv = UiKit.Side(s, false, false, inCard); _sv.Focusable = true; _sv.FocusVisualStyle = null; _sv.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto; _sv.SizeChanged += (_, _) => Fit(); _g.SizeChanged += (_, _) => Fit(); Content = _sv; _g.PreviewKeyDown += async (_, e) => { if (EditColumn < 0 || e.Key is not (Key.Enter or Key.Escape or Key.Tab or Key.Up or Key.Down)) return; e.Handled = true; await Press(e.Key, Keyboard.Modifiers == ModifierKeys.Shift); }; }
     /// <summary>The table is as wide as the box and the last column wraps; with too little room the table can be moved sideways.</summary>
     private void Fit() { int n = _g.ColumnDefinitions.Count; if (n == 0 || _sv.ViewportWidth < 20) return; double sum = 0; for (int c = 0; c < n - 1; c++) sum += _g.ColumnDefinitions[c].ActualWidth; int k = _head.Length - 1; double last = Math.Max(k < _min.Length ? _min[k] : 60, Math.Min(WidestLast, Enumerable.Range(0, _row.Length).Select(r => 8.4 * _t[r, k].Text.Length + 24).Append(8 * _head[^1].Length + 24).Max())), want = Math.Max(_sv.ViewportWidth, Math.Ceiling(sum + last)); if (Math.Abs((double.IsNaN(_g.Width) ? 0 : _g.Width) - want) > .5) _g.Width = want; }
+    // ------------------------------------------------------------ the Delete key
+    /// <summary>Removes a row for the Delete key, the same as the button with the waste bin does. Returns whether it is gone now; false also when a question comes first. Null: the rows of this table are results that cannot be removed.</summary>
+    public Func<int, bool>? Remove { get; set; } private static WeakReference<ResultTable>? _used;
+    /// <summary>Removes the selected row; the next one on the screen is selected then, so the key can be pressed again.</summary>
+    public bool Delete()
+    {
+        if (Remove == null || Selected < 0 || Selected >= _last.Length || EditColumn >= 0) return false; int gone = Selected, at = Array.IndexOf(_order, gone), next = at + 1 < _order.Length ? _order[at + 1] : at > 0 ? _order[at - 1] : -1; TakeFocus(); if (!Remove(gone)) return true; if (next > gone) next--; if (next >= Rows) next = Rows - 1; Select(next); Picked?.Invoke(next); return true;
+    }
+    /// <summary>Another list is used now: Delete is not for this kind of table any more.</summary>
+    public static void Forget() => _used = null;
+    /// <summary>Delete works in every window for the table where a row was selected last, also when a button has the keyboard meanwhile. In a text field and in a list it belongs to these.</summary>
+    internal static void DeleteKey() => EventManager.RegisterClassHandler(typeof(Window), Keyboard.KeyDownEvent, new KeyEventHandler((s, e) =>
+    {
+        if (e.Handled || e.Key != Key.Delete || Keyboard.Modifiers != ModifierKeys.None || Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase or ListBoxItem or MenuItem || _used == null || !_used.TryGetTarget(out var t) || !t.IsVisible || !ReferenceEquals(Window.GetWindow(t), s)) return; if (t.Delete()) e.Handled = true;
+    }));
     /// <summary>Gives the table the keyboard, so that Delete works for the selected row and not in a text box.</summary>
-    public void TakeFocus() => _sv.Focus();
+    public void TakeFocus() { _used = new(this); _sv.Focus(); }
     public void Set(string[] head, IReadOnlyList<string[]> rows, IReadOnlyList<string?>? brushes = null, IReadOnlyList<RowMark>? marks = null)
     {
         int off = marks == null ? 0 : 1; if (off != _off) { _off = off; _head = []; }
@@ -119,6 +134,8 @@ public sealed class ResultTable : ContentControl
     private int Row(int place) => place < _order.Length ? _order[place] : place;
     private void Paint() { for (int r = 0; r < _row.Length; r++) { bool on = Row(r) == Selected; if (on) _row[r].SetResourceReference(Border.BackgroundProperty, "AccentBrush"); else if (!_row[r].IsMouseOver) _row[r].Background = Brushes.Transparent; else _row[r].SetResourceReference(Border.BackgroundProperty, "CardBorder"); for (int c = 0; c < _head.Length; c++) if (on) _t[r, c].Foreground = Brushes.White; else _t[r, c].SetResourceReference(TextBlock.ForegroundProperty, _brush?.ElementAtOrDefault(Row(r)) ?? "TextPrimary"); } }
     public string Csv() => _last.Length == 0 ? "" : string.Join("\r\n", new[] { _head }.Concat(_order.Select(r => _last[r])).Select(r => string.Join(",", r.Select(c => c.Replace('−', '-').Replace("\n", ", ")).Select(c => c.Contains(',') || c.Contains('"') ? "\"" + c.Replace("\"", "\"\"") + "\"" : c)))) + "\r\n";
+    /// <summary>The table as it is on the screen, for a report; null when it is empty.</summary>
+    public ReportTable? Report(string title) => _last.Length == 0 ? null : new(title, [.. _head], [.. _order.Select(r => _last[r])], _brush == null ? null : [.. _order.Select(r => r < _brush.Length && _brush[r] is { } b ? ReportWindow.ColorOf(b) : "")], _given.Length == 0 ? null : [.. _order.Select(r => r < _given.Length && _given[r].On && _given[r].Color.Length > 0 ? PlotKit.ForTheme(_given[r].Color) : "")]);
     public int Rows => _last.Length; public string Cell(int r, int c) => _last[r][c];
 }
 
@@ -140,6 +157,8 @@ public sealed class LowerBox : Border
         fold = UiKit.Toggle("\uE70D", "Show or hide the table under the plot", open(), Fold).Help("tables"); _tools.Children.Add(PlotTools.Export("Table", () => Csv?.Invoke() ?? "", null)); _tools.Children.Add(fold); DockPanel.SetDock(_tools, Dock.Right); head.Children.Add(_tools); head.Children.Add(choice); choice.HorizontalAlignment = HorizontalAlignment.Left; _host.Margin = new Thickness(0, 8, 0, 0); _host.Visibility = open() ? Visibility.Visible : Visibility.Collapsed;
         var d = new DockPanel(); DockPanel.SetDock(head, Dock.Top); d.Children.Add(head); d.Children.Add(_host); Child = d; Loaded += (_, _) => { if (_host.Content == null) Go(Index); };
     }
+    /// <summary>The open view.</summary>
+    public object? Shown => IsUnfolded ? _host.Content : null;
     /// <summary>Puts buttons before the export button in the title line.</summary>
     public void Tool(UIElement e) => _tools.Children.Insert(0, e);
     public event Action<bool>? Folded; /// <summary>The table is visible (tests).</summary>

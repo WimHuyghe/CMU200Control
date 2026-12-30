@@ -6,7 +6,7 @@
 
 [Reference](README.md) · [Help](../HELP.md)
 
-[Generator (generator 1)](#ref-generator) · [Start or stop the generator (F4)](#ref-generator-on) · [Output of the generator](#ref-generator-output) · [Frequency](#ref-generator-frequency) · [Level](#ref-generator-level) · [Step](#ref-step) · [Start or stop generator 2 (Shift + F4)](#ref-generator2-on) · [Page Generator 1](#ref-tab-generator) · [Page Generator 2](#ref-tab-generator2) · [Modulation](#ref-modulation) · [FM stereo](#ref-stereo) · [Frequency hopping](#ref-hopping) · [Pulse modulation](#ref-pulse-modulation) · [Signal quality](#ref-signal-quality) · [Generator 2](#ref-second-generator) · [Two tones](#ref-two-tones) · [List: steps through frequencies by itself](#ref-list-mode) · [I/Q and IF interface (option B17)](#ref-iq-interface) · [Clock at REF OUT 2](#ref-clock-output)
+[Generator (generator 1)](#ref-generator) · [Start or stop the generator (F4)](#ref-generator-on) · [Output of the generator](#ref-generator-output) · [Frequency](#ref-generator-frequency) · [Level](#ref-generator-level) · [Start or stop generator 2 (Shift + F4)](#ref-generator2-on) · [Page Generator 1](#ref-tab-generator) · [Page Generator 2](#ref-tab-generator2) · [Modulation](#ref-modulation) · [FM stereo](#ref-stereo) · [Frequency hopping](#ref-hopping) · [Pulse modulation](#ref-pulse-modulation) · [Signal quality](#ref-signal-quality) · [Generator 2](#ref-second-generator) · [Two tones](#ref-two-tones) · [List: steps through frequencies by itself](#ref-list-mode) · [I/Q and IF interface (option B17)](#ref-iq-interface) · [Clock at REF OUT 2](#ref-clock-output)
 
 <a id="ref-generator"></a>
 
@@ -21,7 +21,7 @@ With the option B95 or B96 the unit has a second generator. Then the names are G
 |  | Value |
 |---|---|
 | Frequency | 100 kHz to 2.7 GHz, steps of 0.1 Hz |
-| Error of the level, 20 to 35 °C | Less than 0.6 dB (0.8 dB above 2.2 GHz, and at RF 3 OUT below 450 MHz) |
+| Error of the level, 20 to 35 °C | Less than 0.6 dB (0.8 dB above 2.2 GHz, and at RF 3 OUT below 450 MHz), from 10 MHz |
 | Steps of the level | 0.1 dB, the same again within 0.01 dB |
 | Harmonics | 20 to 30 dB below the signal: put a low-pass filter behind it when that matters |
 | Other unwanted lines | More than 40 dB below the signal |
@@ -99,6 +99,8 @@ The match of the outputs is good: VSWR below 1.2 at RF 1 and RF 2, below 1.5 at 
 
 ### Frequency
 
+The arrows up and down, and the wheel of the mouse above the number, change the digit at the cursor. The usual channel distances: 12.5 kHz or 25 kHz (radio telephones), 100 kHz (FM broadcast), 9 kHz (AM broadcast), 8.33 kHz (aircraft).
+
 100 kHz to 2.7 GHz, in steps of 0.1 Hz. A number without a letter is in Hz: 2.4G, 433.92M, 100k and 145000000 are all right. The arrow keys change the digit at the cursor. See [Typing a number](using-the-program-and-the-plots.md#ref-numbers).
 
 #### Handy frequencies
@@ -127,6 +129,8 @@ An antenna at the output transmits. That is only allowed at very low levels, or 
 
 The level in dBm at the connector, in 50 Ω. With an external loss it is the level behind the cable.
 
+Below 300 kHz the generator of the unit gives less than it is told: 2.4 dB at 100 kHz, 1.1 dB at 150 kHz, 0.5 dB at 200 kHz (measured at RF 3 OUT of one unit). The program adds this for generator 1, so the level at the connector is right. The highest level is so much lower there.
+
 | dBm | Voltage in 50 Ω | dBµV | Use |
 |---|---|---|---|
 | +13 | 1.0 V | 120 | Oscillator for a mixer |
@@ -147,21 +151,6 @@ Below about −100 dBm the shield of the cables counts: the generator also leaks
 | Name | What it does |
 |---|---|
 | Level | Range: −90 … 13 dBm at RF3<br>Level at the output, after the external loss |
-
-<a id="ref-step"></a>
-
-### Step
-
-The minus and plus buttons change the frequency by this step. The usual channel distances: 12.5 kHz or 25 kHz (radio telephones), 100 kHz (FM broadcast), 9 kHz (AM broadcast), 8.33 kHz (aircraft).
-
-#### Buttons
-
-| Name | What it does |
-|---|---|
-| The first spectrum (Home) | Goes to the oldest spectrum in the memory. |
-| Previous spectrum (left arrow; with Shift 10 spectra) | One spectrum older. The marker line in the waterfall moves with it. |
-| Next spectrum (right arrow; with Shift 10 spectra) | One spectrum newer. |
-| Back to the newest spectrum, without the marker line (End) | Both plots follow the measurement again. |
 
 <a id="ref-generator2-on"></a>
 
@@ -528,7 +517,7 @@ For a step that is longer than 100 ms, put the same frequency in the list severa
 |---|---|
 | Fill the list | Replaces the list by these steps<br>The present list is replaced. |
 | Add a step after the selected one | The new step gets the values of the selected one; its frequency opens at once, so you can type the new one. Without a selection it comes at the end. |
-| Remove the selected step | Click on a row first. The other steps move up. |
+| Remove the selected step (Delete) | Click on a row first. The other steps move up. |
 | Empty the list | Takes all steps away. The check mark that uses the list is then switched off, because a list needs at least one step. |
 | Load a CSV file with frequency and level | Two columns: frequency in Hz and level in dBm. The units allow at most 500 steps. Files that were made with the button Save fit exactly. |
 | [Copy or save the numbers (CSV) or the picture](using-the-program-and-the-plots.md#ref-export) | The menu: copy the picture, save it (PNG, JPEG, BMP, SVG), copy the numbers for a spreadsheet, or save them as a CSV file with all settings in its first lines. |

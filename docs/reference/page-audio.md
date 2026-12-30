@@ -331,6 +331,7 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 | Fit all | Scales the axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.<br>One time only: the next curve can be outside the plot again when Auto X and Auto Y are off. |
 | [Follow in time](using-the-program-and-the-plots.md#ref-follow-time) | The newest value is always at the right and the time axis scrolls along. The vertical scale is not changed.<br>White: you zoomed or scrolled, so the plot stands still. Click: it goes on, and becomes green. A click on the green icon lets the plot stand still. |
 | [Auto Y](using-the-program-and-the-plots.md#ref-scale-button) | The y axes follow the data. Off: the scale is held.<br>Switch it on when the level changes much, off when you want to compare: with a held scale a change of 1 dB stays visible. Zooming or scrolling up and down switches it off. |
+| Previous view | Undo the last zoom or scroll<br>Works several times, one step for each zoom or scroll. The same is in the menu of the right mouse button. |
 | [Axis limits](using-the-program-and-the-plots.md#ref-scale-button) | Type the minimum and maximum of every axis<br>For pictures that must have the same scale, for example 0 to −100 dBm. An empty box means: this side follows the data. The icon is green as long as one limit is fixed. |
 | Ruler | A line that follows the mouse and shows the values of the curves<br>Also shows the values when the mouse stands still. For a difference use the two cursors. |
 | [Cursors A and B](using-the-program-and-the-plots.md#ref-cursors) | Two vertical lines that can be dragged; shows the values of the curves, the differences and slopes. Off removes them.<br>Example: put both at the edges of a pulse; the difference is its width, and 1 / difference its frequency. |
@@ -348,7 +349,7 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 |   | What the plot shows<br>Choices: Level · Peak voltage · Level in the narrow filter · DC voltage · Distortion (THD+N) · SINAD · Frequency |
 |   | What the plot shows. Gain: level at the input against the level of the output.<br>Choices: Gain · Level · Peak voltage · Level in the narrow filter · DC voltage · Distortion (THD+N) · SINAD |
 | [Unit of the levels](#ref-audio-unit) | Unit of the levels: volts r.m.s., dB from 1 V (dBV) or dB from 0.775 V (dBu, the same as dBm in 600 Ω)<br>Choices: V · dBV · dBu |
-| [Shown part](page-time.md#ref-follow-live) | Follow live: only the last part of the time is shown and the plot scrolls along<br>Choices: All · 10 s · 1 min · 5 min · 1 h |
+| [Shown part](page-time.md#ref-follow-live) | Follow live: only the last part of the time is shown and the plot scrolls along<br>Choices: All · 2.5 s · 5 s · 10 s · 1 min · 5 min · 1 h |
 
 #### Right mouse button
 

@@ -16,6 +16,12 @@ public static class ThemeManager
     public static bool IsDark { get; private set; } = true;
     public static event Action? ThemeChanged;
 
+    private static readonly List<Action> _after = [];
+    /// <summary>Something is drawn for white paper. The windows keep their colors: nothing of it is seen, because it is all done before the screen is drawn again.</summary>
+    public static void OnPaper(Action draw, IEnumerable<Action?> after) { bool was = IsDark; IsDark = false; try { draw(); } finally { IsDark = was; foreach (var a in after) a?.Invoke(); foreach (var a in _after) a(); _after.Clear(); } }
+    /// <summary>A plot that was drawn for paper, and must get the colors of the screen again.</summary>
+    public static void AfterPaper(Action a) => _after.Add(a);
+
     public static void Apply(bool dark)
     {
         IsDark = dark;

@@ -14,7 +14,7 @@
 
 Measures continuously. Every page has its own measurement: another page starts another one.
 
-As long as something runs that can be stopped, the text is Stop: click it to stop, also for Single, a calibration, a wizard or a self-test. The keys F5 and Esc do the same.
+As long as something runs that can be stopped, the text is Stop: click it to stop, also for Single, a calibration, a wizard or a self-test. The keys F5 and Esc do the same. The keys work everywhere in the program; F5 and F7 also use a value that you typed but did not confirm with Enter.
 
 You can change every setting while it runs. A new range or resolution also starts the minimum, maximum and average again, because old and new spectra do not belong together.
 
@@ -148,6 +148,8 @@ Change this setting, or put 10 dB more in front of the input.
 - The line keeps its distance to the signal: it is real.
 - The line changes by another amount or disappears: the receiver made it.
 
+The program can do this for all lines at once: [Check the lines](page-spectrum.md#ref-check-lines).
+
 #### Settings
 
 | Name | What it does |
@@ -261,10 +263,11 @@ Take the cable off the input, choose the settings that you need, press "Measure 
 | Open | A CSV or S2P file with the loss or the gain of a cable, an attenuator or an amplifier |
 | From a reference | A direct connection that was measured for the frequency response becomes an external loss |
 | Measure a cable or attenuator with the wizard; at the end press "Save as external loss" | Opens the wizard for filters and cables. First both cables directly to each other, then with the unknown cable in between. It takes about a minute. |
-| Remove this external loss | The levels are then no longer corrected for it. Stored curves do not change. |
+| Remove this external loss (Delete for the selected one) | The levels are then no longer corrected for it. Stored curves do not change. |
 | Fit all | Scales the axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.<br>One time only: the next curve can be outside the plot again when Auto X and Auto Y are off. |
 | [Auto X](using-the-program-and-the-plots.md#ref-scale-button) | The x axis follows the data. Zooming or scrolling with the mouse switches it off.<br>While it is green, the plot jumps back to the whole range with every new curve. |
 | [Auto Y](using-the-program-and-the-plots.md#ref-scale-button) | The y axes follow the data. Off: the scale is held.<br>Switch it on when the level changes much, off when you want to compare: with a held scale a change of 1 dB stays visible. Zooming or scrolling up and down switches it off. |
+| Previous view | Undo the last zoom or scroll<br>Works several times, one step for each zoom or scroll. The same is in the menu of the right mouse button. |
 | [Axis limits](using-the-program-and-the-plots.md#ref-scale-button) | Type the minimum and maximum of every axis<br>For pictures that must have the same scale, for example 0 to −100 dBm. An empty box means: this side follows the data. The icon is green as long as one limit is fixed. |
 | Ruler | A line that follows the mouse and shows the values of the curves<br>Also shows the values when the mouse stands still. For a difference use the two cursors. |
 | [Cursors A and B](using-the-program-and-the-plots.md#ref-cursors) | Two vertical lines that can be dragged; shows the values of the curves, the differences and slopes. Off removes them.<br>Example: put both at the edges of a pulse; the difference is its width, and 1 / difference its frequency. |
@@ -274,7 +277,7 @@ Take the cable off the input, choose the settings that you need, press "Measure 
 | Measure | Measures the frequency of the signal and corrects all frequencies from now on |
 | Remove | No correction any more |
 | Measure for the present settings | Measures the average noise with the settings of the page Spectrum<br>Take the signal away from the input first. Repeat it after a change of span, resolution or level setting. |
-| Remove the selected line, or all lines when none is selected | The levels are then no longer corrected for it. Stored curves do not change. |
+| Remove the selected line (Delete), or all lines when none is selected | The levels are then no longer corrected for it. Stored curves do not change. |
 | Use as external loss | Use as external loss: this curve becomes a line on the first tab, with the loss of the whole direct connection (all cables together)<br>Two cables together have the loss of both. When it could count twice, it comes in the list without a check mark. |
 
 #### Settings
@@ -283,7 +286,7 @@ Take the cable off the input, choose the settings that you need, press "Measure 
 |---|---|
 | In use | Use this loss. Without the mark it stays in the list, but it is not counted. |
 | Place | Where this loss is.<br>Input: it is added to what is measured at this connector.<br>Generator: the generator gives more, so that the wanted level arrives at the end of the cable.<br>Choices: Input: RF 1 · Input: RF 2 · Input: RF 4 IN · Input: all · Generator: RF 1 · Generator: RF 2 · Generator: RF 3 OUT · Generator: all |
-| Name | The name: click to change it. The table of the selected loss is shown below the list. |
+| Name | The name: a click selects this loss and shows its table below the list, one more click changes the name. Delete removes the selected loss. |
 | Table | One point on each line: frequency and dB, for example<br>100 MHz 0.35<br>2.7 GHz 1.8<br>A table from a spreadsheet can be pasted; a number without unit is in Hz. |
 | True frequency | Range: 100 kHz … 2.7 GHz<br>The exact frequency of the signal |
 | Correction | Range: −100 … 100 ppm<br>Correction in parts per million, when you know it already. 0 = none. |
@@ -317,8 +320,9 @@ A wizard leads through a complete measurement. Every step has a drawing that sho
 
 | Wizard | Answers |
 |---|---|
+| [Check limits](wizards.md#ref-wizard-limits) | Does this transmitter or device stay below its limits? |
 | [Filter, cable or attenuator](wizards.md#ref-wizard-filter) | Which frequencies pass, with how much loss? |
-| [Amplifier](wizards.md#ref-wizard-amplifier) | How much gain, and up to which level? |
+| [Amplifier](wizards.md#ref-wizard-amplifier) | How much gain, up to which level, and does its phase stay the same? |
 | [Antenna or input match](wizards.md#ref-wizard-reflection) | Does this antenna fit at 145 MHz? |
 | [Component](wizards.md#ref-wizard-impedance) | What is this coil, capacitor or crystal? |
 | [Mixer](wizards.md#ref-wizard-mixer) | How much conversion loss and leakage? |

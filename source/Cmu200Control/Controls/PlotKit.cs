@@ -129,6 +129,12 @@ public static class PlotKit
     ];
 
     /// <summary>The color for the current theme: a color of the other theme is replaced by its partner, any other color stays.</summary>
+    /// <summary>Draws a plot on a part of another canvas, in pixels of the screen, without clearing what is around it.</summary>
+    public static void DrawOn(Plot plot, SkiaSharp.SKCanvas canvas, float width, float height)
+    {
+        double scale = plot.ScaleFactor; var steps = plot.RenderManager.RenderActions.ToList(); plot.RenderManager.RenderActions.RemoveAll(a => a is ScottPlot.Rendering.RenderActions.ClearCanvas); int n = canvas.Save(); canvas.ClipRect(new(0, 0, width, height));
+        try { plot.ScaleFactor = 1; plot.Render(canvas, new PixelRect(0, width, height, 0)); } finally { canvas.RestoreToCount(n); plot.ScaleFactor = scale; plot.RenderManager.RenderActions.Clear(); plot.RenderManager.RenderActions.AddRange(steps); }
+    }
     public static string ForTheme(string hex)
     {
         if (string.IsNullOrEmpty(hex)) return hex;
@@ -152,6 +158,8 @@ public static class PlotKit
     }
 
     /// <summary>Left-drag pan, right-drag zoom, wheel zoom, middle-drag zoom rectangle, middle click = fit (CTRL / SHIFT lock an axis).</summary>
+    /// <summary>The fixed ends of the axes: x low and high, y low and high; null = as it is.</summary>
+    public static void Hold(Plot p, double?[] ends) { var l = p.Axes.GetLimits(); double x0 = ends[0] ?? l.Left, x1 = ends[1] ?? l.Right, y0 = ends[2] ?? l.Bottom, y1 = ends[3] ?? l.Top; if (x1 > x0 && (ends[0] ?? ends[1]) != null) p.Axes.SetLimitsX(x0, x1); if (y1 > y0 && (ends[2] ?? ends[3]) != null) p.Axes.SetLimitsY(y0, y1); }
     public static void ConfigureMouse(WpfPlot control, Action fit, Action? userMoved = null)
     {
         var r = control.UserInputProcessor.UserActionResponses;
@@ -393,7 +401,7 @@ public sealed class NavigationHelpWindow : Window
             ("Cursors A and B", "Right click ‘Cursor A here’, or the cursor button. Drag the lines with the left mouse button; the box shows the values at both, the difference and the slope. Click the button again, or right click ‘Remove cursor’, to remove them."),
             ("Own window", "The arrow at the top right of a plot gives it its own window, for example for another screen. Close that window to put it back."),
             ("Axis limits", "The ‘Axis limits’ button opens a list in which the minimum and maximum of every axis can be typed. A typed limit stays fixed (pin), the other one keeps following the data."),
-            ("Click in the time plot", "Places the marker line and shows the stored spectrum of that moment. The line moves along with the spectra. Double click on the line, or the right mouse button: takes it away. The arrow keys go to the previous and the next one (Shift: 10, Home and End: first and newest)."),
+            ("Click in the time plot", "Places the marker line and shows the stored spectrum of that moment. The line moves along with the spectra. Double click on the line, or the right mouse button: takes it away. Ctrl with the left and right arrow key goes to the previous and the next one (with Shift too: 10), Home and End to the first and the newest."),
         };
         var grid = new System.Windows.Controls.Grid { Margin = new Thickness(0, 6, 0, 0) };
         grid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = GridLength.Auto });

@@ -34,7 +34,8 @@ public abstract class TabView : ContentControl
 {
     protected readonly MainWindow W; protected UiState Ui => W.Ui; protected Live D => W.Data; protected TabView(MainWindow w) { W = w; Focusable = false; }
     /// <summary>New data, another selection or another choice: draw again.</summary>
-    public abstract void Show();
+    public abstract void Show(); /// <summary>The time of the last pictures of the plots in ms, and of what the page calculates itself.</summary>
+    public virtual double Pictures => 0; public virtual double Calculated => 0;
     /// <summary>What Run measures on this page; null = the measurement of the page before goes on.</summary>
     public virtual Job? Measures => null;
     /// <summary>The kinds of stored curves that this page can draw.</summary>
@@ -51,11 +52,13 @@ public abstract class TabView : ContentControl
 }
 
 /// <summary>The main window: pages with plots in the middle, the settings at the left, the stored curves at the right.</summary>
-public sealed class MainWindow : Window
+public sealed partial class MainWindow : Window
 {
     private static MainWindow? _me;
+    /// <summary>Plays the memory of the page Time.</summary>
+    public Replay Replay { get; private set; } = null!;
     public UiState Ui { get; private set; } public Live Data { get; private set; } public Engine Engine { get; } = new(); public List<Trace> Traces { get; } public TraceList List { get; } public CmuInfo? Info => Engine.Info; public bool Connected => Engine.State == LinkState.On;
-    private sealed record Work(Job Job, MeasureSetup Setup, bool Burst); private volatile Work _work = null!; private volatile bool _once; private bool _one; private readonly ConcurrentQueue<object> _queue = new(); private Job _job = Job.Spectrum; public Job Job => _job;
+    private sealed record Work(Job Job, MeasureSetup Setup, bool Burst); private volatile Work _work = null!; private volatile bool _once; private bool _one; private readonly ConcurrentQueue<(object Item, double At)> _queue = new(); private void Put(object o) { _queue.Enqueue((o, _clock.Elapsed.TotalMilliseconds)); if (Interlocked.Exchange(ref _woken, 1) == 0) Dispatcher.BeginInvoke(DispatcherPriority.Background, Tick); /* not only with the clock: it would miss every third spectrum */ } private int _woken; private Job _job = Job.Spectrum; public Job Job => _job;
     /// <summary>Progress of a sweep that takes several steps, 0 to 1; NaN = none.</summary>
     public double Progress { get; private set; } = double.NaN; /// <summary>Seconds until the running sweep is complete.</summary>
     public double TimeLeft { get; private set; } = double.NaN; private long _progressFrom; private readonly TextBlock _progWhat = UiKit.Colored("", "TextPrimary", 13.5, true), _progText = UiKit.Colored("", "TextPrimary", 13.5); private readonly ProgressBar _progBar = new() { Maximum = 1, Height = 10, MinHeight = 10, Margin = new Thickness(0, 5, 0, 0) }; private readonly Border _prog; public Border ProgressBox => _prog; public string ProgressText => $"{_progWhat.Text}   •   {_progText.Text}";
@@ -66,7 +69,7 @@ public sealed class MainWindow : Window
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(60) }, _save = new() { Interval = TimeSpan.FromSeconds(1.5) };
     private readonly ToggleButton _link; public ToggleButton ListButton => _showList;
     private readonly ToggleButton _run, _gen, _gen2, _what, _showLeft, _showList, _showTiles; private readonly Button _single; private readonly TextBlock _status = new() { FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center }, _rate = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 8, 0) };
-    private readonly UniformGrid _tiles = new() { Rows = 1, Margin = new Thickness(8, 8, 0, 0) }; private readonly Tile[] _tile = new Tile[6]; private readonly StackPanel _cards = new() { Margin = new Thickness(0, 0, 0, 8) }, _small = new(); private readonly ColumnDefinition _left = new() { MinWidth = LeftMin, MaxWidth = LeftMax }, _right = new() { MinWidth = 230, MaxWidth = 560 }, _gap = new() { Width = new GridLength(8) }; private readonly ScrollViewer _side, _strip8; private readonly GridSplitter _leftGrip; private bool _closing, _dirty, _tilesDirty; private DateTime _drawn; private long _count, _countAt; private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private readonly UniformGrid _tiles = new() { Rows = 1, Margin = new Thickness(8, 8, 0, 0) }; private readonly Tile[] _tile = new Tile[6]; private readonly StackPanel _cards = new() { Margin = new Thickness(0, 0, 0, 8) }, _small = new(); private readonly ColumnDefinition _left = new() { MinWidth = LeftMin, MaxWidth = LeftMax }, _right = new() { MinWidth = 230, MaxWidth = 560 }, _gap = new() { Width = new GridLength(8) }; private readonly ScrollViewer _side, _strip8; private readonly GridSplitter _leftGrip; private bool _closing, _dirty, _tilesDirty; private readonly Stopwatch _clock = Stopwatch.StartNew();
     /// <summary>The panel with the settings: its limits, and the width of the minimized strip.</summary>
     public const double LeftMin = 348, LeftMax = 560, StripWidth = 58;
     public UnitCard UnitCard { get; } public InputCard InputCard { get; } public GeneratorCard GeneratorCard { get; } public Generator2Card Generator2Card { get; } public OutputsCard OutputsCard { get; } public bool PanelOpen => _side.Visibility == Visibility.Visible; public GridSplitter LeftGrip => _leftGrip; public double PanelWidth => _left.ActualWidth; public Func<string, bool>? Confirm; /* tests: no questions */ public IReadOnlyList<Tile> Tiles => _tile;
@@ -86,7 +89,7 @@ public sealed class MainWindow : Window
         var wiz = UiBuild.Button("Wizards", "\uE9D5", () => { }, "Step by step, with a drawing of the connections: filters, amplifiers, antennas, impedance, noise figure, intermodulation, phase noise… (F9)").Help("wizards"); wiz.Click += (_, _) => WizardMenu(wiz); wiz.Margin = new Thickness(0);
         _what = UiKit.Toggle("\uE9CE", "What's this? Press it, then click on any value, button or plot for a page of explanation (Shift+F1)", false, ClickHelp.Set).Help("help"); ClickHelp.Changed += OnWhat;
         var wrap = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center }; foreach (var b in new[] { UiKit.Box(_link, UiKit.IconButton("\uE713", "Connection: the interface and the address of the unit", () => ConnectionWindow.Open(this)).Help("connection")), UiKit.Box(_run, _single), UiKit.Box(_gen, _gen2, cal, wiz) }) { b.Margin = new Thickness(0, 2, 8, 2); b.MinHeight = 42; wrap.Children.Add(b); }
-        var right = UiKit.Box(UiKit.IconButton("\uE793", "Dark or light", () => { Ui.Dark = !ThemeManager.IsDark; ThemeManager.Apply(Ui.Dark); List!.Rebuild(); RefreshCards(); Touch(); SaveSoon(); }).Help("theme"), UiKit.IconButton("\uE8E5", "Load a setup: all settings, calibrations and choices", LoadSetup).Help("setup"), UiKit.IconButton("\uE74E", "Save the setup in a file", SaveSetup).Help("setup"), UiKit.IconButton("\uE713", "Settings", () => SettingsWindow.Open(this)).Help("settings"), _what, UiKit.IconButton("\uE897", "Help (F1)", OpenHelp).Help("help"), UiKit.IconButton("\uE946", "About " + AppInfo.Name, () => new AboutWindow { Owner = this }.ShowDialog()).Help("about"));
+        var right = UiKit.Box(UiKit.IconButton("\uE793", "Dark or light", () => { Ui.Dark = !ThemeManager.IsDark; ThemeManager.Apply(Ui.Dark); List!.Rebuild(); RefreshCards(); Touch(); SaveSoon(); }).Help("theme"), UiKit.IconButton("\uE8E5", "Load a setup: all settings, calibrations and choices", LoadSetup).Help("setup"), UiKit.IconButton("\uE74E", "Save the setup in a file", SaveSetup).Help("setup"), UiKit.IconButton("\uEA90", "PDF report: the results, plots and tables of this page and other pages, with the settings and your notes", () => ReportWindow.Open(this)).Help("pdf report"), UiKit.IconButton("\uE713", "Settings", () => SettingsWindow.Open(this)).Help("settings"), _what, UiKit.IconButton("\uE897", "Help (F1)", OpenHelp).Help("help"), UiKit.IconButton("\uE946", "About " + AppInfo.Name, () => new AboutWindow { Owner = this }.ShowDialog()).Help("about"));
         right.Margin = new Thickness(0, 2, 0, 2); right.MinHeight = 42; right.VerticalAlignment = VerticalAlignment.Top; var bar = new DockPanel(); DockPanel.SetDock(right, Dock.Right); DockPanel.SetDock(wrap, Dock.Left); bar.Children.Add(right); bar.Children.Add(wrap);
         // progress of everything that takes longer than a moment: sweeps, calibrations, wizards and self-tests
         var pl = new DockPanel(); foreach (var t in new[] { _progWhat, _progText }) { t.TextWrapping = TextWrapping.NoWrap; t.TextTrimming = TextTrimming.CharacterEllipsis; } _progText.Margin = new Thickness(14, 0, 0, 0); DockPanel.SetDock(_progText, Dock.Right); pl.Children.Add(_progText); pl.Children.Add(_progWhat); var ps = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; ps.Children.Add(pl); ps.Children.Add(_progBar);
@@ -110,7 +113,7 @@ public sealed class MainWindow : Window
         sd.Children.Add(_strip); var strip = new Border { Child = sd, Margin = new Thickness(8, 6, 8, 0) };
         var main = new DockPanel(); foreach (var (e, d) in new (UIElement, Dock)[] { (top, Dock.Top), (bottom, Dock.Bottom), (_tiles, Dock.Top), (strip, Dock.Top) }) { DockPanel.SetDock(e, d); main.Children.Add(e); } main.Children.Add(body); Content = main;
 
-        _timer.Tick += (_, _) => Tick(); _save.Tick += (_, _) => { _save.Stop(); SaveNow(); }; PreviewKeyDown += OnKey; Drop += (_, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] f) OpenFiles(f); };
+        Replay = new(this); _timer.Tick += (_, _) => Tick(); _save.Tick += (_, _) => { _save.Stop(); SaveNow(); }; PreviewKeyDown += OnKey; PreviewMouseDown += Release; Drop += (_, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] f) OpenFiles(f); };
         SourceInitialized += (_, _) => { WindowPlacement.Restore(this, Ui.Window); WindowPlacement.KeepOnScreen(this); if (Ui.Maximized) WindowState = WindowState.Maximized; }; Closing += (_, _) => Shut();
         Engine.Changed += () => Dispatcher.BeginInvoke(OnLink); Engine.Reconnected += () => Dispatcher.BeginInvoke(() => { Say("The connection is back"); _ = Do(m => m.Unit.ShowDisplay(Ui.ShowDisplay)); ApplyGenerator(); ApplyAudio(); }); Engine.Failed += (t, lost) => Dispatcher.BeginInvoke(() => { if (lost && Engine.State == LinkState.Lost) Say("The connection is lost: " + t + "  The program tries again every 5 seconds.", true); else Say(t, true); }); Engine.Stopped += t => Dispatcher.BeginInvoke(() => { SetRun(false); Say("The measurement was stopped: " + t, true); });
         if (ui.Connection.Backend == GpibBackend.Simulator) SimDutChanged(); ShowPanel(ui.LeftOpen); Layout_(); List.Rebuild(); OnLink(); _strip.SelectedIndex = ui.Tab == AudioTab && !HasAudioTab || ui.Tab == Generator2Tab && !HasSecond ? 0 : Math.Clamp(ui.Tab, 0, TabNames.Length - 1); _timer.Start(); Say("Press Connect at the top left, then Run");
@@ -192,7 +195,8 @@ public sealed class MainWindow : Window
     public void SimDutChanged() => Core.Comm.GpibFactory.Simulator.Dut = (SimDut)Ui.SimulatedDut;
 
     // ================================================================== measuring
-    private bool _running; public bool Running => _running; private void SetRun(bool on) { _running = on; _phase = null; RunLook(); if (!on) SetProgress(double.NaN, double.NaN); }
+    private bool _running; public bool Running => _running; /// <summary>For the self test: how often a measurement was started, also a short one.</summary>
+    internal int Starts { get; private set; } private void SetRun(bool on) { _running = on; if (on) Starts++; _phase = null; RunLook(); if (!on) SetProgress(double.NaN, double.NaN); }
     /// <summary>A job of a button (calibration, wizard, self-test) on the measuring thread. While it runs its progress is at the top of the window, and Run is a Stop button.</summary>
     public sealed class Activity(MainWindow w, string what, Action stop) : IProgress<double>, IDisposable { /// <summary>What is done now; it can change on the way.</summary>
         public string What { get; set; } = what; public double Value { get; private set; } public Action Stop => stop; public void Report(double v) => Value = v; public void Dispose() => w.End(this); }
@@ -209,27 +213,27 @@ public sealed class MainWindow : Window
     }
     public void Run(bool on)
     {
-        if (on && (!Connected || _activity != null)) { RunLook(); return; } _once = _one = false; SetRun(on); if (on) { TakeWork(); _countAt = 0; } bool swept = _work.Job == Job.Response; Engine.Loop(on ? Step : null); if (!on && swept) ApplyGenerator(); if (!on) AfterAudio(_work); RefreshCards(); Touch();
+        if (on && (!Connected || _activity != null)) { RunLook(); return; } _once = _one = false; SetRun(on); if (on) TakeWork(); bool swept = _work.Job == Job.Response; Engine.Loop(on ? Step : null); if (!on && swept) ApplyGenerator(); if (!on) AfterAudio(_work); RefreshCards(); Touch();
     }
     public void Single() { if (!Connected || _activity != null) return; if (Running) Run(false); TakeWork(); _once = _one = true; SetRun(true); Engine.Loop(Step); }
-    private void TakeWork() => _work = new(_job, Ui.Setup(true), Ui.PowerBurst);
+    private void TakeWork() { _work = new(_job, Ui.Setup(true), Ui.PowerBurst); _speed.Reset(); }
     /// <summary>A setting of the measurement was changed: the next step uses it, a long sweep starts again.</summary>
     public void Changed() { TakeWork(); if (Running) Engine.Interrupt(); SaveSoon(); Touch(); RefreshCards(); }
     private void Step(Meters m, CancellationToken stop)
     {
-        var w = _work; var s = w.Setup; m.Waits = t => { if (!stop.IsCancellationRequested) _queue.Enqueue(new Waits(t)); }; m.Doing = p => { if (!stop.IsCancellationRequested) _queue.Enqueue(p); }; try
+        var w = _work; var s = w.Setup; m.Waits = t => { if (!stop.IsCancellationRequested) Put(new Waits(t)); }; m.Doing = p => { if (!stop.IsCancellationRequested) Put(p); }; try
         {
             switch (w.Job)
             {
-                case Job.Spectrum: _queue.Enqueue(m.Spectrum(s, stop, s.Sweep.Seconds > .5 ? q => { if (!stop.IsCancellationRequested) _queue.Enqueue(q); } : null)); break;
-                case Job.Signal: _queue.Enqueue(m.Signal(s, stop)); break;
-                case Job.Power: if (w.Burst) _queue.Enqueue(m.Burst(s, stop)); else _queue.Enqueue(m.Power(s, stop)); break;
+                case Job.Spectrum: long begin = Stopwatch.GetTimestamp(); var sp = m.Spectrum(s, stop, s.Sweep.Seconds > .5 ? q => { if (!stop.IsCancellationRequested) Put(q); } : null, !_once); Put(new Timed(sp, Stopwatch.GetElapsedTime(begin).TotalMilliseconds)); break;
+                case Job.Signal: long from = Stopwatch.GetTimestamp(); var got = m.Signal(s, stop); Put(Prepare(got, Stopwatch.GetElapsedTime(from).TotalMilliseconds)); break;
+                case Job.Power: if (w.Burst) Put(m.Burst(s, stop)); else Put(m.Power(s, stop)); break;
                 case Job.Audio: AudioStep(m, s, stop); break;
                 default: Sweep(m, s, stop); break;
             }
         }
-        catch (Exception e) when (_once && !stop.IsCancellationRequested && e is CmuException) { _once = false; Engine.Loop(null); _queue.Enqueue(e); return; }
-        if (_once && !stop.IsCancellationRequested) { _once = false; Engine.Loop(null); _queue.Enqueue("done"); } // a step of an earlier run, that was still busy, does not end this one
+        catch (Exception e) when (_once && !stop.IsCancellationRequested && e is CmuException) { _once = false; Engine.Loop(null); Put(e); return; }
+        if (_once && !stop.IsCancellationRequested) { _once = false; Engine.Loop(null); Put("done"); } // a step of an earlier run, that was still busy, does not end this one
     }
     /// <summary>The unit waits for something, for example a trigger: the banner tells it.</summary>
     private sealed record Waits(string What);
@@ -237,8 +241,8 @@ public sealed class MainWindow : Window
     {
         switch (s.Audio.Mode)
         {
-            case AudioMode.Values: _queue.Enqueue(m.Audio(s)); break; case AudioMode.Multitone: _queue.Enqueue(m.Multitone(s)); break; case AudioMode.Harmonics: _queue.Enqueue(m.AudioHarmonics(s)); break;
-            default: { double[] x = s.Audio.Sweep.Grid(); var d = new AudioSweepData { X = x, With = s.Audio }; m.AudioSweep(s, d, stop, () => _queue.Enqueue(d.Copy())); break; }
+            case AudioMode.Values: Put(m.Audio(s)); break; case AudioMode.Multitone: Put(m.Multitone(s)); break; case AudioMode.Harmonics: Put(m.AudioHarmonics(s)); break;
+            default: { double[] x = s.Audio.Sweep.Grid(); var d = new AudioSweepData { X = x, With = s.Audio }; m.AudioSweep(s, d, stop, () => Put(d.Copy())); break; }
         }
     }
     /// <summary>A measurement that used the audio outputs has ended: they get their own signal again.</summary>
@@ -249,7 +253,7 @@ public sealed class MainWindow : Window
     {
         var r = s.Response; double[] levels = r.Job != ResponseJob.LevelSweep && r.Family ? r.Levels() : [r.Level]; for (int k = 0; k < levels.Length; k++)
         {
-            double[] x = r.Job == ResponseJob.LevelSweep ? r.Levels() : r.Grid(); var d = new ResponseData { X = x, Dbm = [.. x.Select(_ => double.NaN)], Level = levels[k] }; int i = k; m.Response(s, d, stop, () => { _queue.Enqueue(new Swept(new ResponseData { X = d.X, Dbm = [.. d.Dbm], Level = d.Level, OverLevel = d.OverLevel, Time = d.Time, Complete = d.Complete, Done = d.Done }, s, i == 0, levels.Length > 1)); _queue.Enqueue((i + (double)d.Done / d.X.Length) / levels.Length); });
+            double[] x = r.Job == ResponseJob.LevelSweep ? r.Levels() : r.Grid(); var d = new ResponseData { X = x, Dbm = [.. x.Select(_ => double.NaN)], Level = levels[k] }; int i = k; m.Response(s, d, stop, () => { Put(new Swept(new ResponseData { X = d.X, Dbm = [.. d.Dbm], Level = d.Level, OverLevel = d.OverLevel, Time = d.Time, Complete = d.Complete, Done = d.Done }, s, i == 0, levels.Length > 1)); Put((i + (double)d.Done / d.X.Length) / levels.Length); });
         }
     }
     /// <summary>One sweep for a calibration or a wizard, with its own settings; null = it was stopped or it failed (the reason is in the status bar). A running measurement is stopped first, and the generator gets its own settings back. <paramref name="at"/>: only these frequencies (or levels).</summary>
@@ -274,22 +278,34 @@ public sealed class MainWindow : Window
         bool bar = p.Seconds > 0; double total = p.Seconds * _pace[(int)_phaseMode], part = (p.To - p.From) * total, spent = (_clock.ElapsedMilliseconds - _phaseAt) / 1e3, done = p.From + (p.To - p.From) * (part > 0 ? Math.Min(.97, spent / part) : 0), left = total * (1 - done); bool known = bar && total > 3;
         (Progress, TimeLeft) = (bar ? done : double.NaN, known ? left : double.NaN); _progBar.Visibility = bar ? Visibility.Visible : Visibility.Collapsed; _progBar.Value = done; _progWhat.Text = p.What; string time = known ? Eng.Duration(Math.Ceiling(left)) : "", full = known ? $"{100 * done:0} %   •   {time} left" : bar ? "" : _phaseCount == 1 ? "1 reading" : $"{_phaseCount} readings"; _progText.Text = _prog.ActualWidth is > 0 and < 150 && known ? time : full; _prog.ToolTip = full.Length > 0 ? $"{p.What}: {full}" : p.What; _prog.Visibility = Visibility.Visible;
     }
+    /// <summary>A record of the page Signal whose calculations run beside the window; they are shown in the order of the records.</summary>
+    private sealed record Prepared(Core.Measure.SignalData Data, Task<SignalResult> Result, double Unit); private int _preparing;
+    private Prepared Prepare(Core.Measure.SignalData d, double unit)
+    {
+        // when records come faster than they can be calculated, only the newest one gets its pictures
+        bool all = _one || !Ui.OnlySignals; int busy = Interlocked.Increment(ref _preparing); var t = Task.Run(() => { try { var r = new SignalResult(d, Ui); r.Prepare(busy > 2 ? [] : [.. Ui.Views], true, !all); return r; } finally { Interlocked.Decrement(ref _preparing); } }); t.ContinueWith(_ => Dispatcher.BeginInvoke(Tick)); return new(d, t, unit);
+    }
+    /// <summary>A spectrum, and the time that the unit needed for it in ms.</summary>
+    private sealed record Timed(SpectrumData Data, double Unit);
     private void Tick()
     {
-        bool any = false; while (_queue.TryDequeue(out var o))
+        if (Keyboard.FocusedElement == null && Application.Current.Windows.OfType<Window>().FirstOrDefault(q => q.IsActive) is { } active) Hold(active); // whatever took the keyboard away
+        Volatile.Write(ref _woken, 0);
+        bool any = false; while (_queue.TryPeek(out var e0) && e0.Item is not Prepared { Result.IsCompleted: false } && _queue.TryDequeue(out e0))
         {
+            object o = e0.Item; _cameAt = e0.At;
             if (_waits && o is not Waits) { _waits = false; SetProgress(double.NaN, double.NaN); }
             switch (o)
             {
                 case Waits q: if (!Running || _activity != null) break; _waits = true; Progress = 0; _progBar.Value = 0; _progWhat.Text = q.What; _progWhat.ToolTip = null; _progText.Text = ""; _progBar.Visibility = Visibility.Collapsed; _prog.Visibility = Visibility.Visible; continue;
-                case SpectrumData d: Data.Add(d); Note(d.Level, d.State, Highest(d)); _count++; SetProgress(double.NaN, double.NaN); break;
+                case Timed { Data: var d } q: Data.Add(d); Note(d.Level, d.State, Highest(d)); Came(); Took(q.Unit); SetProgress(double.NaN, double.NaN); break;
                 case SweepProgress q: if (!Running) break; if (q.Y != null) Data.Add(q); SetProgress(q.Done, q.Left, q.Stage.Length > 0 ? q.Stage : q.Parts > 1 ? $"Sweep {q.Part} of {q.Parts}" : "Sweep"); any |= q.Y != null; continue;
-                case SignalData d: Note(d.Level, d.State, Mean(d.Record)); _count++; if (!Data.Add(d, _one || !Ui.OnlySignals)) continue; break;
-                case PowerReading d: Data.Add(d); Note(d.Level, d.State, AtInput(d.Dbm, Ui.Power.Frequency)); _count++; break;
-                case BurstData d: Data.Add(d); Note(d.Level, d.State, d.Dbm.Length == 0 ? double.NaN : AtInput(Core.Dsp.SpectrumAnalysis.Log(d.Dbm.Average(v => double.IsNaN(v) ? 0 : Core.Dsp.SpectrumAnalysis.Lin(v))), Ui.Power.Frequency)); _count++; TakeTimes(d); break;
+                case Prepared q: var d0 = q.Data; Note(d0.Level, d0.State, Mean(d0.Record)); Came(); _speed.Took("unit", q.Unit, _cameAt); if (q.Result.IsCompletedSuccessfully) Took(q.Result.Result); if (!Data.Add(q.Result.IsCompletedSuccessfully ? q.Result.Result : new SignalResult(d0, Ui), _one || !Ui.OnlySignals, Running || Data.Memory.Chosen == null)) continue; break;
+                case PowerReading d: Data.Add(d); Note(d.Level, d.State, AtInput(d.Dbm, Ui.Power.Frequency)); Came(); break;
+                case BurstData d: Data.Add(d); Note(d.Level, d.State, d.Dbm.Length == 0 ? double.NaN : AtInput(Core.Dsp.SpectrumAnalysis.Log(d.Dbm.Average(v => double.IsNaN(v) ? 0 : Core.Dsp.SpectrumAnalysis.Lin(v))), Ui.Power.Frequency)); Came(); TakeTimes(d); break;
                 case Swept q: TakeSweep(q); break;
                 case Phase p: Take(p); continue;
-                case AudioReading d: Data.Add(d); _count++; Phased(); break; case MultitoneData d: Data.Multitone = d; _count++; Phased(); break; case HarmonicData d: Data.AudioHarmonics = d; _count++; Phased(); break; case AudioSweepData d: Data.AudioSweep = d; if (d.Complete) { _count++; Phased(); } break;
+                case AudioReading d: Data.Add(d); Came(); Phased(); break; case MultitoneData d: Data.Multitone = d; Came(); Phased(); break; case HarmonicData d: Data.AudioHarmonics = d; Came(); Phased(); break; case AudioSweepData d: Data.AudioSweep = d; if (d.Complete) { Came(); Phased(); } break;
                 case double p: SetProgress(p < 1 ? p : double.NaN, double.NaN); break;
                 case string: SetRun(false); if (_work.Job == Job.Response) ApplyGenerator(); AfterAudio(_work); RefreshCards(); break;
                 case CmuException e: SetRun(false); AfterAudio(_work); Say(e.Message, true); break;
@@ -298,8 +314,8 @@ public sealed class MainWindow : Window
         }
         if (_activity is { } act) SetProgress(act.Value, double.NaN, act.What); ShowPhase(); if (any) _followNew = true; FollowAudio();
         // much data at once must not make the window slow: a page that needs long to draw is drawn less often
-        if ((any || _dirty) && (DateTime.Now - _drawn).TotalMilliseconds > _cost * 1.5) { _dirty = false; Draw(); } else if (any) _dirty = true; else if (_tilesDirty) ShowTiles();
-        if (_clock.ElapsedMilliseconds - _countAt > 1000) { double dt = (_clock.ElapsedMilliseconds - _countAt) / 1e3; _rate.Text = !Running ? "" : double.IsNaN(Progress) ? _work.Job == Job.Response ? "" : _work.Job == Job.Signal && Ui.OnlySignals && Data.Skipped > 0 ? $"Waiting for a signal: {Data.Skipped} records without one" : $"{_count / dt:0.0} per second" : ""; _count = 0; _countAt = _clock.ElapsedMilliseconds; }
+        if ((any || _dirty) && Now - _drawFrom > Math.Max(25, 1.2 * _whole)) { _dirty = false; Draw(); } else if (any) _dirty = true; else if (_tilesDirty) ShowTiles();
+        ShowPace();
     }
     private double _cost; private bool _waits;
     /// <summary>The unit has limits for the length and the start of a curve, which depend on the bandwidth: the boxes show what it really used.</summary>
@@ -322,12 +338,16 @@ public sealed class MainWindow : Window
     private void TakeSweep(Swept q)
     {
         Data.Sweeps.With(ResponseSweeps.KeyOf(q.Setup)); if (q.First && q.Family && q.Data.Done <= 1) Data.Family.Clear(); if (!q.Family) Data.Family.Clear(); var old = Data.Response; if (!q.Family && !q.Data.Complete && old != null && old.X.AsSpan().SequenceEqual(q.Data.X)) for (int i = q.Data.Done; i < q.Data.Dbm.Length; i++) q.Data.Dbm[i] = old.Dbm[i]; // the curve of the sweep before stays until the new points come
-        if (q.Family && q.Data.Complete) { Data.Family.RemoveAll(f => f.Level == q.Data.Level); Data.Family.Add(q.Data); } Data.Response = q.Data; Data.ResponseWith = q.Setup.Response; Data.ResponseSetup = q.Setup; if (q.Data.Complete) { Data.Sweeps.Window = Ui.ResponseAverages; Data.Sweeps.Add(q.Data); _count++; }
+        if (q.Family && q.Data.Complete) { Data.Family.RemoveAll(f => f.Level == q.Data.Level); Data.Family.Add(q.Data); } Data.Response = q.Data; Data.ResponseWith = q.Setup.Response; Data.ResponseSetup = q.Setup; if (q.Data.Complete) { Data.Sweeps.Window = Ui.ResponseAverages; Data.Sweeps.Add(q.Data); Came(); }
     }
     /// <summary>Draw with the next tick of the clock.</summary>
     public void Touch() => _dirty = true;
     public void TouchResults() => _tilesDirty = true;
-    private void Draw() { long t = _clock.ElapsedMilliseconds; for (int i = 0; i < _views.Length; i++) if (_views[i] is { } v && (i == _strip.SelectedIndex || PlotBox.Outside.Any(b => b.Page == v))) v.Show(); ShowTiles(); _cost = _clock.ElapsedMilliseconds - t; _drawn = DateTime.Now; }
+    /// <summary>The start of the last drawing, and the time until its pictures were on the screen, in ms.</summary>
+    private double _drawFrom = -1000, _whole;
+    private void Draw() { double t = _drawFrom = Now; Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => _whole = Now - t); /* after the pictures */ DrawnBefore(); for (int i = 0; i < _views.Length; i++) if (_views[i] is { } v && (i == _strip.SelectedIndex || PlotBox.Outside.Any(b => b.Page == v))) v.Show(); ShowTiles(); _cost = Now - t; Draws++; DrawnNow(); }
+    /// <summary>How often the page was drawn, for the self test.</summary>
+    public int Draws { get; private set; }
     private void ShowTiles()
     {
         _tilesDirty = false; if (!Ui.Results || _strip.SelectedIndex < 0 || _views[_strip.SelectedIndex] is not { } v) return; var l = v.Results(); for (int i = 0; i < 6; i++) if (i < l.Length) { _tile[i].Visibility = Visibility.Visible; _tile[i].Set(l[i].Value, l[i].Unit, l[i].Sub, l[i].Brush, l[i].Caption); _tile[i].Help(l[i].Help); _tile[i].Alarm(l[i].Brush == "ErrorBrush"); } else _tile[i].Visibility = Visibility.Hidden;
@@ -377,8 +397,8 @@ public sealed class MainWindow : Window
     /// <summary>The unit does one kind of measurement at a time. When a page would stop a running one whose results are collected, the user can still stay; empty = nothing is lost.</summary>
     private string Stops(int i)
     {
-        if (!Running || JobOf(i) is not { } j || j == _job || _job == Job.Signal || i == _open) return ""; string to = TabName(i), now = _job switch { Job.Spectrum => "The spectrum is being measured", Job.Power => "The power is being measured", Job.Audio => Ui.Audio.Mode == AudioMode.Values ? "The audio signals are being measured" : "An audio measurement is running", _ => "The frequency response is being measured" };
-        return $"{now}{(_job == Job.Spectrum && Data.History.Count > 1 ? $", {Data.History.Count} spectra until now" : "")}. The page {to} needs another measurement, and only one can run at a time.\n\n{(_job == Job.Spectrum ? "If you go on, the spectrum stops and the time plot gets a gap." : _job == Job.Power ? "If you go on, the power measurement stops and its curve gets a gap." : _job == Job.Audio && Ui.Audio.Mode != AudioMode.Sweep ? "If you go on, the audio measurement stops. The audio outputs stay on." : "If you go on, this sweep is not completed.")}";
+        if (!Ui.AskToStop || !Running || JobOf(i) is not { } j || j == _job || _job == Job.Signal || i == _open) return ""; string to = TabName(i), now = _job switch { Job.Spectrum => "The spectrum is being measured", Job.Power => "The power is being measured", Job.Audio => Ui.Audio.Mode == AudioMode.Values ? "The audio signals are being measured" : "An audio measurement is running", _ => "The frequency response is being measured" };
+        return $"{now}{(_job == Job.Spectrum && Data.History.Count > 1 ? $", {Data.History.Count} spectra until now" : "")}. The page {to} needs another measurement, and only one can run at a time.\n\n{(_job == Job.Spectrum ? "If you go on, the spectrum stops and the time plot gets a gap." : _job == Job.Power ? "If you go on, the power measurement stops and its curve gets a gap." : _job == Job.Audio && Ui.Audio.Mode != AudioMode.Sweep ? "If you go on, the audio measurement stops. The audio outputs stay on." : "If you go on, this sweep is not completed.")}\n\nThis question can be switched off in the settings.";
     }
     private string[] StopNames(int i) => [$"Stop it and open {TabName(i)}", $"Stay on {TabName(Math.Max(0, _open))}"];
     /// <summary>The question that comes before another page is opened (pictures); null = none.</summary>
@@ -402,7 +422,7 @@ public sealed class MainWindow : Window
     /// <summary>The general cards of a page: only those that it can use. The page Audio has no use for the RF generator (from 100 kHz up), except when it steps the level of that generator; then its own card tells what the generator gives.</summary>
     private void SideCards(int i)
     {
-        void Add(SideCard c) { _cards.Children.Add(c.Root); _small.Children.Add(c.Small); } /* the strip of the minimized panel has the same order as the panel */ if (i is 0 or 3 && HasAudioTab) Add(OutputsCard); /* high up, so that everybody sees that these outputs can be used here too */ if (i is not (AudioTab or GeneratorTab or Generator2Tab)) Add(InputCard); /* the page of a generator shows only this one, so it is clear what belongs to it */ if (i is not (AudioTab or Generator2Tab)) Add(GeneratorCard); if (HasSecond && i is not (AudioTab or GeneratorTab or ResponseTab)) Add(Generator2Card); /* generator 1 makes the sweep of the frequency response, the other one cannot */ Add(UnitCard);
+        void Add(SideCard c) { _cards.Children.Add(c.Root); _small.Children.Add(c.Small); } /* the strip of the minimized panel has the same order as the panel */ if (i is not (AudioTab or GeneratorTab or Generator2Tab)) Add(InputCard); /* the page of a generator shows only this one, so it is clear what belongs to it */ if (i is not (AudioTab or Generator2Tab)) Add(GeneratorCard); if (HasSecond && i is not (AudioTab or GeneratorTab or ResponseTab)) Add(Generator2Card); /* generator 1 makes the sweep of the frequency response, the other one cannot */ if (i is 0 or 3 && HasAudioTab) Add(OutputsCard); /* used less often than the input and the generator */ Add(UnitCard);
     }
     /// <summary>The small versions of the cards that the pages make.</summary>
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<FrameworkElement, MiniCard> _mini = []; /// <summary>The small cards of the minimized panel and the cards of the open panel, in their order.</summary>
@@ -411,6 +431,10 @@ public sealed class MainWindow : Window
     public void OpenPanelAt(FrameworkElement card) { ShowPanel(true); Dispatcher.BeginInvoke(() => { if (_cards.Children.Contains(card)) _side.ScrollToVerticalOffset(Math.Max(0, card.TranslatePoint(new Point(), _cards).Y - 8)); }, DispatcherPriority.Loaded); }
     public int Tab { get => _strip.SelectedIndex; set => Go(value); }
     public T View<T>(int i) where T : TabView { Tab = i; return (T)_views[i]!; }
+    /// <summary>The page Spectrum, without opening it: for what other pages and windows ask it.</summary>
+    public SpectrumPage Spectrum => (SpectrumPage)(_views[0] ??= new SpectrumPage(this));
+    /// <summary>A page that was opened before, or null.</summary>
+    public TabView? ViewOf(int i) => _views[i];
     public TabView? Page => _strip.SelectedIndex >= 0 ? _views[_strip.SelectedIndex] : null;
     public void RefreshCards() { LinkLook(); UnitCard.Refresh(); InputCard.Refresh(); GeneratorCard.Refresh(); Generator2Card.Refresh(); OutputsCard.Refresh(); Page?.Refresh(); }
     public void RefreshAll() { GeneratorLook(); RefreshCards(); foreach (var v in _views) v?.Refresh(); List.Rebuild(); Touch(); }
@@ -428,9 +452,9 @@ public sealed class MainWindow : Window
     // ================================================================== files and settings
     public void OpenFiles(IEnumerable<string> files)
     {
-        int n = 0; foreach (string f in files) try { if (f.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) { UseSetup(UiState.Read(f)); Say("Setup loaded: " + Path.GetFileName(f)); continue; } foreach (var t in Trace.Read(f)) { Keep(t, false); n++; } } catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or FormatException or System.Text.Json.JsonException) { Warn(this, $"{Path.GetFileName(f)}: {e.Message}"); } if (n > 0) Say(n == 1 ? $"{Traces[^1].Name} is opened" : $"{n} curves are opened");
+        int n = 0; foreach (string f in files) try { if (f.EndsWith(Recording.Extension, StringComparison.OrdinalIgnoreCase)) { _ = Replay.Open(this, f); continue; } if (f.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) { UseSetup(UiState.Read(f)); Say("Setup loaded: " + Path.GetFileName(f)); continue; } foreach (var t in Trace.Read(f)) { Keep(t, false); n++; } } catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or FormatException or System.Text.Json.JsonException) { Warn(this, $"{Path.GetFileName(f)}: {e.Message}"); } if (n > 0) Say(n == 1 ? $"{Traces[^1].Name} is opened" : $"{n} curves are opened");
     }
-    private void LoadSetup() { var d = new OpenFileDialog { Filter = "Setup (*.json)|*.json", InitialDirectory = AppPaths.SettingsDir }; if (FileDialogs.Show(d, this, FileDialogs.Setup) != true) return; try { UseSetup(UiState.Read(d.FileName)); Say("Setup loaded: " + Path.GetFileName(d.FileName)); } catch (Exception e) when (e is IOException or System.Text.Json.JsonException or InvalidDataException or UnauthorizedAccessException) { Warn(this, "The setup could not be read.\n\n" + e.Message); } }
+    private void LoadSetup() { var d = new OpenFileDialog { Filter = "Setup (*.json)|*.json", InitialDirectory = AppPaths.SettingsDir }; if (FileDialogs.Show(d, this, FileDialogs.Setup) != true) return; try { UseSetup(UiState.Read(d.FileName)); Say($"Setup loaded: {Path.GetFileName(d.FileName)}{(Ui.Repaired is { } r ? ". " + r : "")}", Ui.Repaired != null); } catch (Exception e) when (e is IOException or System.Text.Json.JsonException or InvalidDataException or UnauthorizedAccessException) { Warn(this, "The setup could not be read.\n\n" + e.Message); } }
     private void SaveSetup() { var d = new SaveFileDialog { Filter = "Setup (*.json)|*.json", InitialDirectory = AppPaths.SettingsDir, FileName = $"setup_{DateTime.Now:yyyy-MM-dd}" }; if (FileDialogs.Show(d, this, FileDialogs.Setup) != true) return; try { Ui.Write(d.FileName); Say("Setup saved: " + d.FileName); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Warn(this, e.Message); } }
     /// <summary>Uses the settings of a file. The output of the generator is never switched on by a file.</summary>
     public void UseSetup(UiState u)
@@ -446,8 +470,25 @@ public sealed class MainWindow : Window
     public static void OpenFolder(string dir) { try { Process.Start(new System.Diagnostics.ProcessStartInfo(dir) { UseShellExecute = true })?.Dispose(); } catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException) { Say(e.Message, true); } }
     internal void OnKey(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && ClickHelp.Active) { ClickHelp.Set(false); e.Handled = true; return; } if (e.Key == Key.Escape && _prog.IsVisible && Keyboard.FocusedElement is not (TextBoxBase or ComboBoxItem)) { if (_activity != null) RunOrStop(); else { Run(false); Say("The measurement was stopped"); } e.Handled = true; return; } if (Keyboard.FocusedElement is not (TextBoxBase or ListBoxItem or DataGridCell or ComboBoxItem) && Page?.Key(e) == true) { e.Handled = true; return; }
-        switch (e.Key) { case Key.F1: if (Keyboard.Modifiers == ModifierKeys.Shift) ClickHelp.Set(!ClickHelp.Active); else OpenHelp(); break; case Key.F4 when Connected && Keyboard.Modifiers == ModifierKeys.None: GeneratorOn(!Ui.Generator.On); break; case Key.F4 when Connected && HasSecond && Keyboard.Modifiers == ModifierKeys.Shift: Generator2On(!Ui.Generator.AuxOn); break; case Key.F5: RunOrStop(); break; case Key.F7: Single(); break; case Key.F9: Wizards.Catalog.OpenList(this); break; default: return; } e.Handled = true;
+        if (e.Key == Key.Escape && ClickHelp.Active) { ClickHelp.Set(false); e.Handled = true; return; } if (e.Key == Key.Escape && (Running || _activity != null) && !Typing()) { if (_activity != null) RunOrStop(); else { Run(false); Say("The measurement was stopped"); } Free(sender as Window); e.Handled = true; return; }
+        // the function keys work everywhere, the other keys of a page only when no field, list or table uses them itself; in a plot with its own window they are for the page of that plot
+        var page = !ReferenceEquals(sender, this) && PlotBox.Outside.FirstOrDefault(b => ReferenceEquals(b.Window, sender))?.Page is { } own ? own : Page; if ((e.Key is >= Key.F1 and <= Key.F12 || Keyboard.FocusedElement is not (TextBoxBase or ListBoxItem or DataGridCell or ComboBoxItem)) && page?.Key(e) == true) { e.Handled = true; return; }
+        if (e.Key is Key.F5 or Key.F7 && Pending()) Free(sender as Window); // a value that was typed but not entered yet counts, as with a click on Run
+        switch (e.Key) { case Key.F1: if (Keyboard.Modifiers == ModifierKeys.Shift) ClickHelp.Set(!ClickHelp.Active); else OpenHelp(); break; case Key.F4 or Key.F5 or Key.F7 when !Connected: Say("Connect the unit first", true); break; case Key.F4 when Connected && Keyboard.Modifiers == ModifierKeys.None: GeneratorOn(!Ui.Generator.On); break; case Key.F4 when Connected && HasSecond && Keyboard.Modifiers == ModifierKeys.Shift: Generator2On(!Ui.Generator.AuxOn); break; case Key.F5: RunOrStop(); break; case Key.F7: Single(); break; case Key.F9: Wizards.Catalog.OpenList(this); break; default: return; } e.Handled = true;
     }
-    private void OpenHelp() { try { string f = AppPaths.HelpFile; if (File.Exists(f)) Process.Start(new System.Diagnostics.ProcessStartInfo(f) { UseShellExecute = true }); else if (HelpTopics.All.Count > 0) HelpWindow.Open(this, HelpTopics.All[0]); } catch (Exception ex) { Say(ex.Message, true); } }
+    /// <summary>Has Esc another use now? It closes an open list or menu, and takes back what was typed in a field. A field where nothing was typed only has the keyboard: then Esc stops the measurement.</summary>
+    private static bool Typing() => Keyboard.FocusedElement switch { ComboBoxItem or MenuItem => true, ComboBox c => c.IsDropDownOpen, ValueBox v => v.IsModified, TextBox { TemplatedParent: ComboBox c } => c.IsDropDownOpen || Fields.Typed(c), TextBoxBase => true, _ => false };
+    /// <summary>Was something typed in a field that is not used yet?</summary>
+    private static bool Pending() => Keyboard.FocusedElement switch { ValueBox v => v.IsModified, TextBox { TemplatedParent: ComboBox c } => Fields.Typed(c), _ => false };
+    /// <summary>Takes the keyboard away from a field, the window keeps it. It must never go to nothing: then Windows has no place to send a key to, and F5, Esc and the arrows do nothing.</summary>
+    internal static void Free(Window? w = null) { w ??= (Keyboard.FocusedElement is DependencyObject d ? GetWindow(d) : null) ?? Application.Current.Windows.OfType<Window>().FirstOrDefault(q => q.IsActive); if (w == null || !Hold(w)) Keyboard.ClearFocus(); }
+    /// <summary>The content of the window takes the keyboard. Not the window itself: that gives it back at once to the field that had it before.</summary>
+    private static bool Hold(Window w) { if (w.Content is not FrameworkElement e) return false; if (!e.Focusable) { (e.Focusable, e.FocusVisualStyle) = (true, null); KeyboardNavigation.SetIsTabStop(e, false); } return e.Focus(); }
+    /// <summary>The same when something that has the keyboard disappears or is switched off: the window takes it back.</summary>
+    internal static void KeepKeyboard() => EventManager.RegisterClassHandler(typeof(UIElement), Keyboard.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((s, e) => { if (e.NewFocus == null && ReferenceEquals(s, e.OriginalSource)) Application.Current?.Dispatcher.BeginInvoke(() => { if (Keyboard.FocusedElement == null && Application.Current.Windows.OfType<Window>().FirstOrDefault(q => q.IsActive) is { } w) Hold(w); }, System.Windows.Threading.DispatcherPriority.Input); }), true);
+    /// <summary>A click beside the fields takes the keyboard away from them, so the arrow keys work for the plot again.</summary>
+    internal static void Release(object sender, MouseButtonEventArgs e) { if (Keyboard.FocusedElement is not TextBoxBase t) return; var d = e.OriginalSource as DependencyObject; while (d != null) { if (d is TextBoxBase or ComboBox or ButtonBase or ListBoxItem or MenuItem or ScrollBar || ReferenceEquals(d, t)) return; d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d); } Free(sender as Window); }
+    /// <summary>For the self test: how often F1 asked for the help.</summary>
+    public int HelpOpened { get; private set; }
+    private void OpenHelp() { if (App.Testing) { HelpOpened++; return; } try { string f = AppPaths.HelpFile; if (File.Exists(f)) Process.Start(new System.Diagnostics.ProcessStartInfo(f) { UseShellExecute = true }); else if (HelpTopics.All.Count > 0) HelpWindow.Open(this, HelpTopics.All[0]); } catch (Exception ex) { Say(ex.Message, true); } }
 }

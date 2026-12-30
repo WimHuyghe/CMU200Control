@@ -95,13 +95,14 @@ button		Open		A CSV or S2P file with the loss or the gain of a cable, an atte
 button		From a reference		A direct connection that was measured for the frequency response becomes an external loss
 button		Measure a cable or attenuator with the wizard; at the end press "Save as external loss"		Opens the wizard for filters and cables. First both cables directly to each other, then with the unknown cable in between. It takes about a minute.
 check		In use		Use this loss. Without the mark it stays in the list, but it is not counted.
-button		Remove this external loss		The levels are then no longer corrected for it. Stored curves do not change.
+button		Remove this external loss (Delete for the selected one)		The levels are then no longer corrected for it. Stored curves do not change.
 list		Place		Where this loss is.\nInput: it is added to what is measured at this connector.\nGenerator: the generator gives more, so that the wanted level arrives at the end of the cable.\nChoices: Input: RF 1 · Input: RF 2 · Input: RF 4 IN · Input: all · Generator: RF 1 · Generator: RF 2 · Generator: RF 3 OUT · Generator: all
-text		Name		The name: click to change it. The table of the selected loss is shown below the list.
+text		Name		The name: a click selects this loss and shows its table below the list, one more click changes the name. Delete removes the selected loss.
 text		Table		One point on each line: frequency and dB, for example\n100 MHz   0.35\n2.7 GHz   1.8\nA table from a spreadsheet can be pasted; a number without unit is in Hz.
 button		Fit all		Scales the axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.\nOne time only: the next curve can be outside the plot again when Auto X and Auto Y are off.
 switch	@auto x	Auto X	scale button	The x axis follows the data. Zooming or scrolling with the mouse switches it off.\nWhile it is green, the plot jumps back to the whole range with every new curve.
 switch	@auto y	Auto Y	scale button	The y axes follow the data. Off: the scale is held.\nSwitch it on when the level changes much, off when you want to compare: with a held scale a change of 1 dB stays visible. Zooming or scrolling up and down switches it off.
+button		Previous view		Undo the last zoom or scroll\nWorks several times, one step for each zoom or scroll. The same is in the menu of the right mouse button.
 button		Axis limits	scale button	Type the minimum and maximum of every axis\nFor pictures that must have the same scale, for example 0 to −100 dBm. An empty box means: this side follows the data. The icon is green as long as one limit is fixed.
 switch		Ruler		A line that follows the mouse and shows the values of the curves\nAlso shows the values when the mouse stands still. For a difference use the two cursors.
 switch	@cursors x	Cursors A and B	cursors	Two vertical lines that can be dragged; shows the values of the curves, the differences and slopes. Off removes them.\nExample: put both at the edges of a pulse; the difference is its width, and 1 / difference its frequency.
@@ -123,7 +124,7 @@ field		Correction		Range: −100 … 100 ppm\nCorrection in parts per million, w
 field		Averages		Range: 1 … 1000\nNumber of spectra for the average
 button		Measure for the present settings		Measures the average noise with the settings of the page Spectrum\nTake the signal away from the input first. Repeat it after a change of span, resolution or level setting.
 check		Subtract the noise from the spectrum		Only where a noise spectrum for exactly the present settings exists. Weak signals are then measured more accurately, down to about 10 dB below the noise when enough spectra are averaged.
-button		Remove the selected line, or all lines when none is selected		The levels are then no longer corrected for it. Stored curves do not change.
+button		Remove the selected line (Delete), or all lines when none is selected		The levels are then no longer corrected for it. Stored curves do not change.
 table		Columns		Input, Range, Bandwidth, Level setting, Noise, Measured
 button		Use as external loss		Use as external loss: this curve becomes a line on the first tab, with the loss of the whole direct connection (all cables together)\nTwo cables together have the loss of both. When it could count twice, it comes in the list without a check mark.
 === channel power
@@ -132,6 +133,8 @@ field		Spacing		Range: 10 Hz … 2.7 GHz\nDistance between the channels
 field		Beside		Range: 0 … 10\nNumber of channels at each side
 check		In the middle of the span		The channel follows when you move the span. Without it you type its center.
 field		Center		Range: 10 Hz … 2.7 GHz\nCenter of the channel
+=== check lines
+switch		Check the lines		Is this line real? Measures the present span three times: as it is, with about 10 dB more attenuation at the input, and once more as it is. A real signal keeps its level. A line that the receiver makes itself (harmonics and intermodulation of strong signals) changes: it gets a gray mark in the plot, and the remark in the table tells it.\nAn image frequency keeps its level too, so this check does not find it.\nA click while it measures: stops it.\nTakes three spectra. The signal must be steady during that time.
 === clock output
 list		Clock		Frequency of the clock\nChoices: 40 MHz  (40 MHz / 1) · 20 MHz  (40 MHz / 2) · 13.333 MHz  (40 MHz / 3) · 10 MHz  (40 MHz / 4) · 8 MHz  (40 MHz / 5) · 6.6667 MHz  (40 MHz / 6) … 1.25 MHz  (40 MHz / 32)
 check		On		A digital clock at the connector REF OUT 2, for example for a logic circuit
@@ -172,6 +175,15 @@ button		Sweep around the expected frequency		Sets start and stop so that this
 field		Known frequency		Range: 0 … 2.7 GHz\nBand-pass and notch: the center. Low-pass and high-pass: the edge. Cable, attenuator, amplifier: the frequency where it is used.\nThe analysis looks there, also when the curve has a higher point somewhere else.\nEmpty or 0 = not known.
 field		Known bandwidth		Range: 0 … 2.7 GHz\nThe expected bandwidth: the analysis tells how well the measured one agrees\nEmpty or 0 = not known.
 list		Edges at		The level against the highest gain where the bandwidth is measured: usually −3 dB, for some filters −1 or −6 dB\nChoices: −0.5 dB · −1 dB · −3 dB · −6 dB · −10 dB · −20 dB · −40 dB · −60 dB
+=== digital modulation
+button		Digital views		The four plots show the constellation, the eye diagram, the results and the bits. Once more: back to what they showed before.\nUse it for signals that send data. The kind, the rate and the errors are in the plot Digital results.
+list		Kind		The digital modulation. Automatic: the program tries them all and takes the simplest one that fits.\nThe bandwidth of the record must be 2 to 10 times the symbol rate, with some hundreds of symbols in the record.\nChoices: Automatic · On-off keying (OOK) · 2-FSK, GFSK, MSK · 4-FSK · BPSK · QPSK · π/4-DQPSK · 8-PSK · 16-QAM · 64-QAM
+field		Symbol rate		Range: 0 … 4000000 Bd\nSymbols per second. Empty or 0 = the program finds it in the signal. Type it when the rate is known: then short records and weak signals work too.
+list		Filter		The filter of the receiver. Most systems with PSK and QAM share a raised cosine filter between transmitter and receiver: with the right roll-off the points of the constellation are small.\nChoices: Automatic · None · Root raised cosine
+list		Turned by		Nobody can see in a constellation which way up it is: turn it until the known bits (for example a sync word) are right. With differential coding this makes no difference.\nChoices: 0°
+field		Bits from		Range: 0 … 4096\nSo many bits are left out at the start of the table, to get the bytes at their right place
+check		Differential: the change counts		The bits are in the change from one symbol to the next one (DBPSK, DQPSK, D8PSK). π/4-DQPSK is always differential.
+check		Inverted bits		0 becomes 1 and 1 becomes 0, for example when the higher frequency is a 0
 === export results (csv)
 button		Copy or save the numbers (CSV) or the picture		The menu: copy the picture, save it (PNG, JPEG, BMP, SVG), copy the numbers for a spreadsheet, or save them as a CSV file with all settings in its first lines.
 === external loss
@@ -187,8 +199,8 @@ button		Hide this curve		The curve stays in the list and goes on, but is not 
 list				Choices: Level of the peak · Frequency of the peak · Power in the band
 list				Markers are made on the page Spectrum. A marker that follows a peak is also traced here.\nChoices: in the whole span · near a frequency · of marker 0
 === follow live
-list				Shown part of the time in both plots. The newest spectrum is always at the right; the older ones move to the left and leave the plot at the end of this time.\nAll: the whole memory; the axis becomes longer in steps (10 s, 20 s, 30 s, 1 min …).\nIn gray: about how many spectra that are with the present settings.\nChoices: All · 10 s · 20 s · 30 s · 1 min · 2 min · 5 min
-list				Follow live: only the last part of the time is shown and the plot scrolls along\nChoices: All · 10 s · 1 min · 5 min · 1 h
+list				Shown part of the time in both plots. The newest spectrum is always at the right; the older ones move to the left and leave the plot at the end of this time.\nAll: the whole memory; the axis becomes longer in steps (10 s, 20 s, 30 s, 1 min …).\nIn gray: about how many spectra that are with the present settings.\nChoices: All · 2.5 s · 5 s · 10 s · 20 s · 30 s · 1 min · 2 min · 5 min
+list				Follow live: only the last part of the time is shown and the plot scrolls along\nChoices: All · 2.5 s · 5 s · 10 s · 1 min · 5 min · 1 h
 === follow time
 button	@follow	Follow in time		The newest spectrum is always at the right and the time axis scrolls along. The vertical scale is not changed.\nWhite: you zoomed or scrolled, so the plot stands still. Click: it goes on, and becomes green. A click on the green icon lets the plot stand still.
 button	@follow	Follow the newest spectrum		Takes the marker line away and fits the time axis again, so the newest spectrum is always at the right. The frequency axis is not changed.\nWhite: you chose a moment, zoomed or scrolled. Click: it follows again, and becomes green. A click on the green icon lets the plot stand still.
@@ -215,16 +227,19 @@ switch		Generator 2		Starts or stops generator 2 (Shift+F4). Its frequency an
 switch		Start		Starts or stops generator 2 (Shift+F4)
 === harmonics
 field		Up to number		Range: 2 … 20\nHighest harmonic; above 2.7 GHz nothing can be measured
-check		Show in the spectrum		An orange arrow in the plot at the signal and at every measured harmonic, with its level: H2 is the second harmonic. Only the ones inside the span are visible.
+check		Show in the spectrum		An orange arrow in the plot at the signal and at every measured harmonic, with its level: H2 is the second harmonic. Only the ones inside the span are visible.\nClick again to take them away.
 switch		Measure		Measures the strongest signal of the spectrum and its harmonics, each with a narrow span. A click while it measures: stops it.
 button		Fit the span		Sets the span so that the signal and all its measured harmonics are visible\nLeaves a little room at both sides.
 === help
 switch		What's this? Press it, then click on any value, button or plot for a page of explanation (Shift+F1)		Works in every window of the program. The page shows what you clicked, how to use it, and every button around it. Esc stops it.
 button		Help (F1)		The complete help file in the browser: explanations, examples with drawings, and this reference.
 === history
+button		Open	recordings	A recording takes the place of the memory, and can be looked at and played without the unit\nThe memory is replaced: save it first when you still need it. A new measurement takes the place of the recording; its file does not change.
+button		Save	recordings	All spectra of the memory in one file, to look at them later\nThe file has every spectrum of the memory with its time, and opens in this program only. For a spreadsheet use the disk button of a plot.
 button		Clear the memory		The waterfall and the curves start empty. What was not saved is gone.
 list		Time window		How far back the spectra stay in memory; older ones are removed. In gray: about how many spectra that are with the present settings.\nOr choose a number of spectra.\nChoices: A number of spectra · 10 s · 20 s · 30 s · 1 min · 2 min … 24 h
 field		One every		Range: 0 … 86.4 ks\nTime between two spectra that are kept; 0 = all
+list		Play speed	recordings	How fast the button Play shows the memory again. Pauses in the measurement of more than some seconds are left out.\nChoices: × 0.2 · × 0.5 · × 1 · × 2 · × 5 · × 10 · × 20 · × 50 · × 100 · × 500 · × 1000
 === hopping
 check		Frequency hopping		The generator jumps between two frequencies\nTwo frequencies, one after the other, each a few milliseconds: for a test of a synthesizer or a receiver.
 check		Pulse modulation	pulse modulation	Switches the signal on for 577 µs and off for 577 µs, about 90 dB down\nFor the test of detectors, the trigger, or the rise time of a filter.
@@ -247,12 +262,27 @@ list		Generator		Where the signal of the generator comes from, and where it also
 button		Keep		Puts the curves that are shown (now, minimum, maximum, average) in the list (F8)\nStored curves stay when the measurement goes on, so you can compare before and after a change. They are only in memory: save them as a file to keep them.
 === level unit
 list				Unit of the levels, for 50 Ω\nChoices: dBm · dBµV · dBmV · W · V
+=== limit tables
+button		Limits of a range table		Masks, spurious emissions, field strength. A window asks what is needed for their height in the plot: the antenna factor and the distance, or the carrier.\nThe wizard Check limits measures all ranges of such a table, also those outside the present span.\nAlso has a button "How to read limits", with a converter for dBm, dBµV and dBµV/m.
+button		Close		Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it.
+button		Show in the spectrum		Puts the limits of this table as limit lines in the plot of the page Spectrum, or takes them away. While they are there, every change here moves them at once.\nClick again to take them away.
+button		Fit the spectrum		Sets the span of the page Spectrum to the ranges of this table, and its resolution and detector to those that the limits belong to\nRanges with the same resolution and detector are taken together. When there are more kinds of ranges, every click goes to the next group.
+button		Wizard		Closes this window and opens the wizard Check limits: it changes the tables, and measures every range with its own resolution, also outside the span of the page Spectrum\nThe table and its settings are the same there.
+button		How to read limits		What the units mean, how a limit gets its height in the plot, and what the CMU 200 can and cannot do for EMI work. With a converter for dBm, dBµV and dBµV/m.\nStays open beside the other windows.
+list				The table with the limits. The first ones are examples: the rule that counts for your device must always be looked up.\nThe wizard Check limits changes the tables, and measures all their ranges.\nChoices: Mask of a 12.5 kHz radio channel · Spurious emissions, limits in dBm · Harmonics and spurious, −60 dBc · EMI pre-scan, class B at 3 m (FCC) · EMI pre-scan, class B at 3 m (CISPR 32) · Mains (LISN), class B · Short-wave transmitter, −43 dBc
+list		Limits in		The unit of the numbers in the table.\ndBm: power at the connector, the device is connected with a cable.\ndBc: so far below the carrier.\ndBµV: voltage at the input, for example from a LISN.\ndBµV/m: field strength at some distance, received with an antenna.\ndBm e.r.p. and e.i.r.p.: power that the device radiates, received with an antenna. E.r.p. is compared with a half-wave dipole, e.i.r.p. with an antenna that radiates equally to all sides (2.15 dB more).\nWith another unit the numbers are converted, so that the limits stay the same. Where that is not possible you are asked first.\nChoices: dBm · dBc · dBµV · dBµV/m · dBm e.r.p. · dBm e.i.r.p.
+field		Carrier		Range: 0 … 2.7 GHz\nThe frequency of the transmitter. Empty or 0 = the strongest signal.
+field		Power in		Range: 0 … 100 MHz\nThe level of the carrier is the power in this bandwidth: for a modulated signal the width of the channel. Empty or 0 = the whole power of the signal.
+field		Carrier level		Range: −140 … 90 dBm\nThe level of the carrier that the limits in dBc belong to. Empty = as measured: then the limits go along with the level. Type a value when the carrier itself cannot be measured now, for example behind a notch filter, or when the rule means the nominal power.
+field		External loss		Range: −50 … 90 dB\nLoss of the cable and of an attenuator before the input. All levels are corrected for it, so without the right value the spectrum has the wrong height against the limits. It is the same value as on the card Input. For a loss that depends on the frequency use Calibration, External loss.
+button		Remove the selected range from the table (Delete)		To leave it out for now, take its check mark away.
+table		Columns		Range, From carrier, Stop, Limit (dBc), In the plot (dBm), Own noise (dBm)
 === limits
 switch		Limit lines		Shows or hides them in the plot. There are none yet: press here to make one.\nGreen: the lines are drawn and the tile shows Pass or FAIL.
 button		New limit line		Opens a window with a name, a kind (upper or lower) and the points: one frequency and level on each line.
 button		Change the selected limit line (or double click in the table)		Name, kind and points. "Move all by" moves the whole line up or down.
 button		Use the selected limit line, or switch it off		A line that is switched off is not drawn and not tested, but stays in the list.
-button		Remove the selected limit line		Only this line. To keep it but not use it, switch it off with the other button.
+button		Remove the selected limit line (Delete)		Only this line. To keep it but not use it, switch it off with the other button.
 text		Name		Is shown in the table and at the line in the plot, for example "Harmonics EN 301 489".
 list		Kind		Choices: Upper: the spectrum must stay below · Lower: the spectrum must stay above
 check		Sound when the limit is passed		A short tone at every change from Pass to FAIL: you do not have to look at the screen while you adjust a device.
@@ -270,7 +300,7 @@ list		Direction		The order of the frequencies.\nUpward: from the lowest to the h
 list		Spacing		Equal steps: the same distance in Hz between two steps.\nLogarithmic: the same ratio between two steps, for a range of a decade or more.\nChoices: Equal steps · Logarithmic
 button		Fill the list		Replaces the list by these steps\nThe present list is replaced.
 button		Add a step after the selected one		The new step gets the values of the selected one; its frequency opens at once, so you can type the new one. Without a selection it comes at the end.
-button		Remove the selected step		Click on a row first. The other steps move up.
+button		Remove the selected step (Delete)		Click on a row first. The other steps move up.
 button		Empty the list		Takes all steps away. The check mark that uses the list is then switched off, because a list needs at least one step.
 button		Load a CSV file with frequency and level		Two columns: frequency in Hz and level in dBm. The units allow at most 500 steps. Files that were made with the button Save fit exactly.
 button		Copy or save the numbers (CSV) or the picture	export	The menu: copy the picture, save it (PNG, JPEG, BMP, SVG), copy the numbers for a spreadsheet, or save them as a CSV file with all settings in its first lines.
@@ -299,7 +329,7 @@ button		Marker to the center		Measures around this frequency\nThen make the s
 switch		REF		Reference: all other markers are compared with the selected marker\nThe first marker is the reference by itself. The differences in the table and in the plot change at once.
 === maths
 button		New calculated curve		Choose curve A, what to do, and curve B. It is calculated again with every new spectrum.
-button		Remove the selected curve		Only the calculated curve; the curves that it is made of stay.
+button		Remove the selected curve (Delete)		Only the calculated curve; the curves that it is made of stay.
 table		Columns		Name, Calculation, Shown
 text		Name		The name of the calculated curve in the list. Empty: the program makes one of the formula.
 list		Curve A		Choices: Live spectrum · Average of the live spectra
@@ -348,6 +378,23 @@ switch		Hard disk		The files on the hard disk of the unit: copy them to or from 
 table		Columns		Option, State, What it is
 === own window
 button		Own window		Takes this plot out of the main window, so it can be as large as you like, also on another screen\nHandy with two screens: the spectrum large on one, the settings on the other. Closing the window puts the plot back in its place.
+=== pdf report
+button		PDF report		The results, plots and tables of this page and other pages, with the settings and your notes\nAsks first for a title, notes, and the pages that must be in it.
+text		Title		The title at the top of the first page. Empty: the title in gray.
+text		Notes		Text under the title: the device that was measured, the setup, the conclusion.\nIt stays here for the next report.
+check		Connections		The results, plots and tables of this page, as they are now
+check		Spectrum		The results, plots and tables of this page, as they are now
+check		Time		The results, plots and tables of this page, as they are now
+check		Signal		The results, plots and tables of this page, as they are now
+check		Power		The results, plots and tables of this page, as they are now
+check		Response		The results, plots and tables of this page, as they are now
+check		Audio		The results, plots and tables of this page, as they are now
+check		Settings		The settings of these pages, as in the panel at the left
+check		Data of the unit		Model, serial number, firmware, options and the reference oscillator
+list		Paper		The size of the pages\nChoices: A4 · Letter
+check		Open the report when it is ready		In the program that shows PDF files on this computer
+button		Close		Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it.
+button		Save as PDF		Asks for the name of the file and writes the report\nThe file is made at once; a message at the bottom tells its name and the number of pages.
 === peak marks
 switch	@peaks	Peaks		Arrows at the highest peaks, with the frequency. How they are found is set under Peaks below the plot.\nHandy for a first look: which frequencies are there? The table Peaks has the same peaks with their levels.
 === peaks
@@ -359,13 +406,14 @@ switch	@persistence	Persistence		The color tells how often each level occurs, so
 === plot:audio
 list				What the plot shows\nChoices: Level · Peak voltage · Level in the narrow filter · DC voltage · Distortion (THD+N) · SINAD · Frequency
 list			audio unit	Unit of the levels: volts r.m.s., dB from 1 V (dBV) or dB from 0.775 V (dBu, the same as dBm in 600 Ω)\nChoices: V · dBV · dBu
-list			follow live	Follow live: only the last part of the time is shown and the plot scrolls along\nChoices: All · 10 s · 1 min · 5 min · 1 h
+list			follow live	Follow live: only the last part of the time is shown and the plot scrolls along\nChoices: All · 2.5 s · 5 s · 10 s · 1 min · 5 min · 1 h
 switch		Also draw the distortion (THD+N)		A second curve with its own scale at the right, in per cent. So you see at which frequency or level the distortion begins.
 button		Reset		The statistics and the curve start again\nUse it after a change of the device, so old values are not in the result.
 button		Keep	keep	Puts the curves in the list (F8)\nStored curves stay when the measurement goes on, so you can compare before and after a change. They are only in memory: save them as a file to keep them.
 button		Fit all		Scales the axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.\nOne time only: the next curve can be outside the plot again when Auto X and Auto Y are off.
 button	@follow	Follow in time	follow time	The newest value is always at the right and the time axis scrolls along. The vertical scale is not changed.\nWhite: you zoomed or scrolled, so the plot stands still. Click: it goes on, and becomes green. A click on the green icon lets the plot stand still.
 switch	@auto y	Auto Y	scale button	The y axes follow the data. Off: the scale is held.\nSwitch it on when the level changes much, off when you want to compare: with a held scale a change of 1 dB stays visible. Zooming or scrolling up and down switches it off.
+button		Previous view		Undo the last zoom or scroll\nWorks several times, one step for each zoom or scroll. The same is in the menu of the right mouse button.
 button		Axis limits	scale button	Type the minimum and maximum of every axis\nFor pictures that must have the same scale, for example 0 to −100 dBm. An empty box means: this side follows the data. The icon is green as long as one limit is fixed.
 switch		Ruler		A line that follows the mouse and shows the values of the curves\nAlso shows the values when the mouse stands still. For a difference use the two cursors.
 switch	@cursors x	Cursors A and B	cursors	Two vertical lines that can be dragged; shows the values of the curves, the differences and slopes. Off removes them.\nExample: put both at the edges of a pulse; the difference is its width, and 1 / difference its frequency.
@@ -385,14 +433,16 @@ menu		Help: mouse navigation and zoom shortcuts…		A small window with everythi
 list				What the plot shows. Gain: level at the input against the level of the output.\nChoices: Gain · Level · Peak voltage · Level in the narrow filter · DC voltage · Distortion (THD+N) · SINAD
 switch	@auto x	Auto X	scale button	The x axis follows the data. Zooming or scrolling with the mouse switches it off.\nWhile it is green, the plot jumps back to the whole range with every new curve.
 === plot:moment
-button		The first spectrum (Home)	step	Goes to the oldest spectrum in the memory.
-button		Previous spectrum (left arrow; with Shift 10 spectra)	step	One spectrum older. The marker line in the waterfall moves with it.
-button		Next spectrum (right arrow; with Shift 10 spectra)	step	One spectrum newer.
-button		Back to the newest spectrum, without the marker line (End)	step	Both plots follow the measurement again.
+button		The first spectrum (Home)		Goes to the oldest spectrum in the memory.
+button		Previous spectrum (Ctrl + left arrow key; with Shift too: 10 spectra)		Without Ctrl the arrow keys move the center frequency and change the span, as on the page Spectrum.\nOne spectrum older. The marker line in the waterfall moves with it.
+button		Next spectrum (Ctrl + right arrow key; with Shift too: 10 spectra)		Without Ctrl the arrow keys move the center frequency and change the span, as on the page Spectrum.\nOne spectrum newer.
+button		Back to the newest spectrum, without the marker line (End)		Both plots follow the measurement again.
+button		Play	recordings	Shows the spectra of the memory again, one after the other, from the marker line or from the start (space bar).\nThe speed is in the card Memory. The other pages get these spectra too: markers, maximum, average, persistence and limit lines work on them.\nClick again, or press the space bar, to pause. The marker line shows where it is.
 button		Keep	keep	Puts this spectrum in the list\nStored curves stay when the measurement goes on, so you can compare before and after a change. They are only in memory: save them as a file to keep them.
 button		Fit all		Scales the axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.\nOne time only: the next curve can be outside the plot again when Auto X and Auto Y are off.
 switch	@auto x	Auto X	scale button	The x axis follows the data. Zooming or scrolling with the mouse switches it off.\nWhile it is green, the plot jumps back to the whole range with every new curve.
 switch	@auto y	Auto Y	scale button	The y axes follow the data. Off: the scale is held.\nSwitch it on when the level changes much, off when you want to compare: with a held scale a change of 1 dB stays visible. Zooming or scrolling up and down switches it off.
+button		Previous view		Undo the last zoom or scroll\nWorks several times, one step for each zoom or scroll. The same is in the menu of the right mouse button.
 button		Axis limits	scale button	Type the minimum and maximum of every axis\nFor pictures that must have the same scale, for example 0 to −100 dBm. An empty box means: this side follows the data. The icon is green as long as one limit is fixed.
 switch		Ruler		A line that follows the mouse and shows the values of the curves\nAlso shows the values when the mouse stands still. For a difference use the two cursors.
 switch	@cursors x	Cursors A and B	cursors	Two vertical lines that can be dragged; shows the values of the curves, the differences and slopes. Off removes them.\nExample: put both at the edges of a pulse; the difference is its width, and 1 / difference its frequency.
@@ -410,12 +460,13 @@ menu		Horizontal cursor C here		Puts the horizontal line C at the level under th
 menu		Horizontal cursor D here		Puts the horizontal line D at the level under the mouse. Together with C you see the difference.
 menu		Help: mouse navigation and zoom shortcuts…		A small window with everything that the mouse and the keys do in a plot.
 === plot:power
-list			follow live	Follow live: only the last part of the time is shown and the plot scrolls along\nChoices: All · 10 s · 1 min · 5 min · 1 h
+list			follow live	Follow live: only the last part of the time is shown and the plot scrolls along\nChoices: All · 2.5 s · 5 s · 10 s · 1 min · 5 min · 1 h
 button		Reset	power statistics	The statistics and the curve start again\nUse it after a change of the device, so old values are not in the result.
 button		Keep	keep	Puts the curve in the list\nStored curves stay when the measurement goes on, so you can compare before and after a change. They are only in memory: save them as a file to keep them.
 button		Fit all		Scales the axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.\nOne time only: the next curve can be outside the plot again when Auto X and Auto Y are off.
 button	@follow	Follow in time	follow time	The newest value is always at the right and the time axis scrolls along. The vertical scale is not changed.\nWhite: you zoomed or scrolled, so the plot stands still. Click: it goes on, and becomes green. A click on the green icon lets the plot stand still.
 switch	@auto y	Auto Y	scale button	The y axes follow the data. Off: the scale is held.\nSwitch it on when the level changes much, off when you want to compare: with a held scale a change of 1 dB stays visible. Zooming or scrolling up and down switches it off.
+button		Previous view		Undo the last zoom or scroll\nWorks several times, one step for each zoom or scroll. The same is in the menu of the right mouse button.
 button		Axis limits	scale button	Type the minimum and maximum of every axis\nFor pictures that must have the same scale, for example 0 to −100 dBm. An empty box means: this side follows the data. The icon is green as long as one limit is fixed.
 switch		Ruler		A line that follows the mouse and shows the values of the curves\nAlso shows the values when the mouse stands still. For a difference use the two cursors.
 switch	@cursors x	Cursors A and B	cursors	Two vertical lines that can be dragged; shows the values of the curves, the differences and slopes. Off removes them.\nExample: put both at the edges of a pulse; the difference is its width, and 1 / difference its frequency.
@@ -477,11 +528,12 @@ menu		Sweep the visible part		Takes the part of the curve that you see now as th
 menu		Level sweep at this frequency		Changes to a level sweep at the frequency under the mouse: gain and compression at that frequency.
 menu		Help: mouse navigation and zoom shortcuts…		A small window with everything that the mouse and the keys do in a plot.
 === plot:signal
-list			signal view	What this plot shows\nChoices: Spectrum · Spectrogram · Level · I and Q · Frequency · Phase · Vector diagram · Distribution · AM · FM · PM · Audio spectrum · Pulses · Analysis
-button		Keep	keep	Puts the curve in the list\nStored curves stay when the measurement goes on, so you can compare before and after a change. They are only in memory: save them as a file to keep them.
+list			signal view	What this plot shows\nChoices: Spectrum · Spectrogram · Level · I and Q · Frequency · Phase … Digital results
+button		Keep	keep	Puts the curve in the list (F8: the curve of the first plot that has one)\nStored curves stay when the measurement goes on, so you can compare before and after a change. They are only in memory: save them as a file to keep them.
 button		Fit all		Scales the axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.\nOne time only: the next curve can be outside the plot again when Auto X and Auto Y are off.
 switch	@auto x	Auto X	scale button	The x axis follows the data. Zooming or scrolling with the mouse switches it off.\nWhile it is green, the plot jumps back to the whole range with every new curve.
 switch	@auto y	Auto Y	scale button	The y axes follow the data. Off: the scale is held.\nSwitch it on when the level changes much, off when you want to compare: with a held scale a change of 1 dB stays visible. Zooming or scrolling up and down switches it off.
+button		Previous view		Undo the last zoom or scroll\nWorks several times, one step for each zoom or scroll. The same is in the menu of the right mouse button.
 button		Axis limits	scale button	Type the minimum and maximum of every axis\nFor pictures that must have the same scale, for example 0 to −100 dBm. An empty box means: this side follows the data. The icon is green as long as one limit is fixed.
 switch		Ruler		A line that follows the mouse and shows the values of the curves\nAlso shows the values when the mouse stands still. For a difference use the two cursors.
 switch	@cursors x	Cursors A and B	cursors	Two vertical lines that can be dragged; shows the values of the curves, the differences and slopes. Off removes them.\nExample: put both at the edges of a pulse; the difference is its width, and 1 / difference its frequency.
@@ -552,11 +604,12 @@ menu		Power meter at this frequency		Opens the page Power and measures the power
 menu		Generator at this frequency		Gives generator 1 this frequency. It does not start the generator.
 menu		Help: mouse navigation and zoom shortcuts…		A small window with everything that the mouse and the keys do in a plot.
 === plot:time
-list			follow live	Shown part of the time in both plots. The newest spectrum is always at the right; the older ones move to the left and leave the plot at the end of this time.\nAll: the whole memory; the axis becomes longer in steps (10 s, 20 s, 30 s, 1 min …).\nIn gray: about how many spectra that are with the present settings.\nChoices: All · 10 s · 20 s · 30 s · 1 min · 2 min · 5 min
+list			follow live	Shown part of the time in both plots. The newest spectrum is always at the right; the older ones move to the left and leave the plot at the end of this time.\nAll: the whole memory; the axis becomes longer in steps (10 s, 20 s, 30 s, 1 min …).\nIn gray: about how many spectra that are with the present settings.\nChoices: All · 2.5 s · 5 s · 10 s · 20 s · 30 s · 1 min · 2 min · 5 min
 button		Keep	keep	Puts the visible curves in the list, to compare them with a later run\nStored curves stay when the measurement goes on, so you can compare before and after a change. They are only in memory: save them as a file to keep them.
 button		Fit all		Scales the axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.\nOne time only: the next curve can be outside the plot again when Auto X and Auto Y are off.
 button	@follow	Follow in time	follow time	The newest spectrum is always at the right and the time axis scrolls along. The vertical scale is not changed.\nWhite: you zoomed or scrolled, so the plot stands still. Click: it goes on, and becomes green. A click on the green icon lets the plot stand still.
 switch	@auto y	Auto Y	scale button	The y axes follow the data. Off: the scale is held.\nSwitch it on when the level changes much, off when you want to compare: with a held scale a change of 1 dB stays visible. Zooming or scrolling up and down switches it off.
+button		Previous view		Undo the last zoom or scroll\nWorks several times, one step for each zoom or scroll. The same is in the menu of the right mouse button.
 button		Axis limits	scale button	Type the minimum and maximum of every axis\nFor pictures that must have the same scale, for example 0 to −100 dBm. An empty box means: this side follows the data. The icon is green as long as one limit is fixed.
 switch		Ruler		A line that follows the mouse and shows the values of the curves\nAlso shows the values when the mouse stands still. For a difference use the two cursors.
 switch	@cursors x	Cursors A and B	cursors	Two vertical lines that can be dragged; shows the values of the curves, the differences and slopes. Off removes them.\nExample: put both at the edges of a pulse; the difference is its width, and 1 / difference its frequency.
@@ -577,6 +630,7 @@ menu		Help: mouse navigation and zoom shortcuts…		A small window with everythi
 list			color table	Color table\nChoices: Turbo · Viridis · Plasma · Inferno · Magma · Thermal · Haline · Balance · Jet · Grayscale
 button		Fit all		Scales the axes one time to all data, with automatic colors (middle click in the plot)\nOne time only: the next curve can be outside the plot again when Auto X and Auto Y are off.
 button	@follow	Follow the newest spectrum	follow time	Takes the marker line away and fits the time axis again, so the newest spectrum is always at the right. The frequency axis is not changed.\nWhite: you chose a moment, zoomed or scrolled. Click: it follows again, and becomes green. A click on the green icon lets the plot stand still.
+switch	@auto y	Auto Y	scale button	The y axes follow the data. Off: the scale is held.\nSwitch it on when the level changes much, off when you want to compare: with a held scale a change of 1 dB stays visible. Zooming or scrolling up and down switches it off.
 button		Color scale	scale button	Type the lowest and the highest level, or let them follow the data\nLowest = blue, highest = red. With the pin a value is fixed, without it follows the data. Good: the lowest 5 dB below the noise, the highest at the strongest signal.
 button		Copy or save the numbers (CSV) or the picture	export	The menu: copy the picture, save it (PNG, JPEG, BMP, SVG), copy the numbers for a spreadsheet, or save them as a CSV file with all settings in its first lines.
 button		Own window	own window	Takes this plot out of the main window, so it can be as large as you like, also on another screen\nHandy with two screens: the spectrum large on one, the settings on the other. Closing the window puts the plot back in its place.
@@ -623,9 +677,14 @@ button		Close		Closes the window. The settings are kept. A result of a wizard is
 === pulse modulation
 check		Pulse modulation		Switches the signal on for 577 µs and off for 577 µs, about 90 dB down\nFor the test of detectors, the trigger, or the rise time of a filter.
 === rbw
-list		Resolution		Resolution bandwidth: the width of the filter, with the time for one spectrum of the present span.\nNarrow: less noise and lines close together are separate, but slower.\nSpan / resolution bandwidth is the number of points, at most 28000. So 10 Hz is possible up to a span of 280 kHz, 100 Hz up to 2.8 MHz.\nChoices: Automatic · 100 kHz · 200 kHz · 300 kHz · 500 kHz · 1 MHz
+list		Resolution		Resolution bandwidth: the width of the filter, with the time for one spectrum of the present span.\nNarrow: less noise and lines close together are separate, but slower.\nSpan / resolution bandwidth is the number of points, at most 28000. So 10 Hz is possible up to a span of 280 kHz, 100 Hz up to 2.8 MHz. Below 10 MHz the narrowest one is 20 Hz.\n9 kHz, up to 30 MHz, is the filter for conducted emissions: its width is the one at 6 dB, as the EMI rules (CISPR 16) want it.\nChoices: Automatic · 100 kHz · 200 kHz · 300 kHz · 500 kHz · 1 MHz
 === read time
 field		Read time		Range: 100 µs … 1 s\nTime over which the power is averaged in one reading
+=== recordings
+button		Open		A recording takes the place of the memory, and can be looked at and played without the unit\nThe memory is replaced: save it first when you still need it. A new measurement takes the place of the recording; its file does not change.
+button		Save		All spectra of the memory in one file, to look at them later\nThe file has every spectrum of the memory with its time, and opens in this program only. For a spreadsheet use the disk button of a plot.
+list		Play speed		How fast the button Play shows the memory again. Pauses in the measurement of more than some seconds are left out.\nChoices: × 0.2 · × 0.5 · × 1 · × 2 · × 5 · × 10 · × 20 · × 50 · × 100 · × 500 · × 1000
+button		Play		Shows the spectra of the memory again, one after the other, from the marker line or from the start (space bar).\nThe speed is in the card Memory. The other pages get these spectra too: markers, maximum, average, persistence and limit lines work on them.\nClick again, or press the space bar, to pause. The marker line shows where it is.
 === reference
 list		Reference		The reference oscillator that all frequencies come from. An external one with 10 MHz from a GPS receiver or rubidium standard gives the most accurate frequencies.\nChoices: Internal · External, at REF IN
 field		REF IN		Range: 10 kHz … 52 MHz\nFrequency of the signal at REF IN; normally 10 MHz
@@ -633,7 +692,7 @@ field		REF IN		Range: 10 kHz … 52 MHz\nFrequency of the signal at REF IN; norm
 check		Relative to		Shows the difference in dB from this level: the number, the results and the plot with its limits. Switching it on takes the present reading.
 field				Range: −200 … 100 dBm\nReference level
 === response bandwidth
-list		Bandwidth		Bandwidth of the receiver. Narrow: lower noise floor, but slower.\nChoices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
+list		Bandwidth		Bandwidth of the receiver. Narrow: lower noise floor, but slower. Below 10 MHz never more than a quarter of the frequency is used.\nChoices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
 === response calibration
 button		Direct		Connect the cable from the generator directly to the cable of the input, without the device, then press this button
 button		Remove this calibration		It is gone, also after a restart of the program. Without it the curve has the loss of the cables in it.
@@ -678,29 +737,29 @@ switch		Series	component fit	The component is in the line, between the generator
 switch		Shunt	component fit	The component is between the line and ground: for 0.05 Ω to 500 Ω.\nShows |Z| shunt and switches the fit on.
 === response settings
 list		Measure	response job	Transmission: gain or loss against frequency.\nReflection: return loss and VSWR of an antenna or input, with a directional bridge or coupler.\nLevel sweep: gain at one frequency against the level, for the compression point.\nChoices: Transmission · Reflection · Level sweep
-field		Start	response span	Range: 10 MHz … 2.7 GHz\nFirst frequency of the generator
-field		Stop	response span	Range: 10 MHz … 2.7 GHz\nLast frequency of the generator
+field		Start	response span	Range: 100 kHz … 2.7 GHz\nFirst frequency of the generator
+field		Stop	response span	Range: 100 kHz … 2.7 GHz\nLast frequency of the generator
 field		Points	response span	Range: 2 … 10001\nNumber of frequencies; about 25 points per second
 list		Steps	response span	Logarithmic: the same number of points in every decade\nChoices: Equal steps · Logarithmic
 field		Level	response level	Range: −90 … 13 dBm\nLevel of the generator at the device
 check		Several levels	response family	Measures the curve again at each of these levels\nOne curve for each level in the plot. They fall on each other as long as the device is linear.
 list		Receiver	response receiver	Where the receiver measures. Harmonics: distortion against frequency. Converted: behind a mixer, a multiplier or a frequency converter.\nChoices: Same frequency · 2nd harmonic · 3rd harmonic · Converted
-list		Bandwidth	response bandwidth	Bandwidth of the receiver. Narrow: lower noise floor, but slower.\nChoices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
+list		Bandwidth	response bandwidth	Bandwidth of the receiver. Narrow: lower noise floor, but slower. Below 10 MHz never more than a quarter of the frequency is used.\nChoices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
 field		Wait	response wait	Range: 0 … 10 s\nExtra time after every step, for a device that settles slowly (crystals, narrow filters)
 field		Averages	response span	Range: 1 … 1000\nReadings at every point
 list		Statistics of	statistics	The complete sweeps that the curves Minimum, Maximum, Average and Envelope and the persistence are made of: the last ones, or all since the reset. In gray: about how long that many sweeps take with the present settings.\nChoices: All since the reset · 5 sweeps · 10 sweeps · 20 sweeps · 50 sweeps · 100 sweeps · 200 sweeps · 500 sweeps
 check		Follow the level	response level	Weak points are measured again with a more sensitive input: about 40 dB more range, but slower on steep slopes\nSwitch it on for filters with more than 70 dB attenuation.
 list		Trigger	trigger	What starts a sweep of the generator. The generator is already on at the first frequency; the first point is measured about 30 ms after the trigger.\nExternal: a digital signal (TTL) at the connector AUX 3 at the front.\nChoices: None: free running · External (AUX 3)
-field		Frequency	response span	Range: 10 MHz … 2.7 GHz\nFrequency of the level sweep
+field		Frequency	response span	Range: 100 kHz … 2.7 GHz\nFrequency of the level sweep
 field		From	response family	Range: −90 … 13 dBm\nFirst level
 field		To	response family	Range: −90 … 13 dBm\nLast level
 field		Step	response family	Range: 0.1 … 60 dB\nStep of the level
 === response show
 list				What the curve shows.\nGain: output against input.\nReturn loss, VSWR: with a bridge.\n|Z| series: component in the line; |Z| shunt: component from the line to ground.\nChoices: Gain · Level · Return loss · VSWR · |Z| series · |Z| shunt
 === response span
-field		Start		Range: 10 MHz … 2.7 GHz\nFirst frequency of the generator
-field		Stop		Range: 10 MHz … 2.7 GHz\nLast frequency of the generator
-field		Frequency		Range: 10 MHz … 2.7 GHz\nFrequency of the level sweep
+field		Start		Range: 100 kHz … 2.7 GHz\nFirst frequency of the generator
+field		Stop		Range: 100 kHz … 2.7 GHz\nLast frequency of the generator
+field		Frequency		Range: 100 kHz … 2.7 GHz\nFrequency of the level sweep
 === response wait
 field		Wait		Range: 0 … 10 s\nExtra time after every step, for a device that settles slowly (crystals, narrow filters)
 === routing
@@ -733,6 +792,7 @@ button		Settings		Connection, sound, log, and what the program does at the st
 check		Connect when the program starts		Uses the last interface and address. When the unit is off, the program tells it and waits.
 check		Screen of the unit on while connected		During remote control the unit shows its own screen Remote. Off: the screen is dark.\nThe screen is always switched on when the program disconnects or closes.
 check		Write all commands in the log		For finding faults: every command and answer with the time\nMakes the log large: switch it off when the fault is found.
+check		Ask before another page stops it		The unit does one kind of measurement at a time. On: when you open a page that needs another one, while a spectrum, the power, the audio signals or a frequency response is being measured, the program asks if it may stop that.\nOff: the other page opens at once.
 === setup
 button		Load a setup		All settings, calibrations and choices\nThe outputs of the generators stay off after loading.
 button		Save the setup in a file		All settings of all pages in one file. For example one file for each device that you test.
@@ -744,9 +804,20 @@ field		Known rate		Range: 0 … 5 MHz\nThe expected modulation frequency, symbol
 check		Only records with a signal		For a transmitter that is on the air only now and then: Run leaves out the records without a signal, so the last one with a signal stays visible.\nSingle shows every record.
 === signal center
 button		To the carrier		Moves the center to the frequency of the signal in this record\nThen the frequency offset is nearly 0, and the phase and the vector diagram stand still.
+button		Half of the bandwidth lower (left arrow key; with Shift a tenth of the bandwidth)		With Ctrl the arrow keys go through the records of the memory. The keys work when no field has the keyboard: a click in a plot is enough.\nWhat was at the left edge of the record comes to the middle.
+button		Half of the bandwidth higher (right arrow key; with Shift a tenth of the bandwidth)		With Ctrl the arrow keys go through the records of the memory. The keys work when no field has the keyboard: a click in a plot is enough.\nWhat was at the right edge of the record comes to the middle.
 field		Center		Range: 50 kHz … 2.7 GHz\nCenter frequency of the record
 === signal filter
 list		Bandwidth		Bandwidth of the record. Flat (Nyquist): the same level over the whole bandwidth, for spectra and power. Gauss: no ringing on pulses.\nA narrow filter takes fewer samples per second, so the record becomes longer.\nChoices: 50 kHz flat · 100 kHz flat · 200 kHz flat · 286 kHz flat · 500 kHz flat · 1 MHz flat … 1 MHz Gauss
+=== signal memory
+button		Clear the memory		All records are gone, also the one that you look at. The next one starts a new strip.
+list		Time window		How many seconds of records stay in memory, to look at them again after Stop: in the strip under the plots, or with Ctrl and the arrow keys. Older ones are removed.\nIn gray: about how many records that are with the present settings. A record of 8192 samples needs 64 kB.\nChoices: Off · 10 s · 20 s · 30 s · 1 min · 2 min · 5 min · 10 min · 20 min · 30 min
+button		The oldest record (Home)		Goes to the first record that is still in the memory.
+button		Previous record (Ctrl + left arrow key; with Shift too: 10 records)		One record older.
+button		Next record (Ctrl + right arrow key; with Shift too: 10 records)		One record newer.
+button		Back to the newest record (End)		The plots follow the measurement again.
+button		Copy or save the numbers (CSV) or the picture	export	The menu: copy the picture, save it (PNG, JPEG, BMP, SVG), copy the numbers for a spreadsheet, or save them as a CSV file with all settings in its first lines.
+button		Own window	own window	Takes this plot out of the main window, so it can be as large as you like, also on another screen\nHandy with two screens: the spectrum large on one, the settings on the other. Closing the window puts the plot back in its place.
 === signal offset
 check		Remove the frequency offset		For phase, vector diagram and the difference in frequency: the carrier is turned back to the center, so its small offset does not turn the picture
 check		Swap I and Q		Mirrors the spectrum, for example behind a mixer with a higher oscillator frequency\nThen what was above the center is below it. Use it when the spectrum looks like a mirror picture, for example behind a converter.
@@ -769,15 +840,17 @@ check		Swap I and Q	signal offset	Mirrors the spectrum, for example behind a mix
 list		Modulation filter		Filter of the modulator: suppresses noise and unwanted lines at both sides of the carrier. Use Off for modulation wider than 300 kHz, for example FM with a large deviation or your own I/Q signals.\nChoices: 300 kHz (normal) · 30 kHz · Off: broadband
 check		Low spur mode		Reduces the phase noise of the generator. The unit is within its data sheet with and without it.\nListen or look which one is better for your measurement: less noise close to the carrier, or fewer weak lines beside it.
 === signal samples
-list		Samples		Number of samples of a record; 32768 samples take about one second to read\nChoices: 256 · 512 · 1024 · 2048 · 4096 · 8192 · 16384 · 32768
+list		Samples		Number of samples of a record. Fewer samples give more records per second, more samples a longer record and a finer resolution of the spectrum.\nIn gray: about how many records per second the unit can send.\nChoices: 256 · 512 · 1024 · 2048 · 4096 · 8192 · 16384 · 32768
 === signal settings
 button		To the carrier	signal center	Moves the center to the frequency of the signal in this record\nThen the frequency offset is nearly 0, and the phase and the vector diagram stand still.
+button		Half of the bandwidth lower (left arrow key; with Shift a tenth of the bandwidth)	signal center	With Ctrl the arrow keys go through the records of the memory. The keys work when no field has the keyboard: a click in a plot is enough.\nWhat was at the left edge of the record comes to the middle.
+button		Half of the bandwidth higher (right arrow key; with Shift a tenth of the bandwidth)	signal center	With Ctrl the arrow keys go through the records of the memory. The keys work when no field has the keyboard: a click in a plot is enough.\nWhat was at the right edge of the record comes to the middle.
 field		Center	signal center	Range: 50 kHz … 2.7 GHz\nCenter frequency of the record
 list		Bandwidth	signal filter	Bandwidth of the record. Flat (Nyquist): the same level over the whole bandwidth, for spectra and power. Gauss: no ringing on pulses.\nA narrow filter takes fewer samples per second, so the record becomes longer.\nChoices: 50 kHz flat · 100 kHz flat · 200 kHz flat · 286 kHz flat · 500 kHz flat · 1 MHz flat … 1 MHz Gauss
-list		Samples	signal samples	Number of samples of a record; 32768 samples take about one second to read\nChoices: 256 · 512 · 1024 · 2048 · 4096 · 8192 · 16384 · 32768
+list		Samples	signal samples	Number of samples of a record. Fewer samples give more records per second, more samples a longer record and a finer resolution of the spectrum.\nIn gray: about how many records per second the unit can send.\nChoices: 256 · 512 · 1024 · 2048 · 4096 · 8192 · 16384 · 32768
 list		Trigger	trigger	What starts a record. It starts exactly at the trigger, or as many samples before or after it as Start tells.\nExternal: a digital signal (TTL) at the connector AUX 3 at the front.\nPower: when the signal rises above a level; wideband sees everything at the connector, at the frequency only the signal there.\nChoices: None: free running · Power, wideband · Power at the frequency · External (AUX 3)
 === signal view
-list				What this plot shows\nChoices: Spectrum · Spectrogram · Level · I and Q · Frequency · Phase · Vector diagram · Distribution · AM · FM · PM · Audio spectrum · Pulses · Analysis
+list				What this plot shows\nChoices: Spectrum · Spectrogram · Level · I and Q · Frequency · Phase … Digital results
 === simulator
 list		Simulated part		What is connected to the simulator, to try the program without the unit\nChoices: Cable from RF3 OUT to RF2 · Band-pass filter 900 MHz · Low-pass filter 500 MHz · Attenuator 20 dB · Amplifier 20 dB · Mixer with an oscillator of 800 MHz … Nothing
 === single
@@ -786,23 +859,23 @@ button		Single		Measures once: one spectrum, one record, one reading or one s
 field		Smooth		Range: 1 … 201\nSmoothing over neighboring points, 1 = off. A narrow line becomes lower and wider.
 === span
 button		Center at the highest peak		The strongest signal in the span moves to the middle; the span stays the same. Press it again after a smaller span: it becomes more accurate each time.
-button		Half a span up		What was at the right edge comes to the middle, so nothing is skipped when you search through a band.
-button		Half a span down		What was at the left edge comes to the middle, so nothing is skipped when you search through a band.
-field		Center		Range: 10 MHz … 2.7 GHz\nCenter frequency
+button		Half a span lower (left arrow key; with Shift a tenth of the span)		The keys work when no field has the keyboard: a click in a plot is enough.\nWhat was at the left edge comes to the middle, so nothing is skipped when you search through a band.
+button		Half a span higher (right arrow key; with Shift a tenth of the span)		The keys work when no field has the keyboard: a click in a plot is enough.\nWhat was at the right edge comes to the middle, so nothing is skipped when you search through a band.
+field		Center		Range: 100 kHz … 2.7 GHz\nCenter frequency. Below 10 MHz the unit cannot sweep: there the program calculates the spectrum from I/Q records and corrects the level, which is less exact than above 10 MHz, mostly below 500 kHz. There is no filter in front of the receiver: a strong station disturbs the others.
 button		Span		Measures only the part that is visible in the plot\nZoom in on a signal with the wheel first, then press this: the whole sweep is used for that part, with a finer resolution.
-field		Span		Range: 100 Hz … 2.69 GHz\nWidth of the spectrum, 100 Hz to 2.69 GHz. When the new span does not fit around the center frequency, the center moves as little as possible.\nChoices: 1 kHz · 2 kHz · 5 kHz · 10 kHz · 20 kHz · 50 kHz … Full: 10 MHz to 2.7 GHz
-field		Start		Range: 10 MHz … 2.7 GHz\nFirst frequency
-field		Stop		Range: 10 MHz … 2.7 GHz\nLast frequency
+field		Span		Range: 100 Hz … 2.6999 GHz\nWidth of the spectrum, 100 Hz to 2.6999 GHz. When the new span does not fit around the center frequency, the center moves as little as possible.\nChoices: 1 kHz · 2 kHz · 5 kHz · 10 kHz · 20 kHz · 50 kHz … Full: 100 kHz to 2.7 GHz
+field		Start		Range: 100 kHz … 2.7 GHz\nFirst frequency. Below 10 MHz the unit cannot sweep: there the program calculates the spectrum from I/Q records and corrects the level, which is less exact than above 10 MHz, mostly below 500 kHz. There is no filter in front of the receiver: a strong station disturbs the others.
+field		Stop		Range: 100 kHz … 2.7 GHz\nLast frequency
 === spectrum settings
 button		Center at the highest peak	span	The strongest signal in the span moves to the middle; the span stays the same. Press it again after a smaller span: it becomes more accurate each time.
-button		Half a span up	span	What was at the right edge comes to the middle, so nothing is skipped when you search through a band.
-button		Half a span down	span	What was at the left edge comes to the middle, so nothing is skipped when you search through a band.
-field		Center	span	Range: 10 MHz … 2.7 GHz\nCenter frequency
+button		Half a span lower (left arrow key; with Shift a tenth of the span)	span	The keys work when no field has the keyboard: a click in a plot is enough.\nWhat was at the left edge comes to the middle, so nothing is skipped when you search through a band.
+button		Half a span higher (right arrow key; with Shift a tenth of the span)	span	The keys work when no field has the keyboard: a click in a plot is enough.\nWhat was at the right edge comes to the middle, so nothing is skipped when you search through a band.
+field		Center	span	Range: 100 kHz … 2.7 GHz\nCenter frequency. Below 10 MHz the unit cannot sweep: there the program calculates the spectrum from I/Q records and corrects the level, which is less exact than above 10 MHz, mostly below 500 kHz. There is no filter in front of the receiver: a strong station disturbs the others.
 button		Span	span	Measures only the part that is visible in the plot\nZoom in on a signal with the wheel first, then press this: the whole sweep is used for that part, with a finer resolution.
-field		Span	span	Range: 100 Hz … 2.69 GHz\nWidth of the spectrum, 100 Hz to 2.69 GHz. When the new span does not fit around the center frequency, the center moves as little as possible.\nChoices: 1 kHz · 2 kHz · 5 kHz · 10 kHz · 20 kHz · 50 kHz … Full: 10 MHz to 2.7 GHz
-field		Start	span	Range: 10 MHz … 2.7 GHz\nFirst frequency
-field		Stop	span	Range: 10 MHz … 2.7 GHz\nLast frequency
-list		Resolution	rbw	Resolution bandwidth: the width of the filter, with the time for one spectrum of the present span.\nNarrow: less noise and lines close together are separate, but slower.\nSpan / resolution bandwidth is the number of points, at most 28000. So 10 Hz is possible up to a span of 280 kHz, 100 Hz up to 2.8 MHz.\nChoices: Automatic · 100 kHz · 200 kHz · 300 kHz · 500 kHz · 1 MHz
+field		Span	span	Range: 100 Hz … 2.6999 GHz\nWidth of the spectrum, 100 Hz to 2.6999 GHz. When the new span does not fit around the center frequency, the center moves as little as possible.\nChoices: 1 kHz · 2 kHz · 5 kHz · 10 kHz · 20 kHz · 50 kHz … Full: 100 kHz to 2.7 GHz
+field		Start	span	Range: 100 kHz … 2.7 GHz\nFirst frequency. Below 10 MHz the unit cannot sweep: there the program calculates the spectrum from I/Q records and corrects the level, which is less exact than above 10 MHz, mostly below 500 kHz. There is no filter in front of the receiver: a strong station disturbs the others.
+field		Stop	span	Range: 100 kHz … 2.7 GHz\nLast frequency
+list		Resolution	rbw	Resolution bandwidth: the width of the filter, with the time for one spectrum of the present span.\nNarrow: less noise and lines close together are separate, but slower.\nSpan / resolution bandwidth is the number of points, at most 28000. So 10 Hz is possible up to a span of 280 kHz, 100 Hz up to 2.8 MHz. Below 10 MHz the narrowest one is 20 Hz.\n9 kHz, up to 30 MHz, is the filter for conducted emissions: its width is the one at 6 dB, as the EMI rules (CISPR 16) want it.\nChoices: Automatic · 100 kHz · 200 kHz · 300 kHz · 500 kHz · 1 MHz
 list		Detector	detector	What a point shows of the values in its part of the span. Automatic: RMS, but Peak when the points are further apart than the resolution, because RMS shows lines too low there. RMS is right for noise, channel power and modulated signals; Peak also catches short pulses and reads noise about 7 dB higher.\nChoices: Automatic · RMS: average power · Peak: highest value
 list		Statistics of	statistics	The spectra that the curves Minimum, Maximum, Average and Envelope and the persistence are made of: the last ones, or all since the reset. In gray: about how long that many spectra take with the present settings.\nChoices: All since the reset · 5 spectra · 10 spectra · 20 spectra · 50 spectra · 100 spectra · 200 spectra · 500 spectra
 field		Smooth	smooth	Range: 1 … 201\nSmoothing over neighboring points, 1 = off. A narrow line becomes lower and wider.
@@ -815,11 +888,6 @@ switch	@max	Maximum		The highest level at every frequency (max hold)\nRun it for
 switch	@average	Average		The mean power at every frequency. How many spectra are used for the minimum, maximum, average, envelope and persistence is set under Statistics of in the panel at the left.\nMakes the noise smooth: signals that are 3 dB above it become visible. 100 spectra give ±0.4 dB.
 switch	@envelope	Envelope		The band between the lowest and the highest levels\nShows at once how much the level changes at every frequency.
 button		Reset		Minimum, maximum, average, envelope and persistence start again\nPress it after every change of the signal or of the device, or the old values stay in the maximum.
-=== step
-button		The first spectrum (Home)		Goes to the oldest spectrum in the memory.
-button		Previous spectrum (left arrow; with Shift 10 spectra)		One spectrum older. The marker line in the waterfall moves with it.
-button		Next spectrum (right arrow; with Shift 10 spectra)		One spectrum newer.
-button		Back to the newest spectrum, without the marker line (End)		Both plots follow the measurement again.
 === stereo
 field		Pilot deviation		Range: 0 … 100 kHz\nDeviation by the pilot tone of 19 kHz; 6.75 kHz is normal
 field		Audio frequency		Range: 1 … 15 kHz\n1 to 15 kHz
@@ -882,6 +950,11 @@ value		Average loss	response results	The average loss in the analyzed part of th
 value		Ripple	response results	The difference between the highest and the lowest gain in the pass band.
 value		Slope	response results	How the loss changes over the analyzed part.
 value		Certainty	response results	High when all checks of the analysis are good. The table under the plot tells what is wrong.
+value		Smallest loss	response results	The loss at the best point of the pass band.
+value		Bandwidth	response results	The width between the two edges, at the number of dB in the line below it.
+value		Center	response results	The middle between the two edges. Q is the center divided by the bandwidth.
+value		Attenuation	response results	How far the stop band is below the pass band. It can be limited by the leakage between the cables.
+value		Highest gain	response results	The highest point of the pass band. For a filter this is its loss (a negative number).
 box		Frequency response		
 box		Frequency response	response settings	
 box		Calibration of the response	response calibration	
@@ -896,8 +969,11 @@ box		Spectrum
 box		Level		
 box		Frequency		
 box		Analysis		
+box		Records	signal memory	
 box		Signal record	signal settings	
+box		Memory	signal memory	
 box		Analysis	signal part	
+box		Digital modulation	digital modulation	
 === tab:spectrum
 value		Peak	tile:peak	The frequency of the highest point in the visible part. It is calculated between the points, so it is finer than the steps of the sweep. A broad signal with ripple on its top gives its center.
 value		Level	tile:level	The level of that highest point, also in volt and watt.
@@ -951,6 +1027,7 @@ menu		Remove		Takes this marker away.
 field		At most	peak marks	Range: 1 … 200\nSo many peaks are in the table and get an arrow in the plot: the highest ones
 field		Above valleys	peak marks	Range: 0.5 … 60 dB\nA peak must stand this much above the valleys at both sides, and above the noise floor.\nSmaller ripple on a broad signal does not count: the signal is then one peak, at its center.
 field		Threshold	peak marks	Range: −250 … 60 dBm\nPeaks below this level are left out
+switch		Check the lines	check lines	Is this line real? Measures the present span three times: as it is, with about 10 dB more attenuation at the input, and once more as it is. A real signal keeps its level. A line that the receiver makes itself (harmonics and intermodulation of strong signals) changes: it gets a gray mark in the plot, and the remark in the table tells it.\nAn image frequency keeps its level too, so this check does not find it.\nA click while it measures: stops it.\nTakes three spectra. The signal must be steady during that time.
 field		Bandwidth	channel power	Range: 10 Hz … 2.7 GHz\nBandwidth of a channel
 field		Spacing	channel power	Range: 10 Hz … 2.7 GHz\nDistance between the channels
 field		Beside	channel power	Range: 0 … 10\nNumber of channels at each side
@@ -960,12 +1037,13 @@ button		Fit the span		Sets the span so that all channels are visible\nLeaves 
 field		Power inside	occupied bandwidth	Range: 1 … 99.99 %\nThe occupied bandwidth holds this part of the power; normally 99 %
 field		Width at −	occupied bandwidth	Range: 0.5 … 100 dB\nWidth between the points that are this much below the top; 26 dB is usual
 field		Up to number	harmonics	Range: 2 … 20\nHighest harmonic; above 2.7 GHz nothing can be measured
-check		Show in the spectrum	harmonics	An orange arrow in the plot at the signal and at every measured harmonic, with its level: H2 is the second harmonic. Only the ones inside the span are visible.
+check		Show in the spectrum	harmonics	An orange arrow in the plot at the signal and at every measured harmonic, with its level: H2 is the second harmonic. Only the ones inside the span are visible.\nClick again to take them away.
 switch		Measure	harmonics	Measures the strongest signal of the spectrum and its harmonics, each with a narrow span. A click while it measures: stops it.
 button		New limit line	limits	Opens a window with a name, a kind (upper or lower) and the points: one frequency and level on each line.
 button		Change the selected limit line (or double click in the table)	limits	Name, kind and points. "Move all by" moves the whole line up or down.
 button		Use the selected limit line, or switch it off	limits	A line that is switched off is not drawn and not tested, but stays in the list.
-button		Remove the selected limit line	limits	Only this line. To keep it but not use it, switch it off with the other button.
+button		Remove the selected limit line (Delete)	limits	Only this line. To keep it but not use it, switch it off with the other button.
+button		Limits of a range table	limit tables	Masks, spurious emissions, field strength. A window asks what is needed for their height in the plot: the antenna factor and the distance, or the carrier.\nThe wizard Check limits measures all ranges of such a table, also those outside the present span.\nAlso has a button "How to read limits", with a converter for dBm, dBµV and dBµV/m.
 === theme
 button		Dark or light		The colors of the whole program. Light is better for pictures in a document.
 === tile:floor
@@ -995,14 +1073,14 @@ button		Close		Closes the window. The settings are kept. A result of a wizard is
 button		Next		Goes to the next step. It is gray until this step has what it needs, for example a finished calibration.
 list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
 list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
-field		Frequency		Range: 10 MHz … 2.7 GHz\nFrequency of the level sweep, or the first one
+field		Frequency		Range: 100 kHz … 2.7 GHz\nFrequency of the level sweep, or the first one
 field		Number		Range: 1 … 21\nNumber of frequencies: with more than one, the compression point is shown against frequency
-field		Last frequency		Range: 10 MHz … 2.7 GHz\nLast frequency, when the number is more than 1
+field		Last frequency		Range: 100 kHz … 2.7 GHz\nLast frequency, when the number is more than 1
 field		Level from		Range: −90 … 13 dBm at RF3\nLowest input level: 20 to 30 dB below the expected compression
 field		Level to		Range: −90 … 13 dBm at RF3\nHighest input level. The amplifier must stand this level.
 field		Step		Range: 0.1 … 10 dB\nStep of the level
 field		Attenuator		Range: 0 … 60 dB\nAttenuator between the amplifier and the input: needed when the amplifier can give more than the input can take. 0 = none.
-list		Bandwidth		Bandwidth of the receiver. Narrow: lower noise floor, more range, but slower.\nChoices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
+list		Bandwidth		Bandwidth of the receiver. Narrow: lower noise floor, more range, but slower. Below 10 MHz never more than a quarter of the frequency is used.\nChoices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
 check		Calibrate at every level		The reference without the amplifier is measured at each level of the sweep: more accurate, but slower.\nOff: one reference is used for all levels.\nTakes as many times longer as there are levels.
 button		Standard settings		Sets the values of this wizard back to the standard\nUseful when something was changed that you do not understand any more. Connections and stored curves stay.
 === wizard filter
@@ -1015,12 +1093,12 @@ field		Known bandwidth	device analysis	Range: 0 … 2.7 GHz\nThe expected bandwi
 list		Edges at	device analysis	The level against the highest gain where the bandwidth is measured: usually −3 dB, for some filters −1 or −6 dB\nChoices: −0.5 dB · −1 dB · −3 dB · −6 dB · −10 dB · −20 dB · −40 dB · −60 dB
 list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
 list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
-field		Start		Range: 10 MHz … 2.7 GHz\nFirst frequency
-field		Stop		Range: 10 MHz … 2.7 GHz\nLast frequency
+field		Start		Range: 100 kHz … 2.7 GHz\nFirst frequency
+field		Stop		Range: 100 kHz … 2.7 GHz\nLast frequency
 field		Points		Range: 5 … 5001\nNumber of frequencies; about 25 points per second
 list		Steps		Logarithmic: the same number of points in every decade\nChoices: Equal steps · Logarithmic
 field		Level		Range: −90 … 13 dBm at RF3\nLevel of the generator. Passive devices: about −10 dBm. Amplifiers: so low that they do not saturate.
-list		Bandwidth		Bandwidth of the receiver. Narrow: lower noise floor, more range, but slower.\nChoices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
+list		Bandwidth		Bandwidth of the receiver. Narrow: lower noise floor, more range, but slower. Below 10 MHz never more than a quarter of the frequency is used.\nChoices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
 button		Standard settings		Sets the values of this wizard back to the standard\nUseful when something was changed that you do not understand any more. Connections and stored curves stay.
 === wizard impedance
 button		Close		Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it.
@@ -1029,12 +1107,12 @@ list		Component		Sets good starting values for the sweep\nChoices: Resistor, coi
 list		In the fixture		Series: for 5 Ω to 20 kΩ. Shunt: for 0.05 to 500 Ω\nChoices: Series: in the line · Shunt: from line to ground
 list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
 list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
-field		Start		Range: 10 MHz … 2.7 GHz\nFirst frequency. For a quartz: just below the frequency that is printed on it.
-field		Stop		Range: 10 MHz … 2.7 GHz\nLast frequency
+field		Start		Range: 100 kHz … 2.7 GHz\nFirst frequency. For a quartz: just below the frequency that is printed on it.
+field		Stop		Range: 100 kHz … 2.7 GHz\nLast frequency
 field		Points		Range: 5 … 5001\nNumber of frequencies; about 25 points per second
 list		Steps		Logarithmic: the same number of points in every decade\nChoices: Equal steps · Logarithmic
 field		Level		Range: −90 … 13 dBm at RF3\nLevel of the generator. Small quartz crystals: −20 dBm or lower.
-list		Bandwidth		Bandwidth of the receiver. Narrow: lower noise floor, more range, but slower.\nChoices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
+list		Bandwidth		Bandwidth of the receiver. Narrow: lower noise floor, more range, but slower. Below 10 MHz never more than a quarter of the frequency is used.\nChoices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
 field		Wait		Range: 0 … 10 s\nExtra time after every step: a quartz needs about 10 ms to settle
 button		Standard settings		Sets the values of this wizard back to the standard\nUseful when something was changed that you do not understand any more. Connections and stored curves stay.
 === wizard intermodulation
@@ -1060,18 +1138,60 @@ field		Frequency		Range: 10 MHz … 2.7 GHz\nFrequency of the RF signal
 field		Test tone		Range: 100 Hz … 1 MHz\nDistance of the test signal from the center
 list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
 list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
+=== wizard limits
+button		Close		Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it.
+button		Next		Goes to the next step. It is gray until this step has what it needs, for example a finished calibration.
+button		New empty table		Then add ranges with the plus above the table.
+button		Copy of this table		Change the copy, so the example stays as it is.
+button		Remove this table		The program asks first. The examples can be brought back with the round arrow.
+button		Adds the examples of the program that are not in the list any more, or were changed		Your own tables, and the changed ones, stay in the list.
+button		Open a table from a file		A CSV file that was saved with the button beside it.
+button		Save this table in a file (CSV)		To use it on another computer, or to change it in a spreadsheet.
+list				The table that is measured. The first ones are examples: copy or change them.\nThe rule that counts for your device must always be looked up.\nChoices: Mask of a 12.5 kHz radio channel · Spurious emissions, limits in dBm · Harmonics and spurious, −60 dBc · EMI pre-scan, class B at 3 m (FCC) · EMI pre-scan, class B at 3 m (CISPR 32) · Mains (LISN), class B · Short-wave transmitter, −43 dBc
+list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
+text		Name		The name of the table
+list		Ranges are		Frequencies: from 100 kHz to 2.7 GHz.\nDistances: every range is measured below and above the carrier, with the same limit.\nChoices: Frequencies · Distances (mask)
+field		Mark within		Range: 0 … 60 dB\nPoints that are closer to the limit than this are marked
+list		Limits in		The unit of the numbers in the table.\ndBm: power at the connector, the device is connected with a cable.\ndBc: so far below the carrier.\ndBµV: voltage at the input, for example from a LISN.\ndBµV/m: field strength at some distance, received with an antenna.\ndBm e.r.p. and e.i.r.p.: power that the device radiates, received with an antenna. E.r.p. is compared with a half-wave dipole, e.i.r.p. with an antenna that radiates equally to all sides (2.15 dB more).\nWith another unit the numbers are converted, so that the limits stay the same. Where that is not possible you are asked first.\nChoices: dBm · dBc · dBµV · dBµV/m · dBm e.r.p. · dBm e.i.r.p.
+field		Carrier		Range: 0 … 2.7 GHz\nThe frequency of the transmitter. Empty or 0 = the strongest signal.
+field		Power in		Range: 0 … 100 MHz\nThe level of the carrier is the power in this bandwidth: for a modulated signal the width of the channel. Empty or 0 = the whole power of the signal.
+field		Carrier level		Range: −140 … 90 dBm\nThe level of the carrier that the limits in dBc belong to. Empty = as measured: then the limits go along with the level. Type a value when the carrier itself cannot be measured now, for example behind a notch filter, or when the rule means the nominal power.
+field		External loss		Range: −50 … 90 dB\nLoss of the cable and of an attenuator before the input. All levels are corrected for it, so without the right value the spectrum has the wrong height against the limits. It is the same value as on the card Input. For a loss that depends on the frequency use Calibration, External loss.
+button		How to read limits		What the units mean, how a limit gets its height in the plot, and what the CMU 200 can and cannot do for EMI work. With a converter for dBm, dBµV and dBµV/m.\nStays open beside the other windows.
+button		New range after the selected one		It starts where the selected one stops, with the same limit. Double click on a value in the table to change it.
+button		Remove the selected range (Delete)		The other ranges stay as they are.
+table		Columns		No., Name, From, To, Resolution, Detector, Limit from (dBc), Limit to (dBc)
+switch	@log x	Log X	log scale	Logarithmic frequency axis (not for a mask)\nEvery decade gets the same width. For wide ranges and for the slope of filters.
+button		Fit all	wizard plot	Scales the axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.\nOne time only: the next curve can be outside the plot again when Auto X and Auto Y are off.
+switch	@auto x	Auto X	scale button	The x axis follows the data. Zooming or scrolling with the mouse switches it off.\nWhile it is green, the plot jumps back to the whole range with every new curve.
+switch	@auto y	Auto Y	scale button	The y axes follow the data. Off: the scale is held.\nSwitch it on when the level changes much, off when you want to compare: with a held scale a change of 1 dB stays visible. Zooming or scrolling up and down switches it off.
+button		Previous view	wizard plot	Undo the last zoom or scroll\nWorks several times, one step for each zoom or scroll. The same is in the menu of the right mouse button.
+button		Axis limits	scale button	Type the minimum and maximum of every axis\nFor pictures that must have the same scale, for example 0 to −100 dBm. An empty box means: this side follows the data. The icon is green as long as one limit is fixed.
+switch		Ruler	wizard plot	A line that follows the mouse and shows the values of the curves\nAlso shows the values when the mouse stands still. For a difference use the two cursors.
+switch	@cursors x	Cursors A and B	cursors	Two vertical lines that can be dragged; shows the values of the curves, the differences and slopes. Off removes them.\nExample: put both at the edges of a pulse; the difference is its width, and 1 / difference its frequency.
+switch	@cursors y	Cursors C and D	cursors	Two horizontal lines that can be dragged; shows their values and the difference. Off removes them.\nExample: put both at the top and the noise; the difference is the distance in dB.
+button		Legend	wizard plot	Position and background\nThe names of the curves beside their colors. Normally at the upper right in the plot, without a background, so it takes no room. The menu has other places, and a background for when curves run behind it.
+button		Copy or save the numbers (CSV) or the picture	export	The menu: copy the picture, save it (PNG, JPEG, BMP, SVG), copy the numbers for a spreadsheet, or save them as a CSV file with all settings in its first lines.
+menu		Save image…		Saves the plot as a picture: PNG, JPEG, BMP, or SVG with sharp lines at any size.
+menu		Copy image to clipboard		Copies the plot as a picture, ready to paste in a document or a message.
+menu		Previous view (undo zoom / scroll)		Goes back to the part of the plot that you saw before the last zoom or scroll. It can be used several times, one step for each.
+menu		Cursor A here		Puts the vertical line A exactly under the mouse. One line alone shows the values of all curves at that place.
+menu		Cursor B here		Puts the vertical line B exactly under the mouse. Together with A you see the differences and the slope between the two.
+menu		Horizontal cursor C here		Puts the horizontal line C at the level under the mouse.
+menu		Horizontal cursor D here		Puts the horizontal line D at the level under the mouse. Together with C you see the difference.
+menu		Help: mouse navigation and zoom shortcuts…		A small window with everything that the mouse and the keys do in a plot.
 === wizard mixer
 button		Close		Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it.
 button		Next		Goes to the next step. It is gray until this step has what it needs, for example a finished calibration.
 list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
 list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
-field		Input from		Range: 10 MHz … 2.7 GHz\nFirst frequency at the input of the mixer
-field		to		Range: 10 MHz … 2.7 GHz\nLast frequency at the input of the mixer
+field		Input from		Range: 100 kHz … 2.7 GHz\nFirst frequency at the input of the mixer
+field		to		Range: 100 kHz … 2.7 GHz\nLast frequency at the input of the mixer
 field		Oscillator		Range: 0 … 10 GHz\nFrequency of the local oscillator
 list		Output		The product that is measured at the output of the mixer\nChoices: Difference of the two · Sum of the two
 field		Points		Range: 5 … 5001\nNumber of frequencies; about 25 points per second
 field		Level		Range: −90 … 13 dBm at RF3\nLevel at the input of the mixer: at least 10 dB below the oscillator
-list		Bandwidth		Bandwidth of the receiver. Narrow: lower noise floor, more range, but slower.\nChoices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
+list		Bandwidth		Bandwidth of the receiver. Narrow: lower noise floor, more range, but slower. Below 10 MHz never more than a quarter of the frequency is used.\nChoices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
 button		Standard settings		Sets the values of this wizard back to the standard\nUseful when something was changed that you do not understand any more. Connections and stored curves stay.
 === wizard noise figure
 button		Close		Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it.
@@ -1103,17 +1223,37 @@ button		Find		The strongest signal in the whole range\nThe program looks thro
 field		Frequency		Range: 1 MHz … 2.7 GHz\nFrequency of the oscillator, within 500 kHz
 field		Averages		Range: 1 … 200\nNumber of records in each of the three bandwidths. Every record takes about a second.
 button		Standard settings		Sets the values of this wizard back to the standard\nUseful when something was changed that you do not understand any more. Connections and stored curves stay.
+=== wizard plot
+switch	@log x	Log X	log scale	Logarithmic frequency axis (not for a mask)\nEvery decade gets the same width. For wide ranges and for the slope of filters.
+button		Fit all		Scales the axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.\nOne time only: the next curve can be outside the plot again when Auto X and Auto Y are off.
+switch	@auto x	Auto X	scale button	The x axis follows the data. Zooming or scrolling with the mouse switches it off.\nWhile it is green, the plot jumps back to the whole range with every new curve.
+switch	@auto y	Auto Y	scale button	The y axes follow the data. Off: the scale is held.\nSwitch it on when the level changes much, off when you want to compare: with a held scale a change of 1 dB stays visible. Zooming or scrolling up and down switches it off.
+button		Previous view		Undo the last zoom or scroll\nWorks several times, one step for each zoom or scroll. The same is in the menu of the right mouse button.
+button		Axis limits	scale button	Type the minimum and maximum of every axis\nFor pictures that must have the same scale, for example 0 to −100 dBm. An empty box means: this side follows the data. The icon is green as long as one limit is fixed.
+switch		Ruler		A line that follows the mouse and shows the values of the curves\nAlso shows the values when the mouse stands still. For a difference use the two cursors.
+switch	@cursors x	Cursors A and B	cursors	Two vertical lines that can be dragged; shows the values of the curves, the differences and slopes. Off removes them.\nExample: put both at the edges of a pulse; the difference is its width, and 1 / difference its frequency.
+switch	@cursors y	Cursors C and D	cursors	Two horizontal lines that can be dragged; shows their values and the difference. Off removes them.\nExample: put both at the top and the noise; the difference is the distance in dB.
+button		Legend		Position and background\nThe names of the curves beside their colors. Normally at the upper right in the plot, without a background, so it takes no room. The menu has other places, and a background for when curves run behind it.
+button		Copy or save the numbers (CSV) or the picture	export	The menu: copy the picture, save it (PNG, JPEG, BMP, SVG), copy the numbers for a spreadsheet, or save them as a CSV file with all settings in its first lines.
+menu		Save image…		Saves the plot as a picture: PNG, JPEG, BMP, or SVG with sharp lines at any size.
+menu		Copy image to clipboard		Copies the plot as a picture, ready to paste in a document or a message.
+menu		Previous view (undo zoom / scroll)		Goes back to the part of the plot that you saw before the last zoom or scroll. It can be used several times, one step for each.
+menu		Cursor A here		Puts the vertical line A exactly under the mouse. One line alone shows the values of all curves at that place.
+menu		Cursor B here		Puts the vertical line B exactly under the mouse. Together with A you see the differences and the slope between the two.
+menu		Horizontal cursor C here		Puts the horizontal line C at the level under the mouse.
+menu		Horizontal cursor D here		Puts the horizontal line D at the level under the mouse. Together with C you see the difference.
+menu		Help: mouse navigation and zoom shortcuts…		A small window with everything that the mouse and the keys do in a plot.
 === wizard reflection
 button		Close		Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it.
 button		Next		Goes to the next step. It is gray until this step has what it needs, for example a finished calibration.
 list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
 list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
-field		Start		Range: 10 MHz … 2.7 GHz\nFirst frequency
-field		Stop		Range: 10 MHz … 2.7 GHz\nLast frequency
+field		Start		Range: 100 kHz … 2.7 GHz\nFirst frequency
+field		Stop		Range: 100 kHz … 2.7 GHz\nLast frequency
 field		Points		Range: 5 … 5001\nNumber of frequencies; about 25 points per second
 list		Steps		Logarithmic: the same number of points in every decade\nChoices: Equal steps · Logarithmic
 field		Level		Range: −90 … 13 dBm at RF3\nLevel of the generator. A bridge loses 12 dB or more, so use 0 to +10 dBm. An antenna radiates this signal: keep the level low.
-list		Bandwidth		Bandwidth of the receiver. Narrow: lower noise floor, more range, but slower.\nChoices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
+list		Bandwidth		Bandwidth of the receiver. Narrow: lower noise floor, more range, but slower. Below 10 MHz never more than a quarter of the frequency is used.\nChoices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
 button		Standard settings		Sets the values of this wizard back to the standard\nUseful when something was changed that you do not understand any more. Connections and stored curves stay.
 === wizards
 button		Wizards		Step by step, with a drawing of the connections: filters, amplifiers, antennas, impedance, noise figure, intermodulation, phase noise… (F9)

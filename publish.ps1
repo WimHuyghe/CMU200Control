@@ -26,7 +26,7 @@ if ($Screenshots) {
     $tmp = Join-Path $env:TEMP 'cmu200_help_shots'
     if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
     # the groups of pictures at the same time, each in its own process
-    foreach ($part in @('spectrum', 'long', 'time,signal', 'power,response', 'generator,unit', 'analysis', 'layout', 'dialogs', 'markers', 'audio', 'tests', 'disk', 'persistence', 'w:filter', 'w:amplifier'), @('w:reflection', 'w:impedance', 'w:mixer', 'w:noise source', 'w:noise figure', 'w:phase noise', 'w:intermodulation', 'w:iq')) {
+    foreach ($part in @('spectrum', 'long', 'time,signal', 'power,response', 'generator,unit', 'analysis', 'layout', 'dialogs', 'markers', 'audio', 'tests', 'disk', 'persistence', 'w:filter', 'w:amplifier'), @('w:reflection', 'w:impedance', 'w:mixer', 'w:noise source', 'w:noise figure', 'w:phase noise', 'w:intermodulation', 'w:iq', 'mask', 'replay', 'report')) {
         $p = foreach ($g in $part) { Start-Process -FilePath $exe -ArgumentList @('--shots', "`"$tmp`"", '--only', "`"$g`"") -PassThru }
         $p | Wait-Process -Timeout 300
     }

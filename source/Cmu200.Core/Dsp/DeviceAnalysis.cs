@@ -18,7 +18,7 @@ public sealed class DeviceKnown
     /// <summary>A sweep that shows everything of this device; null = the frequency is not known.</summary>
     public (double Start, double Stop)? Sweep()
     {
-        if (!(Frequency > 0)) return null; double f = Frequency, h = Bandwidth > 0 ? 3 * Bandwidth : .2 * f; var (a, b) = Kind switch { DeviceKind.LowPass => (f / 10, 4 * f), DeviceKind.HighPass => (f / 4, 4 * f), DeviceKind.Flat or DeviceKind.Amplifier => Bandwidth > 0 ? (f - Bandwidth, f + Bandwidth) : (f / 2, 2 * f), _ => (f - h, f + h) }; return (Math.Round(Math.Max(10e6, a)), Math.Round(Math.Min(2.7e9, b)));
+        if (!(Frequency > 0)) return null; double f = Frequency, h = Bandwidth > 0 ? 3 * Bandwidth : .2 * f; var (a, b) = Kind switch { DeviceKind.LowPass => (f / 10, 4 * f), DeviceKind.HighPass => (f / 4, 4 * f), DeviceKind.Flat or DeviceKind.Amplifier => Bandwidth > 0 ? (f - Bandwidth, f + Bandwidth) : (f / 2, 2 * f), _ => (f - h, f + h) }; return (Math.Round(Math.Max(Instrument.LowRange.Lowest, a)), Math.Round(Math.Min(2.7e9, b)));
     }
 }
 /// <summary>A device as seen in a response curve. Values that this kind does not have, or that are outside of the sweep, are NaN.</summary>
@@ -108,7 +108,7 @@ public static class DeviceAnalysis
         double depth = top - y[bottom]; double Lx(double f) => Math.Log2(f); (double At, int Next) Level(double d) { for (int i = at; i + step >= 0 && i + step < n; i += step) if (y[i + step] <= top - d && y[i] > top - d) return (Cross(x, y, i, i + step, top - d), i + step); return (double.NaN, -1); }
         (double S, bool Least) Line(double from, double to)
         {
-            var (f1, a) = Level(from); var (f2, b) = Level(to); if (a < 0 || b < 0) return (double.NaN, false); var p = new List<(double X, double Y)> { (Lx(f1), from) }; for (int i = a; i != b; i += step) if (top - y[i] >= from && top - y[i] <= to) p.Add((Lx(x[i]), top - y[i])); p.Add((Lx(f2), to));
+            var (f1, a) = Level(from); var (f2, b) = Level(to); if (a < 0 || b < 0 || (b - a) * step < 0 /* a small or uneven fall: the lower level comes first */) return (double.NaN, false); var p = new List<(double X, double Y)> { (Lx(f1), from) }; for (int i = a; i != b; i += step) if (top - y[i] >= from && top - y[i] <= to) p.Add((Lx(x[i]), top - y[i])); p.Add((Lx(f2), to));
             double mx = p.Average(q => q.X), my = p.Average(q => q.Y), xx = p.Sum(q => (q.X - mx) * (q.X - mx)); return xx > 0 ? (Math.Abs(p.Sum(q => (q.X - mx) * (q.Y - my)) / xx), a == b) : (double.NaN, false);
         }
         double to = depth - 1; var (rough, _) = Line(Math.Min(r.Edge, depth / 3), depth - 6); double knee = Level(depth - 6).At, tail = double.IsNaN(knee) ? 0 : Math.Abs(Lx(x[end]) - Lx(knee)); if (tail > .25 && 6 / tail < rough / 3) to = depth - 12; to = Math.Min(60, to);

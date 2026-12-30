@@ -26,7 +26,7 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += (_, a) => { Log.Crash(a.Exception); a.SetObserved(); };
         var culture = (CultureInfo)CultureInfo.CurrentCulture.Clone(); culture.NumberFormat.NumberDecimalSeparator = "."; culture.NumberFormat.NumberGroupSeparator = ",";
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = culture;
-        ClickHelp.Wire(); Fields.NoWheel(); Cmu.BusLog = Log.Bus;
+        ClickHelp.Wire(); Fields.NoWheel(); Views.MainWindow.KeepKeyboard(); Views.ResultTable.DeleteKey(); Cmu.BusLog = Log.Bus;
 
         // Developer options (never touch the real settings):
         //   Cmu200Control.exe --selftest <report> [--hw 20] [--only a,b]   all functions with the simulator; with --hw the unit at that address; --noise "command": a noise source at RF 2, the command gets on or off; --source file.csv: its spectrum measured before, a device is connected now
@@ -40,7 +40,7 @@ public partial class App : Application
         var ui = UiState.Load(AppPaths.SettingsFile, out var message); bool sim = e.Args.Contains("--sim");
         if (sim) ui.Connection = new() { Backend = GpibBackend.Simulator, Address = 20 };
         ThemeManager.Apply(ui.Dark); Log.LogBus = ui.LogBus; Core.Instrument.Cmu.OldError = e => Log.Info("The unit still had an error of an earlier command: " + e); Log.Info($"{AppInfo.Name} {AppInfo.VersionText} started");
-        var w = new MainWindow(ui, TraceStore.Load(Path.Combine(AppPaths.SettingsDir, "curves.json"))); MainWindow = w; w.Show(); if (message != null) Views.MainWindow.Say(message, true);
+        var w = new MainWindow(ui, TraceStore.Load(Path.Combine(AppPaths.SettingsDir, "curves.json"))); MainWindow = w; w.Show(); if ((message ?? ui.Repaired) is { } told) Views.MainWindow.Say(told, true);
         var files = e.Args.Where(a => !a.StartsWith("--", StringComparison.Ordinal) && File.Exists(a)).ToList(); if (files.Count > 0) w.OpenFiles(files); if (sim && !ui.ConnectAtStart) _ = w.Connect();
     }
     private static void CopyHelp(string to)

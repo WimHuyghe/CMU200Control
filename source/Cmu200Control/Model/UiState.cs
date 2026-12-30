@@ -71,7 +71,9 @@ public sealed class Follow
     public static (string Group, string Title, string Unit) Axis(FollowKind k) => k switch { FollowKind.PeakFrequency => ("frequency", "Frequency", "Hz"), FollowKind.Difference => ("difference", "Difference", "dB"), FollowKind.Offset => ("offset", "Distance", "Hz"), FollowKind.NoiseDensity => ("density", "Noise density", "dBm/Hz"), FollowKind.Width => ("width", "Width", "Hz"), _ => ("level", "Level", "dBm") };
 }
 public enum SpectrumView { Markers, Peaks, Channels, Bandwidth, Harmonics, Limits }
-public enum SignalView { Spectrum, Spectrogram, Level, IQ, Frequency, Phase, Constellation, Ccdf, Am, Fm, Pm, Audio, Pulses, Report }
+public enum SignalView { Spectrum, Spectrogram, Level, IQ, Frequency, Phase, Constellation, Ccdf, Am, Fm, Pm, Audio, Pulses, Report, Symbols, Eye, EyeQ, Bits, Digital }
+/// <summary>What the user knows about a digital signal, and where the table with the bits starts.</summary>
+public sealed class DigitalSettings { public DigitalKind Kind { get; set; } public double Rate { get; set; } public SymbolFilter Filter { get; set; } public double RollOff { get; set; } = .35; public bool Differential { get; set; } public int Turn { get; set; } public bool Invert { get; set; } public int First { get; set; } public DigitalKnown Copy() => new() { Kind = Kind, Rate = Rate, Filter = Filter, RollOff = RollOff, Differential = Differential, Turn = Turn, Invert = Invert }; }
 public enum ResponseShow { Gain, Level, ReturnLoss, Vswr, SeriesZ, ShuntZ }
 /// <summary>Which unit made a stored measurement. Data of another unit, or of the simulator, is not used.</summary>
 public static class ThisUnit { /// <summary>Serial number of the unit that is or was connected; empty before the first connection.</summary>
@@ -93,6 +95,10 @@ public sealed class ResponseCal
     public List<LevelCurve> Others { get; set; } = []; /// <summary>What the external losses that were in use then added, in dB for every frequency; empty = not known.</summary>
     public double[] Tables { get; set; } = [];
     public double[] AllLevels() => [.. Others.Select(o => o.Level).Append(Level).Order()];
+    /// <summary>Made by a version that corrects the levels below 10 MHz. An older reference cannot be used there.</summary>
+    public bool Low { get; set; }
+    /// <summary>Takes away what an older version measured below 10 MHz: without the corrections it does not belong to the present levels.</summary>
+    public void Cut() { int n = Low ? 0 : X.Count(f => f < Core.Instrument.LowRange.Edge); if (n == 0) return; (X, Y, Tables, _fault) = (X[n..], Y[n..], Tables.Length == X.Length ? Tables[n..] : [], null); foreach (var o in Others) o.Y = o.Y[n..]; }
     private string? _fault;
     /// <summary>A direct connection gives nearly the same curve at every level. When it does not, something else was connected (or a contact failed) for a part of the levels: such a reference makes a gain or a loss that does not exist, so it is not used. Empty = good.</summary>
     public string Fault()
@@ -121,7 +127,7 @@ public sealed class UiState
     public List<Correction> Corrections { get; set; } = []; public double Ppm { get; set; } public DateTime PpmTime { get; set; } public double IOffset { get; set; } public double QOffset { get; set; } public DateTime IqTime { get; set; } public List<NoiseFloor> Floors { get; set; } = []; public List<NoiseFloor> NoiseSources { get; set; } = []; public bool SubtractNoise { get; set; } public List<ResponseCal> ResponseCals { get; set; } = []; public bool UseResponseCal { get; set; } = true; /// <summary>The response is calibrated at every level of the measurement.</summary>
     public bool CalLevels { get; set; }
     // ------------------------------------------------------------ window
-    public bool Dark { get; set; } = true; public bool LogBus { get; set; } public double[]? Window { get; set; } public bool Maximized { get; set; } public int Tab { get; set; } /// <summary>2 = with the page Audio before Generator and Unit; files without it have the numbers of version 1.1.</summary>
+    public bool AskToStop { get; set; } = true; public bool Dark { get; set; } = true; public bool LogBus { get; set; } public double[]? Window { get; set; } public bool Maximized { get; set; } public int Tab { get; set; } /// <summary>2 = with the page Audio before Generator and Unit; files without it have the numbers of version 1.1.</summary>
     public int TabOrder { get; set; } = 3; public double LeftWidth { get; set; } = 348; public double RightWidth { get; set; } = 290;
     /// <summary>The panel with the settings is open; otherwise it is a narrow strip.</summary>
     public bool LeftOpen { get; set; } = true; public bool ListOpen { get; set; } = true; public bool Results { get; set; } = true; /// <summary>Page Time: the share of the upper plot in the height, and of the waterfall in the width. Wizards: the share of the plot in the height of a result, and of the settings in its width.</summary>
@@ -137,18 +143,27 @@ public sealed class UiState
     public int PeakCount { get; set; } = 20; public SpectrumView View { get; set; } public List<Marker> Markers { get; set; } = []; /// <summary>The markers in the plot have their values beside their name.</summary>
     public bool MarkerValues { get; set; } = true; public List<LimitLine> Limits { get; set; } = []; public List<MathCurve> Maths { get; set; } = [];
     public bool ChannelAuto { get; set; } = true; public double ChannelCenter { get; set; } = 1e9; public double ChannelWidth { get; set; } = 200e3; public double ChannelSpacing { get; set; } = 200e3; public int ChannelsBeside { get; set; } = 2; public double OccupiedPercent { get; set; } = 99; public double OccupiedDown { get; set; } = 26; public int HarmonicCount { get; set; } = 5; /// <summary>The measured harmonics have an arrow in the spectrum.</summary>
-    public bool ShowHarmonics { get; set; } = true;
+    public bool ShowHarmonics { get; set; } = true; /// <summary>The tables of frequency ranges with limits, and which one is chosen.</summary>
+    /// <summary>What was wrong in the stored settings, for a message to the user.</summary>
+    [JsonIgnore] public string? Repaired { get; private set; }
+    public List<RangeTable> RangeTables { get; set; } = RangeTable.Examples(); public int RangeChosen { get; set; } public bool RangeLogX { get; set; } public double RangeRows { get; set; } = .3; public double RangeRows2 { get; set; } = .66; [JsonIgnore] public RangeTable RangeNow => RangeTables[Math.Clamp(RangeChosen, 0, RangeTables.Count - 1)];
     // ------------------------------------------------------------ time
     public List<Follow> Follows { get; set; } = [new()]; /// <summary>Length of the memory in seconds; 0 = a number of spectra (<see cref="HistoryMax"/>).</summary>
     public double HistoryTime { get; set; } = 600; public int HistoryMax { get; set; } = 2000; public double HistoryEvery { get; set; } /// <summary>The part of the memory that is shown in seconds; 0 = all.</summary>
-    public double TimeShown { get; set; } public string Colors { get; set; } = "Turbo"; /// <summary>Fixed limits of the colors of the spectrogram; NaN = automatic.</summary>
+    public ReportChoices Report { get; set; } = new();
+    public double TimeShown { get; set; } /// <summary>How much faster the memory is played than it was measured.</summary>
+    public double ReplaySpeed { get; set; } = 1; public string Colors { get; set; } = "Turbo"; /// <summary>Fixed limits of the colors of the spectrogram; NaN = automatic.</summary>
     public double MapLo { get; set; } = double.NaN; public double MapHi { get; set; } = double.NaN;
     // ------------------------------------------------------------ signal
+    /// <summary>So many seconds of records of the page Signal stay in memory; 0 = none.</summary>
+    public double SignalMemory { get; set; } = 60; /// <summary>The height of the box with the records of the memory, in pixels.</summary>
+    public double RecordsHeight { get; set; } = RecordsStart; public const double RecordsStart = 116, RecordsLeast = 92;
     public SignalView[] Views { get; set; } = [SignalView.Spectrum, SignalView.Level, SignalView.Frequency, SignalView.Report]; /// <summary>What the user knows about the signal and about the device.</summary>
     /// <summary>Run on the page Signal keeps the last record with a signal: for transmitters that are on the air only now and then.</summary>
     public bool OnlySignals { get; set; }
     public SignalKnown Known { get; set; } = new(); public DeviceKnown Device { get; set; } = new(); public WindowKind FftWindow { get; set; } = WindowKind.BlackmanHarris; public int FftSize { get; set; } = 1024; public double From { get; set; } public double To { get; set; } public double AudioLimit { get; set; } = 20e3; public bool CenterCarrier { get; set; } = true; /// <summary>The demodulated signal for the audio spectrum.</summary>
-    public IqAnalysis.Kind AudioKind { get; set; } = IqAnalysis.Kind.Fm; public Dictionary<string, bool> SignalOptions { get; set; } = [];
+    public IqAnalysis.Kind AudioKind { get; set; } = IqAnalysis.Kind.Fm; public DigitalSettings Digital { get; set; } = new(); /// <summary>What the four plots showed before the digital views; empty = nothing to put back.</summary>
+    public SignalView[] ViewsBefore { get; set; } = []; public Dictionary<string, bool> SignalOptions { get; set; } = [];
     // ------------------------------------------------------------ power
     public bool PowerBurst { get; set; } public bool Relative { get; set; } public double ReferenceDbm { get; set; } public double PowerUpper { get; set; } = double.NaN; public double PowerLower { get; set; } = double.NaN; /// <summary>The limits as they were when they were switched off.</summary>
     public double PowerUpperWas { get; set; } = double.NaN; public double PowerLowerWas { get; set; } = double.NaN; public bool PowerFrequencyTrend { get; set; }
@@ -214,14 +229,14 @@ public sealed class UiState
     public double At(ResponseCal c, double f, double level = double.NaN) => c.At(f, level) + Tables(c, f, true);
     /// <summary>Other external losses are in use now than when the reference was measured.</summary>
     public bool OtherTables(ResponseCal c) { if (c.Tables.Length != c.X.Length) return false; for (int i = 0; i < c.X.Length; i++) if (Math.Abs(Tables(c, c.X[i], false) - c.Tables[i]) > .02) return true; return false; }
-    /// <summary>A sweep of an older version can start below the input of the unit.</summary>
+    /// <summary>A sweep of an older version can start below the lowest frequency of the input.</summary>
     private static (double Start, double Stop) Above(double start, double stop) { start = Math.Max(ResponseSettings.Lowest, start); return (start, stop > start + 10 ? stop : Math.Min(2.7e9, start * 1.1 + 10)); }
     public void Check()
     {
-        Connection ??= new() { Address = 20 }; Input ??= new(); Sweep ??= new(); Sweep.Trigger ??= new(); Power ??= new(); Power.Trigger ??= new(); Signal ??= new(); Signal.Trigger ??= new(); Response ??= new(); Response.Trigger ??= new(); Generator ??= new(); Generator.List ??= []; Audio ??= new(); Audio.Check(); Corrections ??= []; Corrections.RemoveAll(c => c == null || c.F.Length != c.Loss.Length); Floors ??= []; NoiseSources ??= []; ResponseCals ??= []; ResponseCals.RemoveAll(c => c == null || c.X.Length < 2 || c.X.Length != c.Y.Length); foreach (var c in ResponseCals) { c.Others ??= []; c.Others.RemoveAll(o => o == null || o.Y.Length != c.X.Length); c.Tables ??= []; if (c.Tables.Length != c.X.Length) c.Tables = [.. c.X.Select(f => Tables(c, f, false))]; /* a reference of an older version: with the tables of now */ } Markers ??= []; Limits ??= []; Maths ??= []; Follows ??= []; Legends ??= []; Plots ??= []; Pins ??= []; Wizards ??= []; SignalOptions ??= [];
+        Connection ??= new() { Address = 20 }; Input ??= new(); Sweep ??= new(); Sweep.Trigger ??= new(); Power ??= new(); Power.Trigger ??= new(); Signal ??= new(); Signal.Trigger ??= new(); Response ??= new(); Response.Trigger ??= new(); Generator ??= new(); Generator.List ??= []; Audio ??= new(); Audio.Check(); Corrections ??= []; Corrections.RemoveAll(c => c == null || c.F.Length != c.Loss.Length); Floors ??= []; NoiseSources ??= []; ResponseCals ??= []; ResponseCals.RemoveAll(c => c == null || c.X.Length < 2 || c.X.Length != c.Y.Length); foreach (var c in ResponseCals) { c.Others ??= []; c.Others.RemoveAll(o => o == null || o.Y.Length != c.X.Length); c.Tables ??= []; if (c.Tables.Length != c.X.Length) c.Tables = [.. c.X.Select(f => Tables(c, f, false))]; /* a reference of an older version: with the tables of now */ c.Cut(); } ResponseCals.RemoveAll(c => c.X.Length < 2); Markers ??= []; Limits ??= []; Maths ??= []; Follows ??= []; Legends ??= []; Plots ??= []; Pins ??= []; Wizards ??= []; SignalOptions ??= []; Digital ??= new(); Report ??= new(); Report.Title ??= ""; Report.Notes ??= ""; if (ViewsBefore is not { Length: 4 }) ViewsBefore = []; ReplaySpeed = ReplaySpeed > 0 ? Math.Clamp(ReplaySpeed, .1, 1000) : 1; RangeTables ??= []; RangeTables.RemoveAll(t => t == null); if (RangeTables.Count == 0) RangeTables = RangeTable.Examples(); foreach (var t in RangeTables) { t.Name ??= "Ranges"; t.Note ??= ""; t.Ranges ??= []; t.Ranges.RemoveAll(r => r == null); foreach (var r in t.Ranges) r.Name ??= ""; if (t.Repair() is { Length: > 0 } wrong) { Repaired = Repaired == null ? wrong : Repaired + "\n" + wrong; Limits.RemoveAll(l => l?.Table == t.Name); } if (t.FactorF == null || t.Factor == null || t.FactorF.Length != t.Factor.Length) (t.FactorF, t.Factor) = ([], []); } RangeChosen = Math.Clamp(RangeChosen, 0, RangeTables.Count - 1);
         CalShown ??= []; ResponseAverages = Math.Clamp(ResponseAverages, 0, 500); (Response.Start, Response.Stop) = Above(Response.Start, Response.Stop); Response.Frequency = Math.Max(ResponseSettings.Lowest, Response.Frequency); foreach (string k in new[] { "filter", "amplifier", "reflection", "impedance", "mixer" }) if (Wizards.TryGetValue(k, out var own) && own != null && own.TryGetValue("start", out double from)) { bool to = own.TryGetValue("stop", out double end); var (a, b) = Above(from, to ? end : 2.7e9); own["start"] = a; if (to) own["stop"] = b; }
         PeakCount = Math.Clamp(PeakCount, 1, 200); Markers.RemoveAll(m => m == null); var used = new HashSet<int>(); foreach (var m in Markers) { m.Name ??= ""; if (m.Number < 1 || !used.Add(m.Number)) { int n = 1; while (used.Contains(n) || Markers.Any(q => q.Number == n)) n++; m.Number = n; used.Add(n); } } if (Markers.Count > 0) { var r = Reference ?? Markers[0]; foreach (var m in Markers) m.Reference = m == r; if (r.Kind == MarkerKind.Delta) r.Kind = MarkerKind.Normal; Markers.Remove(r); Markers.Insert(0, r); } Follows.RemoveAll(t => t == null); foreach (var t in Follows) if (t.Marker == 0 ? t.Kind > FollowKind.BandPower : MarkerOf(t) == null) { t.Marker = 0; if (t.Kind > FollowKind.BandPower) t.Kind = FollowKind.PeakLevel; }
-        if (Views is not { Length: 4 }) Views = [SignalView.Spectrum, SignalView.Level, SignalView.Frequency, SignalView.Report]; Known ??= new(); Device ??= new(); if (Input.Connector is not ("RF1" or "RF2" or "RF4")) Input.Connector = "RF2"; Sweep.Set(Sweep.Start, Sweep.Stop); HistoryMax = Math.Clamp(HistoryMax, 10, 50000); HistoryTime = HistoryTime > 0 ? Math.Clamp(HistoryTime, 5, 7 * 86400) : 0; TimeShown = Math.Max(0, TimeShown); if (Enr.Length != EnrF.Length || Enr.Length == 0) (EnrF, Enr) = ([10e6, 2.7e9], [15, 15]);
+        if (Views is not { Length: 4 }) Views = [SignalView.Spectrum, SignalView.Level, SignalView.Frequency, SignalView.Report]; Known ??= new(); Device ??= new(); if (Input.Connector is not ("RF1" or "RF2" or "RF4")) Input.Connector = "RF2"; Sweep.Set(Sweep.Start, Sweep.Stop); HistoryMax = Math.Clamp(HistoryMax, 10, 50000); SignalMemory = SignalMemory > 0 ? Math.Clamp(SignalMemory, 5, 3600) : 0; HistoryTime = HistoryTime > 0 ? Math.Clamp(HistoryTime, 5, 7 * 86400) : 0; TimeShown = Math.Max(0, TimeShown); if (Enr.Length != EnrF.Length || Enr.Length == 0) (EnrF, Enr) = ([10e6, 2.7e9], [15, 15]);
     }
 }
 
@@ -231,3 +246,6 @@ public static class TraceStore
     public static List<Trace> Load(string path) { try { return File.Exists(path) ? JsonSerializer.Deserialize<List<Trace>>(File.ReadAllText(path), UiState.Json) ?? [] : []; } catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { return []; } }
     public static void Save(string path, List<Trace> l) { string t = path + ".tmp"; File.WriteAllText(t, JsonSerializer.Serialize(l, new JsonSerializerOptions(UiState.Json) { WriteIndented = false })); File.Move(t, path, true); }
 }
+
+/// <summary>What was chosen for the last PDF report.</summary>
+public sealed class ReportChoices { public string Title { get; set; } = ""; public string Notes { get; set; } = ""; public bool Settings { get; set; } = true; public bool Unit { get; set; } = true; public bool Open { get; set; } = true; public bool Letter { get; set; } = !System.Globalization.RegionInfo.CurrentRegion.IsMetric; }

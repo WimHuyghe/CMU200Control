@@ -6,7 +6,7 @@
 
 [Reference](README.md) · [Help](../HELP.md)
 
-[What's this? and Help](#ref-help) · [Typing a number](#ref-numbers) · [Follow in time](#ref-follow-time) · [Limits of the axes](#ref-scale-button) · [A plot in its own window](#ref-own-window) · [Cursors](#ref-cursors) · [Colors](#ref-color-table) · [Export](#ref-export) · [Light or dark](#ref-theme) · [Setups](#ref-setup) · [Settings](#ref-settings) · [About](#ref-about) · [Status line](#ref-status) · [Panel with the settings](#ref-minimize-panel) · [Results in large type](#ref-summary) · [The box under the plot](#ref-tables)
+[What's this? and Help](#ref-help) · [Typing a number](#ref-numbers) · [Follow in time](#ref-follow-time) · [Limits of the axes](#ref-scale-button) · [A plot in its own window](#ref-own-window) · [Cursors](#ref-cursors) · [Colors](#ref-color-table) · [Export](#ref-export) · [PDF report](#ref-pdf-report) · [Light or dark](#ref-theme) · [Setups](#ref-setup) · [Settings](#ref-settings) · [About](#ref-about) · [Status line](#ref-status) · [Panel with the settings](#ref-minimize-panel) · [Results in large type](#ref-summary) · [The box under the plot](#ref-tables)
 
 <a id="ref-help"></a>
 
@@ -262,6 +262,50 @@ The files go to the folder Data beside the program, unless you choose another on
 |---|---|
 | Copy or save the numbers (CSV) or the picture | The menu: copy the picture, save it (PNG, JPEG, BMP, SVG), copy the numbers for a spreadsheet, or save them as a CSV file with all settings in its first lines. |
 
+<a id="ref-pdf-report"></a>
+
+### PDF report
+
+Makes a document of what you see: the results, the plots and the tables of the open page, and of other pages that have results. The button with the sheet at the top right is for the pages; every wizard has the same button beside its results.
+
+1. Measure, and set the plots as they must be in the report: axes, curves, markers.
+2. Press the button. Type a title and your notes: the device, the setup, the conclusion. They stay there for the next report.
+3. Choose the pages, and whether the settings and the data of the unit are added.
+4. Press "Save as PDF" and choose a name.
+
+- The plots are drawn on white paper with sharp lines, also when the program is dark.
+- **Settings**: the values in the panel at the left, as they are now.
+- **Data of the unit**: model, serial number, firmware, options and the reference. Switch it off when you give the report to somebody else and do not want to show the serial number.
+- A report that is made with the simulator tells that on its first page.
+
+When the file is still open in another program, Windows does not allow a new one with the same name: close it there first.
+
+#### Buttons
+
+| Name | What it does |
+|---|---|
+| PDF report | The results, plots and tables of this page and other pages, with the settings and your notes<br>Asks first for a title, notes, and the pages that must be in it. |
+| Close | Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it. |
+| Save as PDF | Asks for the name of the file and writes the report<br>The file is made at once; a message at the bottom tells its name and the number of pages. |
+
+#### Settings
+
+| Name | What it does |
+|---|---|
+| Title | The title at the top of the first page. Empty: the title in gray. |
+| Notes | Text under the title: the device that was measured, the setup, the conclusion.<br>It stays here for the next report. |
+| Connections | The results, plots and tables of this page, as they are now |
+| Spectrum | The results, plots and tables of this page, as they are now |
+| Time | The results, plots and tables of this page, as they are now |
+| Signal | The results, plots and tables of this page, as they are now |
+| Power | The results, plots and tables of this page, as they are now |
+| Response | The results, plots and tables of this page, as they are now |
+| Audio | The results, plots and tables of this page, as they are now |
+| Settings | The settings of these pages, as in the panel at the left |
+| Data of the unit | Model, serial number, firmware, options and the reference oscillator |
+| Paper | The size of the pages<br>Choices: A4 · Letter |
+| Open the report when it is ready | In the program that shows PDF files on this computer |
+
 <a id="ref-theme"></a>
 
 ### Light or dark
@@ -306,6 +350,7 @@ A setup never switches the output of a generator on. Curves are not in a setup: 
 - **Connect when the program starts**: uses the last interface and address.
 - **Screen of the unit on while connected**: switch it off to spare the screen. During remote control it shows only "Remote", and the measurements are not faster without it. When the program disconnects or closes, the screen is always switched on.
 - **Write all commands in the log**: only useful to find a problem with the connection. Every command and answer is written with its time.
+- **Ask before another page stops it**: the unit does one kind of measurement at a time. On: the program asks before a page with another measurement stops the present one. Off: the other page opens at once.
 - The folder buttons show where the program keeps its files: beside the program itself, so a copy on a memory stick has everything. Nothing is written in Windows.
 - **Start values**: all settings as after the first start. Stored curves and files stay.
 
@@ -322,6 +367,7 @@ A setup never switches the output of a generator on. Curves are not in a setup: 
 | Connect when the program starts | Uses the last interface and address. When the unit is off, the program tells it and waits. |
 | Screen of the unit on while connected | During remote control the unit shows its own screen Remote. Off: the screen is dark.<br>The screen is always switched on when the program disconnects or closes. |
 | Write all commands in the log | For finding faults: every command and answer with the time<br>Makes the log large: switch it off when the fault is found. |
+| Ask before another page stops it | The unit does one kind of measurement at a time. On: when you open a page that needs another one, while a spectrum, the power, the audio signals or a frequency response is being measured, the program asks if it may stop that.<br>Off: the other page opens at once. |
 
 <a id="ref-about"></a>
 
@@ -341,7 +387,7 @@ The program is free. If you like it, please make a donation to a good cause of y
 
 ### Status line
 
-The last message. Orange text is a warning. The whole text is in the tooltip, and all messages are in the log at the right. The number at the right is the speed: spectra or readings per second.
+The last message. Orange text is a warning. The whole text is in the tooltip, and all messages are in the log at the right. The number at the right is the speed: spectra, records or readings per second. On the pages Spectrum and Signal its tooltip tells what takes the time: the unit with the transfer, the calculations, or the drawing.
 
 Double click on the message when you have seen it: the line becomes empty, so the next message is easy to notice. The message stays in the log. "Clear" in the log makes this line empty too.
 
@@ -397,6 +443,7 @@ Tables with results that belong to the plot. Choose the table with the names at 
 - A click on the title of a column sorts the table. A second click turns the order round, a third one gives the normal order again. A small triangle shows the column and the direction.
 - Values are sorted with their unit, so 900 MHz comes before 1.2 GHz. Rows without a value are at the end.
 - The reference marker is always the first row, and the total of the harmonics the last one.
+- **Delete** removes the selected row of every table with rows that can be removed: markers, limit lines, ranges, steps of the list, calculated curves, external losses.
 - An export or a copy of the table has the order that you see.
 
 #### The tables of the page Spectrum
@@ -431,12 +478,14 @@ Tables with results that belong to the plot. Choose the table with the names at 
 | [To the next peak at the right](page-spectrum.md#ref-marker) | Moves the selected marker to the nearest peak with a higher frequency. |
 | [Marker to the center](page-spectrum.md#ref-marker) | Measures around this frequency<br>Then make the span smaller to look closer at this signal. |
 | [REF](page-spectrum.md#ref-marker) | Reference: all other markers are compared with the selected marker<br>The first marker is the reference by itself. The differences in the table and in the plot change at once. |
+| [Check the lines](page-spectrum.md#ref-check-lines) | Is this line real? Measures the present span three times: as it is, with about 10 dB more attenuation at the input, and once more as it is. A real signal keeps its level. A line that the receiver makes itself (harmonics and intermodulation of strong signals) changes: it gets a gray mark in the plot, and the remark in the table tells it.<br>An image frequency keeps its level too, so this check does not find it.<br>A click while it measures: stops it.<br>Takes three spectra. The signal must be steady during that time. |
 | Fit the span | Sets the span so that all channels are visible<br>Leaves a little room at both sides. |
 | [Measure](page-spectrum.md#ref-harmonics) | Measures the strongest signal of the spectrum and its harmonics, each with a narrow span. A click while it measures: stops it. |
 | [New limit line](page-spectrum.md#ref-limits) | Opens a window with a name, a kind (upper or lower) and the points: one frequency and level on each line. |
 | [Change the selected limit line (or double click in the table)](page-spectrum.md#ref-limits) | Name, kind and points. "Move all by" moves the whole line up or down. |
 | [Use the selected limit line, or switch it off](page-spectrum.md#ref-limits) | A line that is switched off is not drawn and not tested, but stays in the list. |
-| [Remove the selected limit line](page-spectrum.md#ref-limits) | Only this line. To keep it but not use it, switch it off with the other button. |
+| [Remove the selected limit line (Delete)](page-spectrum.md#ref-limits) | Only this line. To keep it but not use it, switch it off with the other button. |
+| [Limits of a range table](page-spectrum.md#ref-limit-tables) | Masks, spurious emissions, field strength. A window asks what is needed for their height in the plot: the antenna factor and the distance, or the carrier.<br>The wizard Check limits measures all ranges of such a table, also those outside the present span.<br>Also has a button "How to read limits", with a converter for dBm, dBµV and dBµV/m. |
 
 #### Settings
 
@@ -453,7 +502,7 @@ Tables with results that belong to the plot. Choose the table with the names at 
 | [Power inside](page-spectrum.md#ref-occupied-bandwidth) | Range: 1 … 99.99 %<br>The occupied bandwidth holds this part of the power; normally 99 % |
 | [Width at −](page-spectrum.md#ref-occupied-bandwidth) | Range: 0.5 … 100 dB<br>Width between the points that are this much below the top; 26 dB is usual |
 | [Up to number](page-spectrum.md#ref-harmonics) | Range: 2 … 20<br>Highest harmonic; above 2.7 GHz nothing can be measured |
-| [Show in the spectrum](page-spectrum.md#ref-harmonics) | An orange arrow in the plot at the signal and at every measured harmonic, with its level: H2 is the second harmonic. Only the ones inside the span are visible. |
+| [Show in the spectrum](page-spectrum.md#ref-harmonics) | An orange arrow in the plot at the signal and at every measured harmonic, with its level: H2 is the second harmonic. Only the ones inside the span are visible.<br>Click again to take them away. |
 
 #### Table
 

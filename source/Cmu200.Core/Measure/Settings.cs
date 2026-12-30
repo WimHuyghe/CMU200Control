@@ -18,15 +18,27 @@ public sealed class SweepSettings
     [System.Text.Json.Serialization.JsonIgnore] public int FixedParts { get; set; }
     public double Center => (Start + Stop) / 2; public double Span => Stop - Start;
     /// <summary>The narrowest resolution bandwidth for this span: a spectrum has never more than 50 sweeps of 560 points.</summary>
-    public double SmallestRbw => FixedParts > 0 ? Cmu.MinRbw(Span / FixedParts) : Cmu.SmallestRbw(Span);
-    public double UsedRbw => AutoRbw ? Cmu.AutoRbw(Span / Math.Max(1, FixedParts)) : Math.Max(Rbw, SmallestRbw);
+    public double SmallestRbw => Math.Max(FromRecords ? LowRange.Narrowest : 0, FixedParts > 0 ? Cmu.MinRbw(Span / FixedParts) : Cmu.SmallestRbw(Span));
+    public double UsedRbw => AutoRbw ? FromRecords ? LowRange.AutoRbw(Span / Math.Max(1, FixedParts)) : Cmu.AutoRbw(Span / Math.Max(1, FixedParts)) : Rbw == LowRange.Emi && FromRecords && SmallestRbw <= Rbw ? Rbw : Math.Max(Rbw == LowRange.Emi ? 1e4 : Rbw, SmallestRbw);
+    /// <summary>The unit cannot sweep below 10 MHz: the program makes that part of the spectrum from I/Q records.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool Low => Start < LowRange.Edge || FromRecords;
+    /// <summary>The whole spectrum comes from I/Q records: it begins below 10 MHz and ends at 30 MHz at most, or it needs the filter of 9 kHz, which the unit does not have.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool FromRecords => Stop <= LowRange.Top && (Start < LowRange.Edge || !AutoRbw && Rbw == LowRange.Emi);
+    /// <summary>The records for the part below 10 MHz.</summary>
+    public LowRange.Plan Records() => LowRange.For(Start, FromRecords ? Stop : LowRange.Edge, UsedRbw);
+    /// <summary>The same spectrum with another resolution bandwidth; 0 = automatic.</summary>
+    public SweepSettings With(double rbw) { var s = Copy(); (s.AutoRbw, s.Rbw) = (rbw <= 0, rbw > 0 ? rbw : s.Rbw); return s; }
+    /// <summary>The frequencies of all points at equal distances, and how many of them come from I/Q records.</summary>
+    public (double[] X, int Low) Grid() { int n = Points, low = !Low ? 0 : FromRecords ? n : n - Parts * Cmu.SpectrumPoints; var x = new double[n]; for (int i = 0; i < n; i++) x[i] = Start + Span * i / (n - 1); return (x, low); }
     /// <summary>Number of sweeps of the unit that are put beside each other: span / resolution bandwidth gives the points, each sweep has 560 of them.</summary>
-    public int Parts => FixedParts > 0 ? FixedParts : Cmu.PartsFor(Span, UsedRbw);
-    public int Points => Parts * Cmu.SpectrumPoints; public double Step => Span / Parts / (Cmu.SpectrumPoints - 1); public Detector UsedDetector => !AutoDetector ? Detector : Step > .7 * UsedRbw ? Detector.Peak : Detector.Rms;
+    public int Parts => FixedParts > 0 ? FixedParts : FromRecords ? Cmu.PartsFor((UsedRbw == LowRange.Emi ? 7.5 : 5) * Span, UsedRbw) /* more points cost no time there; a line between two of them reads at most 0.15 dB too low, or 0.4 dB when the number of points is at its end */ : Cmu.PartsFor(Low ? Stop - LowRange.Edge : Span, UsedRbw);
+    public int Points { get { int n = Parts * Cmu.SpectrumPoints; if (!Low || FromRecords) return n; /* the sweeps must begin exactly at a point: so many points in all that there are n of them above 10 MHz */ double part = (LowRange.Edge - Start) / Span; for (int k = Math.Max(n, (int)(n / (1 - part)) - 2); ; k++) if (k - (int)Math.Ceiling(part * (k - 1) - 1e-9) >= n) return k; } }
+    public double Step => Low ? Span / (Points - 1) : Span / Parts / (Cmu.SpectrumPoints - 1); public Detector UsedDetector => !AutoDetector ? Detector : Step > .7 * UsedRbw ? Detector.Peak : Detector.Rms;
     /// <summary>How long one spectrum takes, in seconds.</summary>
-    public double Seconds => Cmu.SpectrumTime(Span, UsedRbw, Parts);
+    public double Seconds => FromRecords ? Records().Seconds : Low ? .15 /* from records to sweeps and back */ + Records().Seconds + Cmu.SpectrumTime(Stop - LowRange.Edge, UsedRbw, Parts) : Cmu.SpectrumTime(Span, UsedRbw, Parts); /// <summary>Time from spectrum to spectrum while the measurement runs, in seconds.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public double Every => Trigger.On || Low ? Seconds : Cmu.UsualTime(Span, UsedRbw, Parts);
     /// <summary>Moves the span inside the range of the unit. A resolution bandwidth that is too narrow for the new span becomes wider.</summary>
-    public void Set(double start, double stop) { if (stop < start) (start, stop) = (stop, start); double s = Math.Clamp(stop - start, 100, 2.69e9), c = (start + stop) / 2; start = c - s / 2; if (start < 10e6) start = 10e6; if (start + s > 2.7e9) start = 2.7e9 - s; (Start, Stop) = (Math.Round(start), Math.Round(start + s)); if (FixedParts == 0) Rbw = Math.Max(Rbw, SmallestRbw); }
+    public void Set(double start, double stop) { if (stop < start) (start, stop) = (stop, start); double s = Math.Clamp(stop - start, 100, LowRange.Widest), c = (start + stop) / 2; start = c - s / 2; if (start < LowRange.Lowest) start = LowRange.Lowest; if (start + s > LowRange.Highest) start = LowRange.Highest - s; (Start, Stop) = (Math.Round(start), Math.Round(start + s)); if (FixedParts == 0) Rbw = Math.Max(Rbw, SmallestRbw); }
 }
 /// <summary>How far a spectrum is. <paramref name="Left"/> = seconds until it is complete; <paramref name="Got"/> = points that are measured, X and Y are only there after a new part.</summary>
 public sealed record SweepProgress(double Done, double Left, int Part, int Parts, string Stage, int Got = 0, double[]? X = null, double[]? Y = null, double Rbw = 0, Detector Detector = Detector.Rms, double Level = 0);
@@ -59,8 +71,8 @@ public enum ResponseJob { Transmission, Reflection, LevelSweep }
 /// <summary>The frequency response analyzer: the generator steps and the selective power meter follows.</summary>
 public sealed class ResponseSettings
 {
-    /// <summary>The first frequency of a response: the generator can go lower, but the input of the unit starts here.</summary>
-    public const double Lowest = 10e6;
+    /// <summary>The first frequency of a response. Below 10 MHz the program corrects the levels of the receiver and the generator (<see cref="LowRange"/>).</summary>
+    public const double Lowest = LowRange.Lowest;
     public ResponseJob Job { get; set; } public double Start { get; set; } = 100e6; public double Stop { get; set; } = 2.2e9; public int Points { get; set; } = 201; public bool Log { get; set; } public double Level { get; set; } = -10; public double Bandwidth { get; set; } = 1e5; public double DwellMs { get; set; } public int Averages { get; set; } = 1; public bool AutoRange { get; set; } = true;
     /// <summary>The receiver measures at Factor × generator frequency + Offset (a negative result is mirrored).</summary>
     public double Factor { get; set; } = 1; public double Offset { get; set; }
@@ -78,8 +90,11 @@ public sealed class ResponseData { public required double[] X; public required d
 public sealed class MeasureSetup
 {
     public InputSettings Input = new(); public SweepSettings Sweep = new(); public PowerSettings Power = new(); public SignalSettings Signal = new(); public ResponseSettings Response = new(); public GeneratorSettings Generator = new(); public AudioSettings Audio = new(); public Correction[] Corrections = []; /// <summary>Error of the reference oscillator in parts per million: all frequencies are corrected for it.</summary>
-    public double Ppm; public double IOffset, QOffset;
+    public double Ppm; public double IOffset, QOffset; /// <summary>Another setup with the same settings objects.</summary>
+    public MeasureSetup Copy() => (MeasureSetup)MemberwiseClone();
     /// <summary>Loss between the connector and the measuring point according to the tables.</summary>
     public double Loss(bool input, string connector, double f) { double s = 0; foreach (var c in Corrections) if (c.For(input, connector)) s += c.At(f); return s; }
+    /// <summary>What the first generator must give more than the level that is wanted: the external loss according to the tables, and what it gives too little below 300 kHz.</summary>
+    public double Extra(string output, double f) => Loss(false, output, f) + LowRange.Weak(f);
     public bool HasTable(bool input, string connector) => Corrections.Any(c => c.For(input, connector));
 }

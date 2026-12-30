@@ -5,7 +5,7 @@
 
 namespace Cmu200.Core.Dsp;
 
-/// <summary>What a direct connection looks like: two good cables give a small loss that grows smoothly with the frequency. Below 10 MHz the unit is not specified, so nothing is judged there.</summary>
+/// <summary>What a direct connection looks like: two good cables give a small loss that grows smoothly with the frequency. Below 10 MHz the unit is not specified, so nothing is judged there when the range goes far above it.</summary>
 public static class DirectCheck
 {
     /// <param name="Least">The smallest loss in dB, and where.</param><param name="Most">The largest loss.</param>
@@ -13,11 +13,12 @@ public static class DirectCheck
     /// <param name="Change">The largest difference from the earlier calibration in dB (negative = more loss now); NaN = there is none for this range.</param>
     /// <param name="Rise">How much less loss there is at the highest than at the lowest frequency, in dB: a cable has more loss there, so a large value means a contact that does not touch. NaN = too few points.</param>
     public sealed record Result(double Least, double LeastAt, double Most, double MostAt, double Mean, double Bump, double BumpAt, double Change, double ChangeAt, double Rise);
-    public const double LowestJudged = 10.5e6;
+    /// <summary>The first frequency that is judged, for a range that ends at <paramref name="highest"/>. A range that is completely low is judged as a whole: its levels are corrected.</summary>
+    public static double LowestJudged(double highest) => highest <= Instrument.LowRange.Top ? 0 : 10.5e6;
     /// <param name="y">Level at the input minus the level of the generator, in dB.</param><param name="before">The earlier calibration at a frequency; NaN = not measured there.</param>
     public static Result? Judge(double[] x, double[] y, Func<double, double>? before = null)
     {
-        int[] use = [.. Enumerable.Range(0, Math.Min(x.Length, y.Length)).Where(i => double.IsFinite(y[i]) && x[i] >= LowestJudged)]; if (use.Length == 0) use = [.. Enumerable.Range(0, Math.Min(x.Length, y.Length)).Where(i => double.IsFinite(y[i]))]; if (use.Length == 0) return null;
+        double from = LowestJudged(x.DefaultIfEmpty(0).Max()); int[] use = [.. Enumerable.Range(0, Math.Min(x.Length, y.Length)).Where(i => double.IsFinite(y[i]) && x[i] >= from)]; if (use.Length == 0) use = [.. Enumerable.Range(0, Math.Min(x.Length, y.Length)).Where(i => double.IsFinite(y[i]))]; if (use.Length == 0) return null;
         int hi = use.MaxBy(i => y[i]), lo = use.MinBy(i => y[i]); double bump = double.NaN, bumpAt = double.NaN, change = double.NaN, changeAt = double.NaN, rise = double.NaN;
         if (use.Length >= 10) { double[] fx = [.. use.Select(i => x[i])], fy = [.. use.Select(i => y[i])], s = Smooth(fx, fy); int k = Enumerable.Range(0, s.Length).MaxBy(i => Math.Abs(fy[i] - s[i])); (bump, bumpAt) = (fy[k] - s[k], fx[k]); rise = s[^1] - s[0]; }
         if (before != null) foreach (int i in use) { double d = y[i] - before(x[i]); if (double.IsFinite(d) && !(Math.Abs(d) <= Math.Abs(change))) (change, changeAt) = (d, x[i]); }

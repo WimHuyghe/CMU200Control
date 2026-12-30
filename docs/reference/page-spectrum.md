@@ -6,13 +6,13 @@
 
 [Reference](README.md) · [Help](../HELP.md)
 
-[Spectrum](#ref-tab-spectrum) · [Settings of the spectrum](#ref-spectrum-settings) · [Center and span](#ref-span) · [Resolution](#ref-rbw) · [Progress](#ref-progress) · [Detector](#ref-detector) · [Statistics of](#ref-statistics) · [Smooth](#ref-smooth) · [Persistence](#ref-persistence) · [Logarithmic frequency](#ref-log-scale) · [Unit of the level](#ref-level-unit) · [Peaks](#ref-peak-marks) · [Markers](#ref-marker) · [Channel power](#ref-channel-power) · [Bandwidth](#ref-occupied-bandwidth) · [Harmonics](#ref-harmonics) · [Limit lines](#ref-limits) · [Peak](#ref-tile-peak) · [Level](#ref-tile-level) · [Noise floor](#ref-tile-floor) · [Total power](#ref-tile-total) · [Occupied band](#ref-tile-occupied) · [Noise distance](#ref-tile-snr)
+[Spectrum](#ref-tab-spectrum) · [Below 10 MHz](#ref-low-range) · [Settings of the spectrum](#ref-spectrum-settings) · [Center and span](#ref-span) · [Resolution](#ref-rbw) · [Progress](#ref-progress) · [Detector](#ref-detector) · [Statistics of](#ref-statistics) · [Smooth](#ref-smooth) · [Persistence](#ref-persistence) · [Logarithmic frequency](#ref-log-scale) · [Unit of the level](#ref-level-unit) · [Peaks](#ref-peak-marks) · [Check the lines](#ref-check-lines) · [Markers](#ref-marker) · [Channel power](#ref-channel-power) · [Bandwidth](#ref-occupied-bandwidth) · [Harmonics](#ref-harmonics) · [Limit lines](#ref-limits) · [Limits of a range table](#ref-limit-tables) · [How to read limits](#ref-reading-limits) · [Peak](#ref-tile-peak) · [Level](#ref-tile-level) · [Noise floor](#ref-tile-floor) · [Total power](#ref-tile-total) · [Occupied band](#ref-tile-occupied) · [Noise distance](#ref-tile-snr)
 
 <a id="ref-tab-spectrum"></a>
 
 ### Spectrum
 
-The level against frequency, from 10 MHz to 2.7 GHz. Every point stands for the power that comes through a narrow filter at that frequency.
+The level against frequency, from 100 kHz to 2.7 GHz. Every point stands for the power that comes through a narrow filter at that frequency.
 
 #### Quick start
 
@@ -31,12 +31,14 @@ The level against frequency, from 10 MHz to 2.7 GHz. Every point stands for the 
 | Sidebands of AM, 1 kHz | 10 kHz | 50 Hz | Now |
 | Weak signal in the noise | 100 kHz | 300 Hz | Average |
 | Interference that comes and goes | Its band | Automatic | Maximum and [Persistence](#ref-persistence) |
+| Short wave: which stations are there? | 100 kHz to 30 MHz | 9 kHz or less | Now, [below 10 MHz](#ref-low-range) |
+| Is this device below the limits? | Its ranges | As the rule asks | Table [Limits](#ref-limits), or the [Check limits](wizards.md#ref-wizard-limits) |
 
 #### Data sheet
 
 |  | Value |
 |---|---|
-| Frequency | 10 MHz to 2.7 GHz |
+| Frequency | 10 MHz to 2.7 GHz; the program adds [100 kHz to 10 MHz](#ref-low-range) |
 | Resolution | 10 Hz to 1 MHz in steps of 1, 2, 3, 5 |
 | Points of one sweep | 560 (the program puts up to 50 sweeps beside each other) |
 | Noise, at 1 kHz resolution | 100 dB below the level setting (95 dB above 2.2 GHz) |
@@ -158,6 +160,37 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 | Generator at this frequency | Gives generator 1 this frequency. It does not start the generator. |
 | Help: mouse navigation and zoom shortcuts… | A small window with everything that the mouse and the keys do in a plot. |
 
+<a id="ref-low-range"></a>
+
+### Below 10 MHz
+
+The spectrum analyzer in the unit starts at 10 MHz, but its receiver works down to 100 kHz. The program uses that: it takes I/Q records beside each other, calculates the spectrum from them, corrects the level, and joins it to the sweep above 10 MHz. You choose the range as usual, for example 100 kHz to 30 MHz.
+
+| Range | Resolution | One spectrum takes about |
+|---|---|---|
+| 100 kHz to 10 MHz | 30 kHz | 0.3 s |
+| 100 kHz to 10 MHz | 1 kHz | 1.4 s |
+| 7.0 to 7.2 MHz | Automatic | 0.15 s |
+| 100 kHz to 2.7 GHz | 1 MHz | 1.6 s |
+
+#### How accurate?
+
+The maker does not specify this range. The receiver becomes less sensitive to low frequencies: 0.5 dB at 5 MHz, 1.7 dB at 1 MHz, 3 dB at 200 kHz, 5.5 dB at 100 kHz. The program corrects this with values that were measured on one unit, at RF 2 and RF 4 IN; RF 1 uses those of RF 2. There the result was within about 0.5 dB. Another unit can differ more, mostly below 500 kHz.
+
+#### Good to know
+
+- **No filter in front of the receiver.** Everything that the antenna gives arrives at the mixer together. A strong station can disturb the others or make lines that do not exist: put an attenuator in front, or a filter, and use [Check the lines](#ref-check-lines).
+- **Resolution**: from 20 Hz. Up to 30 MHz there is also 9 kHz, the filter for conducted emission (EMI).
+- There is no quasi-peak detector. The detector Peak hardly ever reads less than that, so it is on the safe side.
+- The receiver has a weak line of its own near 134 kHz.
+- The other pages that receive one frequency, Signal and Power, use the same correction. The page [Response](page-response.md#ref-tab-response) also works from 100 kHz.
+
+#### Use it for
+
+- Short-wave, medium-wave and long-wave stations, with an antenna at RF 4 IN or RF 2.
+- Harmonics of a transmitter on 80 m, with enough attenuation.
+- What a switching power supply sends back into the mains, with a LISN: see [Check limits](wizards.md#ref-wizard-limits).
+
 <a id="ref-spectrum-settings"></a>
 
 ### Settings of the spectrum
@@ -176,19 +209,19 @@ Start with everything at Automatic: it gives a fast and clear picture. Change on
 | Name | What it does |
 |---|---|
 | [Center at the highest peak](#ref-span) | The strongest signal in the span moves to the middle; the span stays the same. Press it again after a smaller span: it becomes more accurate each time. |
-| [Half a span up](#ref-span) | What was at the right edge comes to the middle, so nothing is skipped when you search through a band. |
-| [Half a span down](#ref-span) | What was at the left edge comes to the middle, so nothing is skipped when you search through a band. |
+| [Half a span lower (left arrow key; with Shift a tenth of the span)](#ref-span) | The keys work when no field has the keyboard: a click in a plot is enough.<br>What was at the left edge comes to the middle, so nothing is skipped when you search through a band. |
+| [Half a span higher (right arrow key; with Shift a tenth of the span)](#ref-span) | The keys work when no field has the keyboard: a click in a plot is enough.<br>What was at the right edge comes to the middle, so nothing is skipped when you search through a band. |
 | [Span](#ref-span) | Measures only the part that is visible in the plot<br>Zoom in on a signal with the wheel first, then press this: the whole sweep is used for that part, with a finer resolution. |
 
 #### Settings
 
 | Name | What it does |
 |---|---|
-| [Center](#ref-span) | Range: 10 MHz … 2.7 GHz<br>Center frequency |
-| [Span](#ref-span) | Range: 100 Hz … 2.69 GHz<br>Width of the spectrum, 100 Hz to 2.69 GHz. When the new span does not fit around the center frequency, the center moves as little as possible.<br>Choices: 1 kHz · 2 kHz · 5 kHz · 10 kHz · 20 kHz · 50 kHz … Full: 10 MHz to 2.7 GHz |
-| [Start](#ref-span) | Range: 10 MHz … 2.7 GHz<br>First frequency |
-| [Stop](#ref-span) | Range: 10 MHz … 2.7 GHz<br>Last frequency |
-| [Resolution](#ref-rbw) | Resolution bandwidth: the width of the filter, with the time for one spectrum of the present span.<br>Narrow: less noise and lines close together are separate, but slower.<br>Span / resolution bandwidth is the number of points, at most 28000. So 10 Hz is possible up to a span of 280 kHz, 100 Hz up to 2.8 MHz.<br>Choices: Automatic · 100 kHz · 200 kHz · 300 kHz · 500 kHz · 1 MHz |
+| [Center](#ref-span) | Range: 100 kHz … 2.7 GHz<br>Center frequency. Below 10 MHz the unit cannot sweep: there the program calculates the spectrum from I/Q records and corrects the level, which is less exact than above 10 MHz, mostly below 500 kHz. There is no filter in front of the receiver: a strong station disturbs the others. |
+| [Span](#ref-span) | Range: 100 Hz … 2.6999 GHz<br>Width of the spectrum, 100 Hz to 2.6999 GHz. When the new span does not fit around the center frequency, the center moves as little as possible.<br>Choices: 1 kHz · 2 kHz · 5 kHz · 10 kHz · 20 kHz · 50 kHz … Full: 100 kHz to 2.7 GHz |
+| [Start](#ref-span) | Range: 100 kHz … 2.7 GHz<br>First frequency. Below 10 MHz the unit cannot sweep: there the program calculates the spectrum from I/Q records and corrects the level, which is less exact than above 10 MHz, mostly below 500 kHz. There is no filter in front of the receiver: a strong station disturbs the others. |
+| [Stop](#ref-span) | Range: 100 kHz … 2.7 GHz<br>Last frequency |
+| [Resolution](#ref-rbw) | Resolution bandwidth: the width of the filter, with the time for one spectrum of the present span.<br>Narrow: less noise and lines close together are separate, but slower.<br>Span / resolution bandwidth is the number of points, at most 28000. So 10 Hz is possible up to a span of 280 kHz, 100 Hz up to 2.8 MHz. Below 10 MHz the narrowest one is 20 Hz.<br>9 kHz, up to 30 MHz, is the filter for conducted emissions: its width is the one at 6 dB, as the EMI rules (CISPR 16) want it.<br>Choices: Automatic · 100 kHz · 200 kHz · 300 kHz · 500 kHz · 1 MHz |
 | [Detector](#ref-detector) | What a point shows of the values in its part of the span. Automatic: RMS, but Peak when the points are further apart than the resolution, because RMS shows lines too low there. RMS is right for noise, channel power and modulated signals; Peak also catches short pulses and reads noise about 7 dB higher.<br>Choices: Automatic · RMS: average power · Peak: highest value |
 | [Statistics of](#ref-statistics) | The spectra that the curves Minimum, Maximum, Average and Envelope and the persistence are made of: the last ones, or all since the reset. In gray: about how long that many spectra take with the present settings.<br>Choices: All since the reset · 5 spectra · 10 spectra · 20 spectra · 50 spectra · 100 spectra · 200 spectra · 500 spectra |
 | [Smooth](#ref-smooth) | Range: 1 … 201<br>Smoothing over neighboring points, 1 = off. A narrow line becomes lower and wider. |
@@ -198,13 +231,13 @@ Start with everything at Automatic: it gives a fast and clear picture. Change on
 
 ### Center and span
 
-The span is the width of the spectrum: choose a usual value from the list, or type any value from 100 Hz to 2.69 GHz.
+The span is the width of the spectrum: choose a usual value from the list, or type any value from 100 Hz to 2.7 GHz.
 
-- **Center**: the arrows up and down move it by half a span, so what was at the edge comes to the middle. The icon with the wave puts the strongest signal in the middle.
+- **Center**: the arrows left and right of it move it by half a span, so what was at the edge comes to the middle. The keys left and right do the same, with Shift a tenth of the span. The keys up and down make the span half or twice as large. The icon with the wave puts the strongest signal in the middle.
 - **Span**: the icon with the magnifying glass takes over the part that is visible in the plot.
 - **Start and stop**: the same thing in another way.
 
-When a span does not fit around the center, the center moves, but only as far as needed. So "full" always gives 10 MHz to 2.7 GHz. When the present resolution is too narrow for a wider span, it becomes wider; the status line tells it.
+When a span does not fit around the center, the center moves, but only as far as needed. The list has two full spans: 100 kHz to 2.7 GHz, and 10 MHz to 2.7 GHz, which is faster because the unit does it alone (see [Below 10 MHz](#ref-low-range)). When the present resolution is too narrow for a wider span, it becomes wider; the status line tells it.
 
 #### Which span?
 
@@ -216,6 +249,7 @@ When a span does not fit around the center, the center moves, but only as far as
 | The whole FM band | 87.5 to 108 MHz as start and stop |
 | A Wi-Fi channel | 50 MHz |
 | Harmonics of 145 MHz | 100 MHz to 1 GHz as start and stop |
+| Short wave | 100 kHz to 30 MHz as start and stop |
 
 A rule: 3 to 10 times the width of the signal. Then you see the signal and the noise beside it.
 
@@ -226,18 +260,18 @@ A number without a letter is in Hz: type 100M for 100 MHz.
 | Name | What it does |
 |---|---|
 | Center at the highest peak | The strongest signal in the span moves to the middle; the span stays the same. Press it again after a smaller span: it becomes more accurate each time. |
-| Half a span up | What was at the right edge comes to the middle, so nothing is skipped when you search through a band. |
-| Half a span down | What was at the left edge comes to the middle, so nothing is skipped when you search through a band. |
+| Half a span lower (left arrow key; with Shift a tenth of the span) | The keys work when no field has the keyboard: a click in a plot is enough.<br>What was at the left edge comes to the middle, so nothing is skipped when you search through a band. |
+| Half a span higher (right arrow key; with Shift a tenth of the span) | The keys work when no field has the keyboard: a click in a plot is enough.<br>What was at the right edge comes to the middle, so nothing is skipped when you search through a band. |
 | Span | Measures only the part that is visible in the plot<br>Zoom in on a signal with the wheel first, then press this: the whole sweep is used for that part, with a finer resolution. |
 
 #### Settings
 
 | Name | What it does |
 |---|---|
-| Center | Range: 10 MHz … 2.7 GHz<br>Center frequency |
-| Span | Range: 100 Hz … 2.69 GHz<br>Width of the spectrum, 100 Hz to 2.69 GHz. When the new span does not fit around the center frequency, the center moves as little as possible.<br>Choices: 1 kHz · 2 kHz · 5 kHz · 10 kHz · 20 kHz · 50 kHz … Full: 10 MHz to 2.7 GHz |
-| Start | Range: 10 MHz … 2.7 GHz<br>First frequency |
-| Stop | Range: 10 MHz … 2.7 GHz<br>Last frequency |
+| Center | Range: 100 kHz … 2.7 GHz<br>Center frequency. Below 10 MHz the unit cannot sweep: there the program calculates the spectrum from I/Q records and corrects the level, which is less exact than above 10 MHz, mostly below 500 kHz. There is no filter in front of the receiver: a strong station disturbs the others. |
+| Span | Range: 100 Hz … 2.6999 GHz<br>Width of the spectrum, 100 Hz to 2.6999 GHz. When the new span does not fit around the center frequency, the center moves as little as possible.<br>Choices: 1 kHz · 2 kHz · 5 kHz · 10 kHz · 20 kHz · 50 kHz … Full: 100 kHz to 2.7 GHz |
+| Start | Range: 100 kHz … 2.7 GHz<br>First frequency. Below 10 MHz the unit cannot sweep: there the program calculates the spectrum from I/Q records and corrects the level, which is less exact than above 10 MHz, mostly below 500 kHz. There is no filter in front of the receiver: a strong station disturbs the others. |
+| Stop | Range: 100 kHz … 2.7 GHz<br>Last frequency |
 
 <a id="ref-rbw"></a>
 
@@ -263,7 +297,9 @@ The resolution bandwidth is the width of the filter that moves over the spectrum
 
 The list shows how long one spectrum of the present span takes with every bandwidth. The number of points is span / resolution, so no signal can be missed between two points. The CMU measures 560 points in one sweep; the program puts up to 50 sweeps beside each other: 28000 points.
 
-That is why a narrow bandwidth is only possible with a small span: 10 Hz up to 280 kHz, 100 Hz up to 2.8 MHz, 1 kHz up to 28 MHz, 100 kHz for the full span. Other values are not in the list.
+That is why a narrow bandwidth is only possible with a small span: 10 Hz up to 280 kHz, 100 Hz up to 2.8 MHz, 1 kHz up to 28 MHz, 100 kHz for the full span. Other values are not in the list. Below 10 MHz the narrowest one is 20 Hz.
+
+**9 kHz** is there up to 30 MHz: the filter that the rules for conducted emission (EMI) ask for, measured at −6 dB.
 
 Automatic takes a bandwidth that gives a fast and clear picture. The chosen value is at the right in gray.
 
@@ -281,7 +317,7 @@ Automatic takes a bandwidth that gives a fast and clear picture. The chosen valu
 
 | Name | What it does |
 |---|---|
-| Resolution | Resolution bandwidth: the width of the filter, with the time for one spectrum of the present span.<br>Narrow: less noise and lines close together are separate, but slower.<br>Span / resolution bandwidth is the number of points, at most 28000. So 10 Hz is possible up to a span of 280 kHz, 100 Hz up to 2.8 MHz.<br>Choices: Automatic · 100 kHz · 200 kHz · 300 kHz · 500 kHz · 1 MHz |
+| Resolution | Resolution bandwidth: the width of the filter, with the time for one spectrum of the present span.<br>Narrow: less noise and lines close together are separate, but slower.<br>Span / resolution bandwidth is the number of points, at most 28000. So 10 Hz is possible up to a span of 280 kHz, 100 Hz up to 2.8 MHz. Below 10 MHz the narrowest one is 20 Hz.<br>9 kHz, up to 30 MHz, is the filter for conducted emissions: its width is the one at 6 dB, as the EMI rules (CISPR 16) want it.<br>Choices: Automatic · 100 kHz · 200 kHz · 300 kHz · 500 kHz · 1 MHz |
 
 <a id="ref-progress"></a>
 
@@ -492,7 +528,7 @@ A broad signal with ripple on its top, for example FM: when the ripple is smalle
 
 The texts are vertical, so peaks that are close to each other all have one. A thin line goes from the text to its arrow when there was no place straight above it.
 
-The remark in the table tells which lines the receiver may have made itself: harmonics, mirror signals, and lines at a fixed distance. Check them with the [attenuator](measuring.md#ref-input-attenuation).
+The remark in the table tells which lines the receiver may have made itself: harmonics, mirror signals, and lines at a fixed distance. [Check the lines](#ref-check-lines) finds out.
 
 #### Buttons
 
@@ -507,6 +543,39 @@ The remark in the table tells which lines the receiver may have made itself: har
 | At most | Range: 1 … 200<br>So many peaks are in the table and get an arrow in the plot: the highest ones |
 | Above valleys | Range: 0.5 … 60 dB<br>A peak must stand this much above the valleys at both sides, and above the noise floor.<br>Smaller ripple on a broad signal does not count: the signal is then one peak, at its center. |
 | Threshold | Range: −250 … 60 dBm<br>Peaks below this level are left out |
+
+<a id="ref-check-lines"></a>
+
+### Check the lines
+
+Is this line real, or does the receiver make it itself? Strong signals make harmonics and intermodulation in the first mixer. These change much more than the signal when it gets weaker, and that is what this button uses.
+
+1. Set the span so that the lines you doubt are in it, and make the signal steady.
+2. Press "Check the lines". The program measures three spectra: as it is, with about 10 dB more attenuation at the input, and once more as it is.
+3. Read the remark in the table Peaks. Lines that the receiver makes get a gray mark in the plot.
+
+| Remark | Meaning |
+|---|---|
+| Real: keeps its level | The line comes from outside |
+| Made by the receiver | It changed with the attenuation: a harmonic or intermodulation of a stronger signal |
+| Changes by itself: cannot tell | The first and the third spectrum are different: the signal is not steady |
+| Too close to the noise to tell | Take a narrower resolution, or a smaller span |
+
+The result stays as long as the settings of the input are the same; the button with the bin removes it.
+
+#### What it does not find
+
+An image frequency keeps its level like a real signal, because the mixer handles it in the same way. To find one: put a filter in front of the input, or look whether the signal is where you know it must be.
+
+#### When lines are made by the receiver
+
+Choose [Low distortion](measuring.md#ref-input-attenuation), a higher [highest level](measuring.md#ref-input-level), or an attenuator in front of the input. When the strong signal is outside the span, a filter that takes it away is better.
+
+#### Buttons
+
+| Name | What it does |
+|---|---|
+| Check the lines | Is this line real? Measures the present span three times: as it is, with about 10 dB more attenuation at the input, and once more as it is. A real signal keeps its level. A line that the receiver makes itself (harmonics and intermodulation of strong signals) changes: it gets a gray mark in the plot, and the remark in the table tells it.<br>An image frequency keeps its level too, so this check does not find it.<br>A click while it measures: stops it.<br>Takes three spectra. The signal must be steady during that time. |
 
 <a id="ref-marker"></a>
 
@@ -677,7 +746,7 @@ Remember the highest power of the input before you connect a transmitter: see [C
 | Name | What it does |
 |---|---|
 | Up to number | Range: 2 … 20<br>Highest harmonic; above 2.7 GHz nothing can be measured |
-| Show in the spectrum | An orange arrow in the plot at the signal and at every measured harmonic, with its level: H2 is the second harmonic. Only the ones inside the span are visible. |
+| Show in the spectrum | An orange arrow in the plot at the signal and at every measured harmonic, with its level: H2 is the second harmonic. Only the ones inside the span are visible.<br>Click again to take them away. |
 
 <a id="ref-limits"></a>
 
@@ -690,6 +759,8 @@ The spectrum must stay below (or above) a line. The tile shows Pass or FAIL, wit
 - Type points: a frequency and a level on each line, for example \`88M -40\`. Between two points the line is straight. A table from a spreadsheet can be pasted.
 - Or from a stored curve: right mouse button in the list, "Make a limit line of it…". With a distance of 3 dB a good device becomes the limit for all other ones.
 - "Move all by" moves a line up or down.
+- Or from a [range table](#ref-limit-tables): masks, spurious emissions and field strength, with the right height in the plot.
+- **Goes along with the carrier**: the line of a mask moves with the strongest signal, in frequency and in level. Without it the line stands still.
 
 A click on a line in the table selects it, a second click selects nothing: then the red of a FAIL is easy to see.
 
@@ -714,7 +785,7 @@ Put the attenuator that is needed for this transmitter in [External loss](measur
 | New limit line | Opens a window with a name, a kind (upper or lower) and the points: one frequency and level on each line. |
 | Change the selected limit line (or double click in the table) | Name, kind and points. "Move all by" moves the whole line up or down. |
 | Use the selected limit line, or switch it off | A line that is switched off is not drawn and not tested, but stays in the list. |
-| Remove the selected limit line | Only this line. To keep it but not use it, switch it off with the other button. |
+| Remove the selected limit line (Delete) | Only this line. To keep it but not use it, switch it off with the other button. |
 | Move | Adds this to all levels |
 | Close | Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it. |
 
@@ -727,6 +798,91 @@ Put the attenuator that is needed for this transmitter in [External loss](measur
 | Sound when the limit is passed | A short tone at every change from Pass to FAIL: you do not have to look at the screen while you adjust a device. |
 | Table | One point on each line: frequency and level in dBm, for example<br>100 MHz 0.35<br>2.7 GHz 1.8<br>A table from a spreadsheet can be pasted; a number without unit is in Hz. |
 | Move all by | Range: −300 … 300 dB<br>Moves the whole line up; negative = down |
+
+<a id="ref-limit-tables"></a>
+
+### Limits of a range table
+
+Rules for transmitters and devices have tables: for each range of frequencies a limit, a resolution and a detector. This window puts such a table as limit lines in the plot, at the right height.
+
+1. Choose the table. The first ones are examples of well-known rules.
+2. Fill in what is needed for the height, under the table.
+3. Press "Fit the spectrum": span, resolution and detector then belong to the limits.
+4. Press "Show in the spectrum". As long as the lines are there, every change here moves them at once.
+
+#### The unit decides what is needed
+
+| Limits in | Means | Needs |
+|---|---|---|
+| dBm | Power at the connector, with a cable | Nothing |
+| dBc | So far below the carrier | A carrier in the spectrum, or its frequency and level |
+| dBµV | Voltage at the input, for example from a LISN | Nothing |
+| dBµV/m | Field strength at a distance, with an antenna | Antenna factor, and the distance |
+| dBm e.r.p., e.i.r.p. | Power that the device radiates, with an antenna | Antenna factor or gain, and the distance |
+
+- **A limit in dBµV/m is not a level at the input**: 40 dBµV/m is about −75 dBm with a dipole at 100 MHz.
+- **Antenna factor**: a table from the maker of the antenna, a frequency and a value in dB/m on each line. Without a table you can use the gain of the antenna.
+- **Not known**: the lines are drawn as if the factor were 0 dB/m, so they are too high. Then they are only an indication, and a result is never PASS.
+- **Limits valid at** and **Antenna is at**: when the distances are different, the limits are corrected for it: 6 dB for half the distance.
+- **External loss**: a cable or attenuator before the input. It is the same value as in the card [Input](measuring.md#ref-external-loss).
+
+#### The list at the right
+
+It has every range with its limit in the unit of the table and as a level in the plot. **Own noise** is what the unit itself shows with this resolution and detector at the present input. Orange: the noise is above the limit or less than 6 dB below it, so a device cannot be judged there. RF 4 IN has about 20 dB less noise than RF 2, but it stands at most 1 mW.
+
+A range without its check mark is not used. The line at the bottom shows the calculation for the selected range.
+
+#### Another unit
+
+When you change "Limits in", the numbers are converted, so the limits stay the same. Where that is not possible the program asks first. It also warns for values that cannot be right, for example +40 dBm.
+
+More: [How to read limits](#ref-reading-limits). To measure all ranges of a table, each with its own resolution, use the [Check limits](wizards.md#ref-wizard-limits).
+
+#### Buttons
+
+| Name | What it does |
+|---|---|
+| Limits of a range table | Masks, spurious emissions, field strength. A window asks what is needed for their height in the plot: the antenna factor and the distance, or the carrier.<br>The wizard Check limits measures all ranges of such a table, also those outside the present span.<br>Also has a button "How to read limits", with a converter for dBm, dBµV and dBµV/m. |
+| Close | Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it. |
+| Show in the spectrum | Puts the limits of this table as limit lines in the plot of the page Spectrum, or takes them away. While they are there, every change here moves them at once.<br>Click again to take them away. |
+| Fit the spectrum | Sets the span of the page Spectrum to the ranges of this table, and its resolution and detector to those that the limits belong to<br>Ranges with the same resolution and detector are taken together. When there are more kinds of ranges, every click goes to the next group. |
+| Wizard | Closes this window and opens the wizard Check limits: it changes the tables, and measures every range with its own resolution, also outside the span of the page Spectrum<br>The table and its settings are the same there. |
+| How to read limits | What the units mean, how a limit gets its height in the plot, and what the CMU 200 can and cannot do for EMI work. With a converter for dBm, dBµV and dBµV/m.<br>Stays open beside the other windows. |
+| Remove the selected range from the table (Delete) | To leave it out for now, take its check mark away. |
+
+#### Settings
+
+| Name | What it does |
+|---|---|
+|   | The table with the limits. The first ones are examples: the rule that counts for your device must always be looked up.<br>The wizard Check limits changes the tables, and measures all their ranges.<br>Choices: Mask of a 12.5 kHz radio channel · Spurious emissions, limits in dBm · Harmonics and spurious, −60 dBc · EMI pre-scan, class B at 3 m (FCC) · EMI pre-scan, class B at 3 m (CISPR 32) · Mains (LISN), class B · Short-wave transmitter, −43 dBc |
+| Limits in | The unit of the numbers in the table.<br>dBm: power at the connector, the device is connected with a cable.<br>dBc: so far below the carrier.<br>dBµV: voltage at the input, for example from a LISN.<br>dBµV/m: field strength at some distance, received with an antenna.<br>dBm e.r.p. and e.i.r.p.: power that the device radiates, received with an antenna. E.r.p. is compared with a half-wave dipole, e.i.r.p. with an antenna that radiates equally to all sides (2.15 dB more).<br>With another unit the numbers are converted, so that the limits stay the same. Where that is not possible you are asked first.<br>Choices: dBm · dBc · dBµV · dBµV/m · dBm e.r.p. · dBm e.i.r.p. |
+| Carrier | Range: 0 … 2.7 GHz<br>The frequency of the transmitter. Empty or 0 = the strongest signal. |
+| Power in | Range: 0 … 100 MHz<br>The level of the carrier is the power in this bandwidth: for a modulated signal the width of the channel. Empty or 0 = the whole power of the signal. |
+| Carrier level | Range: −140 … 90 dBm<br>The level of the carrier that the limits in dBc belong to. Empty = as measured: then the limits go along with the level. Type a value when the carrier itself cannot be measured now, for example behind a notch filter, or when the rule means the nominal power. |
+| External loss | Range: −50 … 90 dB<br>Loss of the cable and of an attenuator before the input. All levels are corrected for it, so without the right value the spectrum has the wrong height against the limits. It is the same value as on the card Input. For a loss that depends on the frequency use Calibration, External loss. |
+
+#### Table
+
+| Name | What it does |
+|---|---|
+| Columns | Range, From carrier, Stop, Limit (dBc), In the plot (dBm), Own noise (dBm) |
+
+<a id="ref-reading-limits"></a>
+
+### How to read limits
+
+A window with an explanation of the units, a converter, and what the CMU 200 can and cannot do for EMI work.
+
+**The converter**: type a level and choose its unit. It shows the same level as dBm, dBµV and volt at the input, as field strength at the distance that you typed, and as radiated power.
+
+#### The most important points
+
+- Up to 1 GHz the EMI limits are for the **quasi-peak** detector. The unit does not have it, so Peak is used. It hardly ever reads less: a device that stays below the line with Peak will do so with quasi-peak too.
+- Above 1 GHz the limit is an average, with a filter of 1 MHz. RMS comes close to it.
+- A LISN gives strong pulses when the device is switched on or off: use a pulse limiter, and take the cable off the input at that moment.
+- Keep 6 dB or more below the limit. At home, with reflections from walls and cables, 10 dB is better.
+- Measure once with the device on and once with it off: what stays comes from the neighborhood.
+- A good result here is a useful check before the real test, but no proof.
 
 <a id="ref-tile-peak"></a>
 

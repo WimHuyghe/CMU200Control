@@ -14,15 +14,30 @@ namespace Cmu200.Core.Measure;
 /// </summary>
 public sealed class AutoLevel
 {
-    private double _low = double.NegativeInfinity, _at; private long _until; private string _for = ""; public double Level { get; private set; } = double.NaN;
-    public void Reset() { Level = double.NaN; _low = double.NegativeInfinity; }
+    private double _low = double.NegativeInfinity, _at; private long _until, _down = -1000000; private string _for = ""; /// <summary>The signal came back soon after the level went down: it comes in bursts.</summary>
+    public bool Bursts { get; private set; } public double Level { get; private set; } = double.NaN;
+    public void Reset() { Level = double.NaN; _low = double.NegativeInfinity; (_down, Bursts) = (-1000000, false); }
     /// <summary>The level for the next measurement.</summary>
     public double Begin(string key, double start, double min, double max) { if (_for != key) { _for = key; Reset(); } if (double.IsNaN(Level)) Level = start; return Level = Math.Clamp(Level, min, max); }
     /// <summary>Judges a result; true = the level was changed and the measurement must be repeated.</summary>
-    public bool Judge(double peak, bool overload, double min, double max, double margin, double slack)
+    /// <param name="hold">For signals that come in short bursts, such as WLAN: so many milliseconds after an overload the level does not go down again, although there may be only noise until the next burst. And a result
+    /// without overload is good, also when the next one gets a higher level. Without this nearly every record would be taken several times.</param>
+    /// <param name="learn">Only hold the level after the signal has come back once, less than <paramref name="hold"/> after the level went down. A signal that is switched off gets its lower level at once then.</param>
+    public bool Judge(double peak, bool overload, double min, double max, double margin, double slack, int hold = 0, bool learn = false)
     {
-        double old = Level; if (Environment.TickCount64 > _until || peak < _at - 10) _low = double.NegativeInfinity; if (overload || peak > Level) { _low = Level + 5; _at = double.IsNaN(peak) ? Level : peak; _until = Environment.TickCount64 + 30000; Level = Math.Min(max, double.IsNaN(peak) ? Level + 30 /* no value at all: from the lowest to the highest level in three steps */ : Math.Max(Level + 10, Up(peak + margin))); }
-        else if (!double.IsNaN(peak)) { double want = Math.Clamp(Math.Max(Up(peak + margin), _low), min, max); if (want < Level - slack || want > Level) Level = want; } return Math.Abs(Level - old) > .01;
+        double old = Level, need = Up(peak + margin); long now = Environment.TickCount64; bool over = overload || peak > Level;
+        if (learn) { if (over && now - _down < hold) Bursts = true; else if (now > _until) Bursts = false; if (!Bursts) hold = 0; }
+        if (now > _until || hold == 0 && peak < _at - 10) _low = double.NegativeInfinity;
+        if (over)
+        {
+            (_low, _at, _until) = (Level + 5, double.IsNaN(peak) ? Level : peak, now + (hold > 0 ? hold : 30000)); Level = Math.Min(max, double.IsNaN(peak) ? Level + 30 /* no value at all: from the lowest to the highest level in three steps */ : Math.Max(Level + 10, need)); if (hold > 0) _low = Level;
+        }
+        else if (!double.IsNaN(peak))
+        {
+            double want = Math.Clamp(Math.Max(need, _low), min, max); if (hold > 0 && need >= Level - slack) _until = now + hold; // a burst that needs this level
+            if (want > Level && hold > 0) { Level = want; if (learn) _low = want; return false; } if (want < Level - slack) _down = now; if (want < Level - slack || want > Level) Level = want;
+        }
+        return Math.Abs(Level - old) > .01;
     }
     private static double Up(double v) => 5 * Math.Ceiling(v / 5);
 }
@@ -30,7 +45,7 @@ public sealed class AutoLevel
 /// <summary>The measurements of the program, made of commands to the unit. One object belongs to one connection.</summary>
 public sealed partial class Meters(Cmu c)
 {
-    public Cmu Unit => c; private readonly AutoLevel _spec = new(), _pow = new(), _iq = new(), _burst = new();
+    public Cmu Unit => c; private readonly AutoLevel _spec = new(), _pow = new(), _iq = new(), _burst = new(), _low = new();
     /// <summary>Range of the level setting of the connector (without the external loss).</summary>
     /// <summary>The program is ending or disconnecting: the measurement that runs now is given up.</summary>
     public volatile bool Ending; /// <summary>True = another job waits. Only set for the measurement that is repeated: a long sweep then makes room and starts again afterwards.</summary>
@@ -52,12 +67,14 @@ public sealed partial class Meters(Cmu c)
     /// the noise is weaker than that step, and half of the points would be "nothing". So the setting goes down together with the bandwidth.
     /// </summary>
     public static double LowestLevel(double normal, double rbw) => rbw >= 1e4 ? normal : 5 * Math.Floor((normal + 10 * Math.Log10(rbw / 1e4)) / 5);
-    private (double Lo, double Hi) Range(InputSettings i, bool spectrum) { var r = c.Info.Connectors.Find(q => q.IsInput && q.Name == i.Connector); double lo = r?.Lo ?? -54, hi = r?.Hi ?? 39; if (i.AutoLevel) hi = Math.Min(hi, RfLimits.Highest(i.Connector, c.Info)); if (spectrum) lo = i.Connector switch { "RF1" => -10, "RF4" => -45, _ => -25 }; return (lo + i.Loss, hi + i.Loss); }
+    private (double Lo, double Hi) Range(InputSettings i, bool spectrum, double f = 1e9) { var r = c.Info.Connectors.Find(q => q.IsInput && q.Name == i.Connector); double lo = r?.Lo ?? -54, hi = r?.Hi ?? 39; if (i.AutoLevel) hi = Math.Min(hi, RfLimits.Highest(i.Connector, c.Info)); if (f < LowRange.Edge) lo += LowRange.NotBelow; if (spectrum) lo = i.Connector switch { "RF1" => -10, "RF4" => -45, _ => -25 }; return (lo + i.Loss, hi + i.Loss); }
     private static string Key(MeasureSetup s, string more) => $"{s.Input.Connector} {s.Input.Loss} {s.Input.Attenuation} {s.Input.RxPath} {more}";
     private void Prepare(MeasureSetup s) { c.SetPath(s.Input.RxPath, s.Generator.TxPath); c.SetInput(s.Input.Connector, s.Input.Loss, s.Input.Attenuation); }
+    /// <summary>What must be added to a reading: the tables of the user, and what the receiver reads too low below 10 MHz.</summary>
+    private static double Correction(MeasureSetup s, double f, double level) => s.Loss(true, s.Input.Connector, f) + LowRange.Loss(s.Input.Connector, f, f, level - s.Input.Loss);
     private static double F(MeasureSetup s, double f) => f / (1 + s.Ppm * 1e-6);
     /// <summary>Forgets the automatic levels, for example when something else is connected.</summary>
-    public void NewSignal() { _spec.Reset(); _pow.Reset(); _iq.Reset(); _burst.Reset(); }
+    public void NewSignal() { _spec.Reset(); _pow.Reset(); _iq.Reset(); _burst.Reset(); _low.Reset(); }
 
     /// <summary>
     /// The total power of a broadband signal may be this much above the level setting. Measured with a noise source of +10.5 dBm at RF 2: right from +3 dBm on; at 0 dBm the unit does not report an overload yet,
@@ -70,23 +87,24 @@ public sealed partial class Meters(Cmu c)
     /// One spectrum of as many sweeps as the resolution bandwidth needs. <paramref name="progress"/> hears about ten times per second how far it is, and gets the points after every part. It can be stopped at any
     /// moment. Before a spectrum that takes long, a fast sweep finds the level setting, so that the long one is right at the first time.
     /// </summary>
-    public SpectrumData Spectrum(MeasureSetup s, CancellationToken stop = default, Action<SweepProgress>? progress = null)
+    public SpectrumData Spectrum(MeasureSetup s, CancellationToken stop = default, Action<SweepProgress>? progress = null, bool goOn = false)
     {
-        Prepare(s); var w = s.Sweep; c.SetTrigger(w.Trigger); bool auto = s.Input.AutoLevel; int parts = Math.Clamp(w.Parts, 1, Cmu.MaxParts), n = Cmu.SpectrumPoints; double rbw = w.UsedRbw, span = w.Span / parts, one = Cmu.SpectrumTime(w.Span, rbw, parts) / parts; bool slow = one * parts > 1.5; var det = w.UsedDetector;
-        var (lo, hi) = Range(s.Input, true); double start = Math.Max(lo, s.Input.Connector == "RF1" ? 20 : s.Input.Connector == "RF4" ? -20 : 5), least = -100 + s.Input.Loss; lo = LowestLevel(lo, rbw); string key = Key(s, $"{w.Start:0} {w.Stop:0}");
+        if (s.Sweep.Low) return LowSpectrum(s, stop, progress); Prepare(s); var w = s.Sweep; c.SetTrigger(w.Trigger); bool auto = s.Input.AutoLevel; int parts = Math.Clamp(w.Parts, 1, Cmu.MaxParts), n = Cmu.SpectrumPoints; double rbw = w.UsedRbw, span = w.Span / parts, one = Cmu.SpectrumTime(w.Span, rbw, parts) / parts; bool slow = one * parts > 1.5; var det = w.UsedDetector;
+        var (lo, hi) = Range(s.Input, true); double start = Math.Max(lo, s.Input.Connector == "RF1" ? 20 : s.Input.Connector == "RF4" ? -20 : 5), least = -100 + s.Input.Loss; lo = LowestLevel(lo, rbw); string key = Key(s, $"{w.Start:0} {w.Stop:0}"); goOn &= Cmu.CanRun(w.Span, rbw, parts) && !w.Trigger.On && !c.Slow; if (goOn) one = Cmu.RunTime(w.Span, rbw); int hold = (int)Math.Max(Hold, 3000 * one * parts);
         if (auto && slow && (_looked != key || Environment.TickCount64 - _lookedAt > 60000)) { progress?.Invoke(new(0, one * parts, 0, parts, "Finding the level")); double wide = Math.Max(rbw, Cmu.Rbws.Where(v => v >= w.Span / 9000 && Cmu.SweepTime(w.Span, v) < .25).DefaultIfEmpty(1e6).Min()); for (int i = 0; i < 6; i++) { GoOn(stop); double l = _spec.Begin(key, start, lo, hi); c.SetLevel(l, true); c.Input(); Await(w.Trigger, F(s, w.Center), stop); var q = c.Sweep(F(s, w.Start), F(s, w.Stop), wide, Detector.Peak); if (!_spec.Judge(Strongest(q, w.Span / (n - 1), wide, true), c.Input().HasFlag(InputState.Overload), lo, hi, 2, 5)) break; } _looked = key; _lookedAt = Environment.TickCount64; }
         for (int round = 0; ; round++)
         {
             double level = auto ? _spec.Begin(key, start, lo, hi) : Math.Clamp(s.Input.Level, least, hi); c.SetLevel(level, true); double[] x = new double[parts * n], y = new double[parts * n]; Array.Fill(y, double.NaN); for (int i = 0; i < x.Length; i++) x[i] = parts > 1 ? w.Start + span * i / n : w.Start + w.Span * i / (n - 1);
-            c.Input(); Await(w.Trigger, F(s, w.Center), stop); var state = InputState.Ok; int below = 0; bool again = false; var clock = System.Diagnostics.Stopwatch.StartNew(); for (int p = 0; p < parts; p++)
+            if (!c.Sweeping) c.Input(); /* otherwise it was asked after the last sweep */ Await(w.Trigger, F(s, w.Center), stop); var state = InputState.Ok; int below = 0; bool again = false; var clock = System.Diagnostics.Stopwatch.StartNew(); for (int p = 0; p < parts; p++)
             {
                 double a = w.Start + p * span, b = parts > 1 ? a + span * (n - 1) / n : w.Stop, began = clock.Elapsed.TotalSeconds, each = p > 0 ? began / p : one; int now = p; long told = 0;
                 void Tell(int k, double t, bool points) { double part = Math.Min(.98, t / each), left = Math.Max(0, (parts - k) * each - t); var m = points ? (double[])y.Clone() : null; if (m != null && s.HasTable(true, s.Input.Connector)) for (int i = 0; i < k * n; i++) m[i] += s.Loss(true, s.Input.Connector, x[i]); progress(new((k + part) / parts, left, Math.Min(parts, k + 1), parts, "", k * n, points ? x : null, m, rbw, det, level)); }
-                var q = c.Sweep(F(s, a), F(s, b), rbw, det, t => { GoOn(stop); if (progress != null && Environment.TickCount64 - told > 90) { told = Environment.TickCount64; Tell(now, t, false); } }); below += Cmu.Lift(q, level); q.AsSpan(0, Math.Min(n, q.Length)).CopyTo(y.AsSpan(p * n)); if (parts == 1) { stop.ThrowIfCancellationRequested(); continue; } GoOn(stop); if (progress != null && p < parts - 1) Tell(p + 1, 0, true);
+                void Watch(double t) { if (one > .4) GoOn(stop); else stop.ThrowIfCancellationRequested(); if (progress != null && Environment.TickCount64 - told > 90) { told = Environment.TickCount64; Tell(now, t, false); } }
+                var q = goOn ? c.NextSweep(F(s, a), F(s, b), rbw, det, Watch) : c.Sweep(F(s, a), F(s, b), rbw, det, Watch); below += Cmu.Lift(q, level); q.AsSpan(0, Math.Min(n, q.Length)).CopyTo(y.AsSpan(p * n)); if (parts == 1) { stop.ThrowIfCancellationRequested(); continue; } GoOn(stop); if (progress != null && p < parts - 1) Tell(p + 1, 0, true);
                 // an overload is found after the first part that has it, not at the end
-                if (p == parts - 1 || !auto || round >= 5) continue; var st = c.Input(); state |= st; if (st.HasFlag(InputState.Overload) || q.Max() > level) { _spec.Judge(Strongest(y, span / n, rbw, det == Detector.Peak), true, lo, hi, 2, 5); again = true; break; }
+                if (p == parts - 1 || !auto || round >= 5) continue; var st = c.Input(); state |= st; if (st.HasFlag(InputState.Overload) || q.Max() > level) { _spec.Judge(Strongest(y, span / n, rbw, det == Detector.Peak), true, lo, hi, 2, 5, hold, true); again = true; break; }
             }
-            if (again) continue; state |= c.Input(); if (auto) { double used = _spec.Level; bool other = _spec.Judge(Strongest(y, span / (n - 1), rbw, det == Detector.Peak), state.HasFlag(InputState.Overload), lo, hi, 2, 5); if (other && (slow ? _spec.Level > used && round < 2 : round < 5)) continue; }
+            if (again) continue; state |= c.Input(); if (auto) { double used = _spec.Level; bool other = _spec.Judge(Strongest(y, span / (n - 1), rbw, det == Detector.Peak), state.HasFlag(InputState.Overload), lo, hi, 2, 5, hold, true); if (other && (slow ? _spec.Level > used && round < 2 : round < 5)) continue; }
             if (s.HasTable(true, s.Input.Connector)) for (int i = 0; i < y.Length; i++) y[i] += s.Loss(true, s.Input.Connector, x[i]); return new(x, y, rbw, det, level, state, DateTime.Now) { Below = below };
         }
     }
@@ -104,10 +122,10 @@ public sealed partial class Meters(Cmu c)
     /// <summary>One reading. With a trigger every measurement of the average waits for its own trigger.</summary>
     public PowerReading Power(MeasureSetup s, CancellationToken stop = default)
     {
-        Prepare(s); var p = s.Power; c.SetTrigger(p.Trigger); bool wait = p.Trigger.On; bool auto = s.Input.AutoLevel; var (lo, hi) = Range(s.Input, false); double corr = s.Loss(true, s.Input.Connector, p.Frequency), f = F(s, p.Frequency); if (p.Mode == PowerMode.Wideband) { Await(p.Trigger, f, stop); double v = c.WidebandPower() + corr; return new(DateTime.Now, v, v, v, double.NaN, double.NaN, c.Input()); }
+        Prepare(s); var p = s.Power; c.SetTrigger(p.Trigger); bool wait = p.Trigger.On; bool auto = s.Input.AutoLevel; var (lo, hi) = Range(s.Input, false, p.Frequency); double corr, f = F(s, p.Frequency); if (p.Mode == PowerMode.Wideband) { Await(p.Trigger, f, stop); double v = c.WidebandPower() + s.Loss(true, s.Input.Connector, p.Frequency); return new(DateTime.Now, v, v, v, double.NaN, double.NaN, c.Input()); }
         for (int round = 0; ; round++)
         {
-            double level = auto ? _pow.Begin(Key(s, $"{p.Frequency:0} {p.Bandwidth}"), 0, lo, hi) : Math.Clamp(s.Input.Level, lo, hi); c.SetLevel(level, false); double v, a, b, fr = double.NaN; if (round == 0) c.Input();
+            double level = auto ? _pow.Begin(Key(s, $"{p.Frequency:0} {p.Bandwidth}"), 0, lo, hi) : Math.Clamp(s.Input.Level, lo, hi); c.SetLevel(level, false); corr = Correction(s, p.Frequency, level); double v, a, b, fr = double.NaN; if (round == 0) c.Input();
             if (p.Mode == PowerMode.Tracking && wait) { double sum = 0; a = double.MaxValue; b = double.MinValue; int n = Math.Max(1, p.Averages); for (int i = 0; i < n; i++) { Await(p.Trigger, f, stop); var q = c.Narrow(f, Math.Min(1e6, p.Bandwidth)); sum += SpectrumAnalysis.Lin(q.Average); a = Math.Min(a, q.Min); b = Math.Max(b, q.Max); fr = q.Frequency * (1 + s.Ppm * 1e-6); } v = SpectrumAnalysis.Log(sum / n); }
             else if (p.Mode == PowerMode.Tracking) { var q = c.Narrow(f, Math.Min(1e6, p.Bandwidth), Math.Max(1, p.Averages)); (v, a, b, fr) = (q.Average, q.Min, q.Max, q.Frequency * (1 + s.Ppm * 1e-6)); }
             else { double sum = 0; a = double.MaxValue; b = double.MinValue; int n = Math.Max(1, p.Averages); for (int i = 0; i < n; i++) { Await(p.Trigger, f, stop); double q = c.Power(f, p.Bandwidth, p.ReadTime); sum += SpectrumAnalysis.Lin(q); a = Math.Min(a, q); b = Math.Max(b, q); } v = SpectrumAnalysis.Log(sum / n); }
@@ -116,17 +134,18 @@ public sealed partial class Meters(Cmu c)
     }
     public BurstData Burst(MeasureSetup s, CancellationToken stop = default)
     {
-        Prepare(s); var p = s.Power; c.SetTrigger(p.Trigger); bool auto = s.Input.AutoLevel; var (lo, hi) = Range(s.Input, false); double corr = s.Loss(true, s.Input.Connector, p.Frequency); for (int round = 0; ; round++)
+        Prepare(s); var p = s.Power; c.SetTrigger(p.Trigger); bool auto = s.Input.AutoLevel; var (lo, hi) = Range(s.Input, false, p.Frequency); for (int round = 0; ; round++)
         {
-            double level = auto ? _burst.Begin(Key(s, $"{p.Frequency:0}"), 0, lo, hi) : Math.Clamp(s.Input.Level, lo, hi); c.SetLevel(level, false); if (round == 0) c.Input(); var (t, y) = c.PowerVersusTime(F(s, p.Frequency), p.PulseBandwidth, p.PulseSpan, p.PulseDelay, p.Trigger.On ? Patient(stop) : null); var state = c.Input(); if (auto && _burst.Judge(y.Max(), state.HasFlag(InputState.Overload), lo, hi, 5, 10) && round < 5) continue; if (corr != 0) for (int i = 0; i < y.Length; i++) y[i] += corr; return new(t, y, level, state, DateTime.Now);
+            double level = auto ? _burst.Begin(Key(s, $"{p.Frequency:0}"), 0, lo, hi) : Math.Clamp(s.Input.Level, lo, hi), corr = Correction(s, p.Frequency, level); c.SetLevel(level, false); if (round == 0) c.Input(); var (t, y) = c.PowerVersusTime(F(s, p.Frequency), p.PulseBandwidth, p.PulseSpan, p.PulseDelay, p.Trigger.On ? Patient(stop) : null); var state = c.Input(); if (auto && _burst.Judge(y.Max(), state.HasFlag(InputState.Overload), lo, hi, 5, 10) && round < 5) continue; if (corr != 0) for (int i = 0; i < y.Length; i++) y[i] += corr; return new(t, y, level, state, DateTime.Now);
         }
     }
     // ------------------------------------------------------------------ I/Q
+    private const int Hold = 10000;
     public SignalData Signal(MeasureSetup s, CancellationToken stop = default)
     {
-        Prepare(s); var g = s.Signal; c.SetTrigger(g.Trigger); bool auto = s.Input.AutoLevel && s.Input.RxPath is IqPath.Bypass or IqPath.BypassWithOutput; auto &= s.Input.AutoLevel; var (lo, hi) = Range(s.Input, false); var fl = g.IqFilter; if (fl.Bandwidth > 2.5e6 && !c.Info.Has("U65")) fl = Cmu.Filters[6]; double corr = s.Loss(true, s.Input.Connector, g.Center); for (int round = 0; ; round++)
+        Prepare(s); var g = s.Signal; c.SetTrigger(g.Trigger); bool auto = s.Input.AutoLevel && s.Input.RxPath is IqPath.Bypass or IqPath.BypassWithOutput; auto &= s.Input.AutoLevel; var (lo, hi) = Range(s.Input, false, g.Center); var fl = g.IqFilter; if (fl.Bandwidth > 2.5e6 && !c.Info.Has("U65")) fl = Cmu.Filters[6]; for (int round = 0; ; round++)
         {
-            double level = auto ? _iq.Begin(Key(s, $"{g.Center:0}"), 0, lo, hi) : Math.Clamp(s.Input.Level, lo, hi); c.SetLevel(level, false); if (round == 0) c.Input(); IqRecord? got; while ((got = c.Record(F(s, g.Center), fl, Math.Clamp(g.Samples, 64, 32768), g.Delay)) == null) { if (!g.Trigger.On) throw new CmuException("The I/Q recorder gave no data."); Waits?.Invoke(WaitText); GoOn(stop); } var r = got with { Center = g.Center }; var state = c.Input(); if (r.Length == 0) { if (auto && _iq.Judge(double.NaN, true, lo, hi, 4, 10) && round < 6) continue; throw new CmuException("The signal is too strong for the level setting of the input: raise the highest level, or choose the automatic level."); } double peak = -200; for (int i = 0; i < r.Length; i++) peak = Math.Max(peak, r.I[i] * r.I[i] + r.Q[i] * r.Q[i]); peak = peak > 0 ? 10 * Math.Log10(peak / 50 * 1e3) : -200; if (auto && _iq.Judge(peak, state.HasFlag(InputState.Overload), lo, hi, 4, 10) && round < 5) continue;
+            double level = auto ? _iq.Begin(Key(s, $"{g.Center:0}"), 0, lo, hi) : Math.Clamp(s.Input.Level, lo, hi), corr = Correction(s, g.Center, level); c.SetLevel(level, false); if (round == 0) c.Input(); IqRecord? got; while ((got = c.Record(F(s, g.Center), fl, Math.Clamp(g.Samples, 64, 32768), g.Delay)) == null) { if (!g.Trigger.On) throw new CmuException("The I/Q recorder gave no data."); Waits?.Invoke(WaitText); GoOn(stop); } var r = got with { Center = g.Center }; var state = c.Input(); if (r.Length == 0) { if (auto && _iq.Judge(double.NaN, true, lo, hi, 4, 10, Hold) && round < 6) continue; throw new CmuException("The signal is too strong for the level setting of the input: raise the highest level, or choose the automatic level."); } double peak = -200; for (int i = 0; i < r.Length; i++) peak = Math.Max(peak, r.I[i] * r.I[i] + r.Q[i] * r.Q[i]); peak = peak > 0 ? 10 * Math.Log10(peak / 50 * 1e3) : -200; if (auto && _iq.Judge(peak, state.HasFlag(InputState.Overload), lo, hi, 4, 10, Hold) && round < 5) continue;
             r = IqAnalysis.WithoutOffset(r, s.IOffset, s.QOffset); if (g.SwapIq) r = r with { I = r.Q, Q = r.I }; if (corr != 0) { double k = Math.Pow(10, corr / 20); r = r with { I = [.. r.I.Select(v => v * k)], Q = [.. r.Q.Select(v => v * k)] }; } return new(r, level, state);
         }
     }
@@ -134,29 +153,29 @@ public sealed partial class Meters(Cmu c)
     /// <summary>Limits of the generator level at the connector, for the present modulation and external loss.</summary>
     public (double Lo, double Hi) OutputRange(string connector) { var r = c.Info.Connectors.Find(q => !q.IsInput && q.Name == connector); return (r?.Lo ?? -90, r?.Hi ?? 13); }
     /// <summary>The level of the generator that gives <paramref name="wanted"/> after the cable according to the correction table.</summary>
-    public double Drive(MeasureSetup s, double f, double wanted) { var (lo, hi) = OutputRange(s.Generator.Output); return Math.Clamp(wanted + s.Loss(false, s.Generator.Output, f), lo - s.Generator.Loss, hi - s.Generator.Loss); }
+    public double Drive(MeasureSetup s, double f, double wanted) { var (lo, hi) = OutputRange(s.Generator.Output); return Math.Clamp(wanted + s.Extra(s.Generator.Output, f), lo - s.Generator.Loss, hi - s.Generator.Loss); }
     /// <summary>
     /// Steps the generator over the frequencies (or levels) and measures each point. The level setting of the receiver follows the signal: a point that is much weaker than the setting is measured again with a more
     /// sensitive one, which gives about 40 dB more range.
     /// </summary>
     public void Response(MeasureSetup s, ResponseData d, CancellationToken stop, Action progress)
     {
-        Prepare(s); c.SetTrigger(s.Response.Trigger); if (_list) { c.StopList(); _list = false; } var r = s.Response; bool sweepLevel = r.Job == ResponseJob.LevelSweep; var g = s.Generator.Copy(); g.Modulation = Modulation.Off; g.Hopping = g.Pulses = g.ListOn = false; g.On = true; if (c.Info.HasAux && g.Conflict is { } bad) throw new CmuException(bad); c.SetOutput(g.Output, g.Loss); c.Modulate(g); var (lo, hi) = Range(s.Input, false); double level = Math.Clamp(sweepLevel ? r.LevelFrom + 10 : d.Level + 5, lo, hi), last = double.NaN; bool run = false; int n = d.X.Length; double bw = r.Bandwidth, time = Math.Max(.001, Math.Min(.2, 3 / bw)); if (bw < 1e4) time = Math.Max(time, 2 / bw); c.Input(); long tick = 0;
+        Prepare(s); c.SetTrigger(s.Response.Trigger); if (_list) { c.StopList(); _list = false; } var r = s.Response; bool sweepLevel = r.Job == ResponseJob.LevelSweep; var g = s.Generator.Copy(); g.Modulation = Modulation.Off; g.Hopping = g.Pulses = g.ListOn = false; g.On = true; if (c.Info.HasAux && g.Conflict is { } bad) throw new CmuException(bad); c.SetOutput(g.Output, g.Loss); c.Modulate(g); var (lo, hi) = Range(s.Input, false, r.Receive(sweepLevel ? r.Frequency : d.X.FirstOrDefault(1e9))); double level = Math.Clamp(sweepLevel ? r.LevelFrom + 10 : d.Level + 5, lo, hi), last = double.NaN; bool run = false; int n = d.X.Length; double bw = r.Bandwidth, time = Math.Max(.001, Math.Min(.2, 3 / bw)); if (bw < 1e4) time = Math.Max(time, 2 / bw); c.Input(); long tick = 0;
         for (int i = 0; i < n; i++)
         {
-            stop.ThrowIfCancellationRequested(); if (Ending) throw new OperationCanceledException(); double f = sweepLevel ? r.Frequency : d.X[i], set = sweepLevel ? d.X[i] : d.Level, rx = r.Receive(f), corr = s.Loss(true, s.Input.Connector, rx); if (rx < 50e3 || rx > 2.7e9) { d.Dbm[i] = double.NaN; d.Done = i + 1; continue; }
+            stop.ThrowIfCancellationRequested(); if (Ending) throw new OperationCanceledException(); double f = sweepLevel ? r.Frequency : d.X[i], set = sweepLevel ? d.X[i] : d.Level, rx = r.Receive(f); if (rx < LowRange.Lowest - 1 || rx > 2.7e9) { d.Dbm[i] = double.NaN; d.Done = i + 1; continue; } /* the range of the level setting is smaller below 10 MHz */ (lo, hi) = Range(s.Input, false, rx); level = Math.Clamp(level, lo, hi);
             c.Generator(F(s, f), Math.Round(Drive(s, f, set), 2)); if (!run) { c.Output(true); run = true; c.Q("*OPC?"); Thread.Sleep(c.IsSimulator ? 0 : 120); } if (i == 0) Await(r.Trigger, F(s, rx), stop); if (r.DwellMs > 0) Thread.Sleep((int)r.DwellMs); double sum = 0; int count = Math.Max(1, r.Averages);
             for (int k = 0; k < count; k++)
             {
                 double v = double.NaN; for (int round = 0; round < 6; round++)
                 {
-                    c.SetLevel(level, false); v = c.Power(F(s, rx), bw, time); bool over = double.IsNaN(v) || v > level + 1 || v > level - 3 && c.Input().HasFlag(InputState.Overload); if (over && level < hi) { level = Math.Min(hi, double.IsNaN(v) ? level + 15 : Math.Max(level + 5, v + 8)); c.Input(); continue; } if (over) { d.OverLevel = true; break; }
+                    c.SetLevel(level, false); v = c.Power(F(s, rx), LowRange.Bandwidth(rx, bw), time); bool over = double.IsNaN(v) || v > level + 1 || v > level - 3 && c.Input().HasFlag(InputState.Overload); if (over && level < hi) { level = Math.Min(hi, double.IsNaN(v) ? level + 15 : Math.Max(level + 5, v + 8)); c.Input(); continue; } if (over) { d.OverLevel = true; break; }
                     // the noise of the receiver follows the level setting: a weak signal is measured with a lower one
                     if (r.AutoRange && v < level - 32 && level > lo + .5) { double next = Math.Max(lo, v + 10); if (level - next < 5) break; level = next; continue; } break;
                 }
                 if (!r.AutoRange && !double.IsNaN(v)) level = Math.Max(level, v + 6); sum += SpectrumAnalysis.Lin(v);
             }
-            double res = SpectrumAnalysis.Log(sum / count); d.Dbm[i] = res + corr; d.Done = i + 1; last = res; if (r.AutoRange && !double.IsNaN(last)) level = Math.Clamp(Math.Max(level, last + 6), lo, hi); if (Environment.TickCount64 - tick > 120) { tick = Environment.TickCount64; progress(); }
+            double res = SpectrumAnalysis.Log(sum / count); d.Dbm[i] = res + Correction(s, rx, level); d.Done = i + 1; last = res; if (r.AutoRange && !double.IsNaN(last)) level = Math.Clamp(Math.Max(level, last + 6), lo, hi); if (Environment.TickCount64 - tick > 120) { tick = Environment.TickCount64; progress(); }
         }
         d.Complete = true; d.Time = DateTime.Now; progress();
     }
@@ -164,7 +183,7 @@ public sealed partial class Meters(Cmu c)
     /// <summary>Gives the unit all settings of the generator; the output is switched last.</summary>
     public void Generate(MeasureSetup s)
     {
-        var g = s.Generator; if (c.Info.HasAux) { if (g.Conflict is { } bad) throw new CmuException(bad); c.AuxiliaryLeaves(g.AuxOn, g.AuxOutput); } c.SetPath(s.Input.RxPath, g.TxPath); bool list = g.On && g.ListOn && c.Info.HasList && g.List.Count > 0; if (_list) { c.StopList(); _list = false; } if (!g.On || list) c.Output(false); c.SetOutput(g.Output, g.Loss); c.Modulate(g); double f = F(s, g.Frequency), l = Math.Round(g.Level + s.Loss(false, g.Output, g.Frequency), 2); var can = c.Info.Connectors.Find(q => !q.IsInput && q.Name == g.Output); if (can != null && (l > can.Hi + .001 || l < can.Lo - .001)) throw new CmuException($"The generator cannot make {Sign(g.Level)} dBm at {g.Output}: the range of this output is {Sign(can.Lo - (l - g.Level))} to {Sign(can.Hi - (l - g.Level))} dBm."); c.Put("SOUR:RFG:TX:FREQ", f); c.Put("SOUR:RFG:TX:LEV", l); c.Check("Generator"); if (list) { c.StartList([.. g.List.Select(q => (F(s, q.Frequency), Math.Round(q.Level + s.Loss(false, g.Output, q.Frequency), 1)))], g.DwellMs); _list = true; } else if (g.On && !c.Running("RFG:TX")) c.Output(true); if (g.ClockOn != _clock) { c.Clock(g.ClockOn, g.ClockDivider); _clock = g.ClockOn; _divider = g.ClockDivider; } else if (_clock && _divider != g.ClockDivider) { c.Clock(true, g.ClockDivider); _divider = g.ClockDivider; } if (c.Info.HasAux && g.AuxOn) Second(s);
+        var g = s.Generator; if (c.Info.HasAux) { if (g.Conflict is { } bad) throw new CmuException(bad); c.AuxiliaryLeaves(g.AuxOn, g.AuxOutput); } c.SetPath(s.Input.RxPath, g.TxPath); bool list = g.On && g.ListOn && c.Info.HasList && g.List.Count > 0; if (_list) { c.StopList(); _list = false; } if (!g.On || list) c.Output(false); c.SetOutput(g.Output, g.Loss); c.Modulate(g); double f = F(s, g.Frequency), l = Math.Round(g.Level + s.Extra(g.Output, g.Frequency), 2); var can = c.Info.Connectors.Find(q => !q.IsInput && q.Name == g.Output); if (can != null && (l > can.Hi + .001 || l < can.Lo - .001)) throw new CmuException($"The generator cannot make {Sign(g.Level)} dBm at {g.Output}: the range of this output is {Sign(can.Lo - (l - g.Level))} to {Sign(can.Hi - (l - g.Level))} dBm."); c.Put("SOUR:RFG:TX:FREQ", f); c.Put("SOUR:RFG:TX:LEV", l); c.Check("Generator"); if (list) { c.StartList([.. g.List.Select(q => (F(s, q.Frequency), Math.Round(q.Level + s.Extra(g.Output, q.Frequency), 1)))], g.DwellMs); _list = true; } else if (g.On && !c.Running("RFG:TX")) c.Output(true); if (g.ClockOn != _clock) { c.Clock(g.ClockOn, g.ClockDivider); _clock = g.ClockOn; _divider = g.ClockDivider; } else if (_clock && _divider != g.ClockDivider) { c.Clock(true, g.ClockDivider); _divider = g.ClockDivider; } if (c.Info.HasAux && g.AuxOn) Second(s);
     }
     private void Second(MeasureSetup s)
     {
@@ -175,14 +194,14 @@ public sealed partial class Meters(Cmu c)
     /// <param name="app">The corrections of the program. With them the frequencies and levels are those that the user typed, not those that were sent; and what the unit still has from this program stays exactly as it was.</param>
     public GeneratorSettings ReadGenerator(GeneratorSettings keep, MeasureSetup? app = null)
     {
-        double Hz(double unit, double was) => app == null ? unit : Math.Abs(unit - F(app, was)) < .6 ? was : Math.Round(unit * (1 + app.Ppm * 1e-6), 1); double Dbm(double unit, double was, string output, double f, double step) { if (app == null) return unit; double loss = app.Loss(false, output, f); return Math.Abs(unit - was - loss) <= step ? was : Math.Round(unit - loss, 2); }
+        double Hz(double unit, double was) => app == null ? unit : Math.Abs(unit - F(app, was)) < .6 ? was : Math.Round(unit * (1 + app.Ppm * 1e-6), 1); double Dbm(double unit, double was, double loss, double step) { if (app == null) return unit; return Math.Abs(unit - was - loss) <= step ? was : Math.Round(unit - loss, 2); }
         var g = keep.Copy(); try
         {
-            g.Output = c.Q("OUTP?"); if (!g.Output.StartsWith("RF")) g.Output = "RF3"; g.Loss = c.Num($"CORR:LOSS:OUTP{g.Output[^1]}:TX?"); g.Frequency = Hz(c.Num("SOUR:RFG:TX:FREQ?"), keep.Frequency); g.Level = Dbm(c.Num("SOUR:RFG:TX:LEV?"), keep.Level, g.Output, g.Frequency, .06); g.On = c.Running("RFG:TX"); if (!g.On && c.Info.HasList && c.Running("RFG:GLIS")) { /* the list goes on without the program; one that this program does not have cannot be shown, so it is stopped */ if (keep.ListOn && keep.List.Count > 0) g.On = _list = true; else c.StopList(); } g.Modulation = c.Q("SOUR:RFG:MOD?") switch { "SSB" => Modulation.Ssb, "AM" => Modulation.Am, "DSB" => Modulation.Dsb, "FM" => Modulation.Fm, "FMST" => Modulation.FmStereo, _ => Modulation.Off };
+            g.Output = c.Q("OUTP?"); if (!g.Output.StartsWith("RF")) g.Output = "RF3"; g.Loss = c.Num($"CORR:LOSS:OUTP{g.Output[^1]}:TX?"); g.Frequency = Hz(c.Num("SOUR:RFG:TX:FREQ?"), keep.Frequency); g.Level = Dbm(c.Num("SOUR:RFG:TX:LEV?"), keep.Level, app?.Extra(g.Output, g.Frequency) ?? 0, .06); g.On = c.Running("RFG:TX"); if (!g.On && c.Info.HasList && c.Running("RFG:GLIS")) { /* the list goes on without the program; one that this program does not have cannot be shown, so it is stopped */ if (keep.ListOn && keep.List.Count > 0) g.On = _list = true; else c.StopList(); } g.Modulation = c.Q("SOUR:RFG:MOD?") switch { "SSB" => Modulation.Ssb, "AM" => Modulation.Am, "DSB" => Modulation.Dsb, "FM" => Modulation.Fm, "FMST" => Modulation.FmStereo, _ => Modulation.Off };
             if (g.Modulation == Modulation.Ssb) g.ModFrequency = c.Num("SOUR:RFG:MOD:SSB:FREQ?"); else if (g.Modulation is Modulation.Am or Modulation.Dsb) g.ModFrequency = c.Num("SOUR:RFG:MOD:FREQ1?"); g.AmDepth = c.Num("SOUR:RFG:MOD:AM:IND?"); g.FmFrequency = c.Num("SOUR:RFG:MOD:FM:FREQ?"); g.FmDeviation = c.Num("SOUR:RFG:MOD:FM:DEV?"); g.Pulses = c.Q("SOUR:RFG:PULS:STAT?") == "ON"; g.Hopping = c.Q("SOUR:RFG:FHOP:STAT?") == "ON"; if (c.Info.HasAux)
             {
                 // the level is off when the second generator was never used with its strong output: then the settings of the program stay
-                g.AuxOn = c.Running("RFG:AUXT"); double level = c.Num("SOUR:RFG:AUXT:OLEV?"); if (!double.IsNaN(level)) { g.AuxOutput = c.Q("OUTP:AUXT:OLEV?"); g.AuxLoss = c.Num($"CORR:LOSS:OUTP{g.AuxOutput[^1]}:AUXT:OLEV?"); g.AuxFrequency = Hz(c.Num("SOUR:RFG:AUXT:FREQ:" + c.Q("SOUR:RFG:AUXT:PATH?") + "?"), keep.AuxFrequency); g.AuxLevel = Dbm(level, keep.AuxLevel, g.AuxOutput, g.AuxFrequency, .51); }
+                g.AuxOn = c.Running("RFG:AUXT"); double level = c.Num("SOUR:RFG:AUXT:OLEV?"); if (!double.IsNaN(level)) { g.AuxOutput = c.Q("OUTP:AUXT:OLEV?"); g.AuxLoss = c.Num($"CORR:LOSS:OUTP{g.AuxOutput[^1]}:AUXT:OLEV?"); g.AuxFrequency = Hz(c.Num("SOUR:RFG:AUXT:FREQ:" + c.Q("SOUR:RFG:AUXT:PATH?") + "?"), keep.AuxFrequency); g.AuxLevel = Dbm(level, keep.AuxLevel, app?.Loss(false, g.AuxOutput, g.AuxFrequency) ?? 0, .51); }
             }
             g.TxPath = c.TxPath(); g.ClockOn = c.Q("SOUR:DM:CLOC:STAT?") is "ON" or "1"; double clock = c.Num("SOUR:DM:CLOC:FREQ?"); if (clock > 0) g.ClockDivider = (int)Math.Clamp(Math.Round(40 / (clock > 1000 ? clock / 1e6 : clock)), 1, 32);
         }

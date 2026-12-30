@@ -1,5 +1,30 @@
 # Changes
 
+## v1.15 (December 2026)
+
+**Below 10 MHz**
+- Spectrum from 100 kHz: the unit cannot sweep there, so the program calculates the spectrum from I/Q records, corrects the level, and joins it to the sweep above 10 MHz. The resolution 9 kHz (EMI) is there up to 30 MHz
+- Response from 100 kHz, also in the wizards, with a correction of the generator and the receiver
+
+**Faster**
+- Spectrum: 14 spectra per second over GPIB instead of 9, also with the envelope and the persistence
+- Signal: the calculations are more than 10 times as fast; only the transfer from the unit sets the speed. The list Samples shows how many records per second are possible
+- The status bar shows the speed, its tooltip what takes the time
+
+**New**
+- Signal: digital modulation. Finds OOK, FSK, PSK and QAM and the symbol rate, with constellation, eye diagram, EVM and other errors, and the bits
+- Signal: the last records stay in the memory (normally one minute). After Stop you can go back to any of them, in the strip Records or with Ctrl and the arrow keys
+- Time: save all spectra in a file, open it again, and play it, also without the unit. The page gets every spectrum in the background
+- Spectrum: "Check the lines" tells which lines are real and which are made by the receiver
+- Spectrum: limits from a range table (masks, spurious emissions, field strength), at the right height for the antenna, the distance or the carrier. A window explains the units and converts them
+- Wizard Check limits: measures all ranges of such a table, each with its own resolution and detector: PASS, FAIL or NOT SURE
+- Wizard Amplifier: "Record with AM" measures gain and phase against the level at once (AM/AM and AM/PM)
+- PDF report of the pages and of the results of every wizard, with notes, settings and tables
+
+**Changed**
+- Keys: left and right move the frequency, up and down change the span; with Shift smaller steps. Ctrl with left and right goes through the spectra or the records. Delete removes the selected row of a table. F5 and F7 also use a value that was typed without Enter
+- The persistence is not cleared any more when the input range changes by itself
+
 ## v1.14 (December 2026)
 
 - Response: the lowest frequency is 10 MHz, also in the wizards, because the receiver of the unit starts there

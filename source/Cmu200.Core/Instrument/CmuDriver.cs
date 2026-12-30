@@ -54,7 +54,7 @@ public sealed partial class Cmu : IDisposable
     }
     private void Send(IGpibDevice? d, string cmd)
     {
-        if (d == null) throw new CmuException("The CMU 200 is not connected.", true); if (d == _rf) Guard(cmd);
+        if (d == null) throw new CmuException("The CMU 200 is not connected.", true); if (d == _rf) Guard(cmd); BeforeCommand(d, cmd);
         if (cmd != "SYST:ERR?") { _last.Enqueue(cmd); while (_last.Count > 8) _last.Dequeue(); } Log("→ " + (d == _base ? "0;" : d == _af ? "2;" : "1;") + cmd); try { d.Write(cmd + "\n"); } catch (GpibException e) { throw new CmuException($"The CMU 200 does not accept commands: {e.Message}", true, e); }
     }
     private string Ask(IGpibDevice? d, string cmd, int timeout)
@@ -208,11 +208,16 @@ public sealed partial class Cmu : IDisposable
     /// <summary>The resolution bandwidth that belongs to a span: about 1/180, so a line is drawn with several points, but wide enough for a sweep within 1.5 s.</summary>
     public static double AutoRbw(double span) { double w = Math.Max(Math.Max(MinRbw(span), span / 180), Math.Sqrt(3.05 * span / 1.5)); return Rbws.Where(r => r >= w * .999).DefaultIfEmpty(1e6).First(); }
 
+    /// <summary>The frequency range, the bandwidth and the detector; only what the unit does not have yet. Gives the span that is used.</summary>
+    private double Tune(double start, double stop, double rbw, Detector d)
+    {
+        double c = Math.Round((start + stop) / 2), s = Math.Max(10, Math.Round(stop - start)); string key = $"{N(c)}/{N(s)}"; if (!_sent.TryGetValue("*SPAN", out var old) || old != key) { W("SPEC:FREQ:BAND 1E6"); W("SPEC:FREQ:SPAN 1E4"); W("SPEC:FREQ:CENT " + N(c)); W("SPEC:FREQ:SPAN " + N(s)); _sent["*SPAN"] = key; Forget("SPEC:FREQ:BAND"); }
+        Put("SPEC:FREQ:BAND", rbw); Put("SPEC:DET", d == Detector.Rms ? "RMS" : "PEAK"); return s;
+    }
     /// <summary>One sweep. A long one is watched: <paramref name="busy"/> gets the seconds since the start about ten times per second, and stops the unit at once when it throws.</summary>
     public double[] Sweep(double start, double stop, double rbw, Detector d, Action<double>? busy = null)
     {
-        double c = Math.Round((start + stop) / 2), s = Math.Max(10, Math.Round(stop - start)); string key = $"{N(c)}/{N(s)}"; if (!_sent.TryGetValue("*SPAN", out var old) || old != key) { W("SPEC:FREQ:BAND 1E6"); W("SPEC:FREQ:SPAN 1E4"); W("SPEC:FREQ:CENT " + N(c)); W("SPEC:FREQ:SPAN " + N(s)); _sent["*SPAN"] = key; Forget("SPEC:FREQ:BAND"); }
-        Put("SPEC:FREQ:BAND", rbw); Put("SPEC:DET", d == Detector.Rms ? "RMS" : "PEAK"); Put("CONF:SPEC:CONT:REP", "SING,NONE,NONE"); Put("CONF:SPEC:CONT", "ARR,1"); double time = SweepTime(s, rbw); if (busy != null && time > .4) Watch(time, busy); var y = Numbers(Q((busy != null && time > .4 ? "FETC" : "READ") + ":ARR:SPEC:CURR?", (int)(5000 + 2500 * time))); if (y.Length < 100) { Check("Spectrum"); throw new CmuException("The unit gave no spectrum."); } return y;
+        double time = SweepTime(Tune(start, stop, rbw, d), rbw); Put("CONF:SPEC:CONT:REP", "SING,NONE,NONE"); Put("CONF:SPEC:CONT", "ARR,1"); if (busy != null && time > .4) Watch(time, busy); var y = Numbers(Q((busy != null && time > .4 ? "FETC" : "READ") + ":ARR:SPEC:CURR?", (int)(5000 + 2500 * time))); if (y.Length < 100) { Check("Spectrum"); throw new CmuException("The unit gave no spectrum."); } return y;
     }
     private void Watch(double time, Action<double> busy)
     {
@@ -260,7 +265,7 @@ public sealed partial class Cmu : IDisposable
     /// Waits for a trigger with the shortest measurement of the power against time, the only one of the function group RF that really waits (with the I/Q recorder); it is ready 10 to 40 ms after the trigger. For measurements that do not know a
     /// trigger themselves. The power with its frequency (NPOW) also belongs to them: with a trigger setting it gives up after 2.5 s without a value, also when there are pulses.
     /// </summary>
-    public void Await(double frequency, Action<double> busy) { SetPulse(Math.Clamp(frequency, 10e6, 2.7e9), 1e6, 1e-4, 0); WaitForTrigger("POW", busy); }
+    public void Await(double frequency, Action<double> busy) { SetPulse(Math.Clamp(frequency, LowRange.Lowest, LowRange.Highest), 1e6, 1e-4, 0); WaitForTrigger("POW", busy); }
     public NarrowPower Narrow(double frequency, double bandwidth, int count = 1)
     {
         Put("RFAN:FREQ", frequency); Put("NPOW:BWID", bandwidth); Put("CONF:NPOW:CONT", $"{count},SING,NONE,NONE"); var v = Numbers(Q("READ:NPOW?", 20000)); if (v.Length < 7) throw new CmuException("The unit gave no power reading."); return new(v[3], v[4], v[5], v[6]);

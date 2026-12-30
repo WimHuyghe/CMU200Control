@@ -25,11 +25,12 @@ public static class ResponseAnalysis
     /// <summary>
     /// The largest difference in dB between two curves of the same connection (level against the generator) that were measured at two generator levels; 0 = they belong together. They do not when several points differ more
     /// than 2 dB: then something else was connected. Points with very little signal do not count, because there the noise makes the difference, and
-    /// nothing below 10 MHz: the unit is not specified there, and it showed a cable up to 12 dB too low at 0 dBm.
+    /// nothing below 10 MHz when the range goes far above it: the unit is not specified there, and it showed a cable up to 12 dB too low at 0 dBm. <paramref name="highest"/>: the end of the range, when these are only some of its points.
     /// </summary>
-    public static double Differ(double[] x, double[] a, double levelA, double[] b, double levelB, bool one = false)
+    public static double Differ(double[] x, double[] a, double levelA, double[] b, double levelB, bool one = false, double highest = double.NaN)
     {
-        int all = 0, bad = 0; double most = 0; for (int i = 0; i < Math.Min(a.Length, b.Length); i++) { if (x[i] < 10.5e6 || double.IsNaN(a[i]) || double.IsNaN(b[i]) || !(Math.Max(a[i], b[i]) + Math.Min(levelA, levelB) > -75)) continue; all++; double d = b[i] - a[i]; if (Math.Abs(d) > 2) { bad++; if (Math.Abs(d) > Math.Abs(most)) most = d; } } return bad == 0 || bad < (one ? 1 : Math.Max(Math.Min(2, all), all / 20.0)) ? 0 : most;
+        double from = DirectCheck.LowestJudged(double.IsNaN(highest) ? x.DefaultIfEmpty(0).Max() : highest);
+        int all = 0, bad = 0; double most = 0; for (int i = 0; i < Math.Min(a.Length, b.Length); i++) { if (x[i] < from || double.IsNaN(a[i]) || double.IsNaN(b[i]) || !(Math.Max(a[i], b[i]) + Math.Min(levelA, levelB) > -75)) continue; all++; double d = b[i] - a[i]; if (Math.Abs(d) > 2) { bad++; if (Math.Abs(d) > Math.Abs(most)) most = d; } } return bad == 0 || bad < (one ? 1 : Math.Max(Math.Min(2, all), all / 20.0)) ? 0 : most;
     }
     public static FilterResult Filter(double[] x, double[] y)
     {

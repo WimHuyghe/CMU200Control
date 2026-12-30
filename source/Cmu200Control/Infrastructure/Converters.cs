@@ -74,7 +74,7 @@ public static class SetpointBox
             {
                 GetRevertCommand(tb)?.Execute(null);
                 SetIsEditing(tb, false);
-                Keyboard.ClearFocus();
+                Views.MainWindow.Free();
                 args.Handled = true;
             }
             else SetIsEditing(tb, true);

@@ -379,7 +379,7 @@ public sealed class MultiPlot : UserControl, IScalable
     public IReadOnlyList<(string Text, Rect Box, Point Curve)> LabelPlaces => _panes.Count > 0 ? _panes[0].Labels?.Drawn ?? [] : [];
     private (double, double) WithLabels((double Lo, double Hi) r)
     {
-        string[] t = [.. _curves.Where(c => c.Label.Length > 0 && !c.Hidden).Select(c => c.Label)]; if (t.Length == 0) return r; double wide = Math.Max(200, (ActualWidth > 0 ? ActualWidth : 900) - 110), part = Math.Min(.5, LabelLayer.Room(t) * LabelLayer.Columns(t.Length, (ActualHeight > 0 ? ActualHeight : 500) - 80) / wide); return (r.Hi - (r.Hi - r.Lo) / (1 - part), r.Hi);
+        string[] t = [.. _curves.Where(c => c.Label.Length > 0 && !c.Hidden).Select(c => c.Label)]; if (t.Length == 0) return r; double wide = Math.Max(200, (Wide > 0 ? Wide : 900) - 110), part = Math.Min(.5, LabelLayer.Room(t) * LabelLayer.Columns(t.Length, (High > 0 ? High : 500) - 80) / wide); return (r.Hi - (r.Hi - r.Lo) / (1 - part), r.Hi);
     }
 
     private string LimitKey(AxisGroup g) => g.Key + (LogY ? "|log" : "");
@@ -408,10 +408,10 @@ public sealed class MultiPlot : UserControl, IScalable
             var ok = Enumerable.Range(0, x.Length).Where(i => double.IsFinite(x[i]) && double.IsFinite(lo[i]) && double.IsFinite(hi[i])).OrderBy(i => x[i]).ToArray();
             if (ok.Length > 1)
             {
-                var f = plot.Add.FillY([.. ok.Select(i => x[i])], [.. ok.Select(i => lo[i])], [.. ok.Select(i => hi[i])]);
+                double[] bx = [.. ok.Select(i => x[i])], bl = [.. ok.Select(i => lo[i])], bh = [.. ok.Select(i => hi[i])]; var f = plot.Add.FillY(bx, bl, bh);
                 f.FillColor = color.WithAlpha(0.28); f.LineColor = color.WithAlpha(0.7); f.LineWidth = 1; f.MarkerSize = 0;
                 f.Axes.YAxis = axis;
-                f.LegendText = c.InLegend ? c.Name : "";
+                f.LegendText = c.InLegend ? c.Name : ""; if (DenseCurve.Fits(bx)) { plot.Remove(f); plot.Add.Plottable(new DenseCurve(f, bx, bl, bh)); }
             }
             return;
         }
@@ -421,7 +421,7 @@ public sealed class MultiPlot : UserControl, IScalable
             s.LineWidth = c.Width; s.LinePattern = c.Pattern;
             s.MarkerSize = c.Markers && x.Length <= 400 ? c.MarkerSize : sx.Length == 1 ? 5 : 0;
             s.Axes.YAxis = axis;
-            s.LegendText = first && c.InLegend ? c.Name : "";
+            s.LegendText = first && c.InLegend ? c.Name : ""; if (s.MarkerSize == 0 && DenseCurve.Fits(sx)) { plot.Remove(s); plot.Add.Plottable(new DenseCurve(s, sx, sy)); }
         });
     }
 
@@ -484,14 +484,14 @@ public sealed class MultiPlot : UserControl, IScalable
         {
             if (g.Title.Length == 0) { g.Axis.Label.Text = ""; continue; }
             // short panes have no room for long titles: the names are in the legend
-            bool brief = _panes.Count > 3 || pane.Control.ActualHeight is > 0 and < 190;
+            bool brief = _panes.Count > 3 || HighOf(pane) is > 0 and < 190;
             string title = brief && g.Short.Length > 0 ? g.Short : g.Title;
             string u = LogY ? g.Unit : Eng.AxisPrefix(Math.Max(Math.Abs(g.Axis.Range.Min), Math.Abs(g.Axis.Range.Max)), g.Unit).Prefix + g.Unit;
-            g.Axis.Label.Text = u.Length > 0 ? pane.Control.ActualHeight is > 0 and < 150 && title.Length > 6 ? $"[{u}]" : $"{title} [{u}]" : title;
+            g.Axis.Label.Text = u.Length > 0 ? HighOf(pane) is > 0 and < 150 && title.Length > 6 ? $"[{u}]" : $"{title} [{u}]" : title;
         }
         var b = pane.Control.Plot.Axes.Bottom;
         string xu = DateX || LogX ? XUnit : Eng.AxisPrefix(Math.Max(Math.Abs(b.Range.Min), Math.Abs(b.Range.Max)), XUnit).Prefix + XUnit;
-        bool low = pane.Control.ActualHeight is > 0 and < 150; b.Label.Text = low ? xu.Length > 0 ? $"[{xu}]" : "" : xu.Length > 0 ? $"{XTitle} [{xu}]" : XTitle;
+        bool low = HighOf(pane) is > 0 and < 150; b.Label.Text = low ? xu.Length > 0 ? $"[{xu}]" : "" : xu.Length > 0 ? $"{XTitle} [{xu}]" : XTitle;
     }
 
     private (double, double) AutoRangeX()
@@ -531,7 +531,7 @@ public sealed class MultiPlot : UserControl, IScalable
         if (LogY && hi - lo < 0.05) return (hi - 0.5, hi + 0.5);
         var (a, b) = PlotKit.AutoRange(lo, hi, LogY ? "" : g.Unit, 0.06);
         double top = b + (b - a) * 0.07 * index; // room for the texts of the peaks and the flags of the markers
-        double high = Math.Max(120, (_panes.Find(p => p.Groups.Contains(g))?.Control.ActualHeight ?? 400) - 90), need = top; foreach (var q in _points.Where(q => !q.Dot && q.Group == g.Key)) { double x = Tx(q.X), y = Ty(q.Y), r = q.Flag ? Math.Min(.6, FlagLayer.Room(q.Text) / high) : Math.Min(.4, PeakLayer.Room(q.Text) / high); if (double.IsFinite(y) && x >= _x1 && x <= _x2) need = Math.Max(need, (y - a * r) / (1 - r)); } if (need > top) top += Math.Ceiling((need - top) / ((b - a) * .05) - 1e-6) * (b - a) * .05; // in steps, so that the axis does not move with every measurement
+        double high = Math.Max(120, HighOf(_panes.Find(p => p.Groups.Contains(g))) - 90), need = top; foreach (var q in _points.Where(q => !q.Dot && q.Group == g.Key)) { double x = Tx(q.X), y = Ty(q.Y), r = q.Flag ? Math.Min(.6, FlagLayer.Room(q.Text) / high) : Math.Min(.4, PeakLayer.Room(q.Text) / high); if (double.IsFinite(y) && x >= _x1 && x <= _x2) need = Math.Max(need, (y - a * r) / (1 - r)); } if (need > top) top += Math.Ceiling((need - top) / ((b - a) * .05) - 1e-6) * (b - a) * .05; // in steps, so that the axis does not move with every measurement
         return (a, top);
     }
 
@@ -608,6 +608,8 @@ public sealed class MultiPlot : UserControl, IScalable
     private void Tap(Pane pane, Point q) { double s = Scale(pane.Control), at = Ux(XAt(pane, q)); if (pane.Flags?.Under(q.X * s, q.Y * s) is { } hit && FlagClicked != null) FlagClicked(hit); else if (double.IsFinite(at)) Clicked?.Invoke(at); }
     /// <summary>The same for the tests: a click at a part of the width and of the height of the first plot.</summary>
     public void TapAt(double x, double y) { var p = _panes[0]; Tap(p, new Point(x * p.Control.ActualWidth, y * p.Control.ActualHeight)); }
+    /// <summary>The time of the last picture (ms).</summary>
+    public double Drawing => _panes.Sum(p => p.Control.Plot.RenderManager.LastRender.Elapsed.TotalMilliseconds);
     private void Wire(Pane pane)
     {
         var c = pane.Control;
@@ -859,6 +861,18 @@ public sealed class MultiPlot : UserControl, IScalable
     }
 
     // ============================================================================================== pictures
+    public int PaneCount => _panes.Count; /// <summary>Few enough points to be drawn with lines in a file; otherwise a picture is smaller and quicker.</summary>
+    public bool IsLight => !_panes.Any(p => p.Control.Plot.PlottableList.OfType<DensityLayer>().Any()) && _curves.Where(c => !c.Hidden).Sum(c => (long)c.X.Length) < 30000;
+    private (double Wide, double High)? _paper; private double HighOf(Pane? p) => _paper?.High ?? p?.Control.ActualHeight ?? 400; private double Wide => _paper?.Wide ?? ActualWidth; private double High => _paper is { } q ? q.High * _panes.Count : ActualHeight;
+    /// <summary>Draws all panes on another canvas, for the PDF report: lines and texts instead of a picture, with the room for the markers and names that this size needs.</summary>
+    public void DrawTo(SkiaSharp.SKCanvas canvas, float width, float height)
+    {
+        double total = _panes.Count > 1 ? _panes.Count + 0.22 : 1; _paper = (width, height / total); _dark = ThemeManager.IsDark; _built = false; Redraw(); float y = 0; for (int k = 0; k < _panes.Count; k++)
+        {
+            float h = (float)(height * (k == _panes.Count - 1 && _panes.Count > 1 ? 1.22 : 1) / total); var plot = _panes[k].Control.Plot; bool add = !plot.Legend.IsVisible && _panes[k].Labels == null && _curves.Count > 1; if (add) LegendOptions.Inside(plot, Alignment.UpperRight, true); int n = canvas.Save(); canvas.Translate(0, y); try { PlotKit.DrawOn(plot, canvas, width, h); } finally { canvas.RestoreToCount(n); if (add) plot.HideLegend(); } y += h;
+        }
+        _paper = null; ThemeManager.AfterPaper(() => { _dark = ThemeManager.IsDark; _built = false; Redraw(); });
+    }
     /// <summary>A picture of all panes (for files, the clipboard and the report), with the legend inside.</summary>
     public BitmapSource RenderImage(int width, int height)
     {

@@ -6,7 +6,7 @@
 
 [Reference](README.md) · [Help](../HELP.md)
 
-[Signal](#ref-tab-signal) · [Signal record](#ref-signal-settings) · [Center](#ref-signal-center) · [Bandwidth of the record](#ref-signal-filter) · [Samples](#ref-signal-samples) · [Remove the frequency offset](#ref-signal-offset) · [Analysis of a signal](#ref-signal-analysis) · [Part and resolution](#ref-signal-part) · [Demodulation](#ref-demodulation) · [Views](#ref-signal-view) · [Trigger](#ref-trigger) · [Power](#ref-tile-signal-power) · [Peak](#ref-tile-papr) · [Carrier](#ref-tile-carrier)
+[Signal](#ref-tab-signal) · [Signal record](#ref-signal-settings) · [Center](#ref-signal-center) · [Bandwidth of the record](#ref-signal-filter) · [Samples](#ref-signal-samples) · [Memory of the records](#ref-signal-memory) · [Remove the frequency offset](#ref-signal-offset) · [Analysis of a signal](#ref-signal-analysis) · [Digital modulation](#ref-digital-modulation) · [Part and resolution](#ref-signal-part) · [Demodulation](#ref-demodulation) · [Views](#ref-signal-view) · [Trigger](#ref-trigger) · [Power](#ref-tile-signal-power) · [Peak](#ref-tile-papr) · [Carrier](#ref-tile-carrier)
 
 <a id="ref-tab-signal"></a>
 
@@ -23,6 +23,8 @@ Records the signal itself (I and Q) for a short time, and shows it in many ways.
 
 The borders between the four plots can be dragged; a double click on a border makes them equal again.
 
+Every record stays in the memory for some time: press Stop and look back in the box Records, see [Memory of the records](#ref-signal-memory). For signals that send data there are the constellation, the eye diagram and the bits: see [Digital modulation](#ref-digital-modulation).
+
 #### Typical settings
 
 | Signal | Bandwidth | Samples | Views |
@@ -31,6 +33,7 @@ The borders between the four plots can be dragged; a double click on a border ma
 | Aircraft AM | 50 kHz | 8192 | AM, Audio spectrum, Level, Analysis |
 | FM broadcast | 300 kHz | 16384 | FM, Audio spectrum, Spectrogram |
 | Remote control 433 MHz | 300 kHz | 16384 | Level, Frequency, Pulses, Analysis |
+| Data, for example QPSK | 2 to 10 × the symbol rate | 8192 | Constellation, Eye diagram, Digital results, Bits |
 | GSM pulse | 500 kHz | 8192 | Level, Phase, Spectrum |
 | Weak line beside a carrier | 50 kHz | 32768 | Spectrum with the window Blackman-Harris |
 
@@ -74,8 +77,11 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 | Level |   |
 | Frequency |   |
 | Analysis |   |
+| [Records](#ref-signal-memory) |   |
 | [Signal record](#ref-signal-settings) |   |
+| [Memory](#ref-signal-memory) |   |
 | [Analysis](#ref-signal-part) |   |
+| [Digital modulation](#ref-digital-modulation) |   |
 
 #### Results
 
@@ -92,10 +98,11 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 
 | Name | What it does |
 |---|---|
-| [Keep](stored-curves.md#ref-keep) | Puts the curve in the list<br>Stored curves stay when the measurement goes on, so you can compare before and after a change. They are only in memory: save them as a file to keep them. |
+| [Keep](stored-curves.md#ref-keep) | Puts the curve in the list (F8: the curve of the first plot that has one)<br>Stored curves stay when the measurement goes on, so you can compare before and after a change. They are only in memory: save them as a file to keep them. |
 | Fit all | Scales the axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.<br>One time only: the next curve can be outside the plot again when Auto X and Auto Y are off. |
 | [Auto X](using-the-program-and-the-plots.md#ref-scale-button) | The x axis follows the data. Zooming or scrolling with the mouse switches it off.<br>While it is green, the plot jumps back to the whole range with every new curve. |
 | [Auto Y](using-the-program-and-the-plots.md#ref-scale-button) | The y axes follow the data. Off: the scale is held.<br>Switch it on when the level changes much, off when you want to compare: with a held scale a change of 1 dB stays visible. Zooming or scrolling up and down switches it off. |
+| Previous view | Undo the last zoom or scroll<br>Works several times, one step for each zoom or scroll. The same is in the menu of the right mouse button. |
 | [Axis limits](using-the-program-and-the-plots.md#ref-scale-button) | Type the minimum and maximum of every axis<br>For pictures that must have the same scale, for example 0 to −100 dBm. An empty box means: this side follows the data. The icon is green as long as one limit is fixed. |
 | Ruler | A line that follows the mouse and shows the values of the curves<br>Also shows the values when the mouse stands still. For a difference use the two cursors. |
 | [Cursors A and B](using-the-program-and-the-plots.md#ref-cursors) | Two vertical lines that can be dragged; shows the values of the curves, the differences and slopes. Off removes them.<br>Example: put both at the edges of a pulse; the difference is its width, and 1 / difference its frequency. |
@@ -109,7 +116,7 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 
 | Name | What it does |
 |---|---|
-| [Views](#ref-signal-view) | What this plot shows<br>Choices: Spectrum · Spectrogram · Level · I and Q · Frequency · Phase · Vector diagram · Distribution · AM · FM · PM · Audio spectrum · Pulses · Analysis |
+| [Views](#ref-signal-view) | What this plot shows<br>Choices: Spectrum · Spectrogram · Level · I and Q · Frequency · Phase … Digital results |
 
 #### Table
 
@@ -152,6 +159,8 @@ I and Q are the two halves of a signal: I is the part in step with the center fr
 | Name | What it does |
 |---|---|
 | [To the carrier](#ref-signal-center) | Moves the center to the frequency of the signal in this record<br>Then the frequency offset is nearly 0, and the phase and the vector diagram stand still. |
+| [Half of the bandwidth lower (left arrow key; with Shift a tenth of the bandwidth)](#ref-signal-center) | With Ctrl the arrow keys go through the records of the memory. The keys work when no field has the keyboard: a click in a plot is enough.<br>What was at the left edge of the record comes to the middle. |
+| [Half of the bandwidth higher (right arrow key; with Shift a tenth of the bandwidth)](#ref-signal-center) | With Ctrl the arrow keys go through the records of the memory. The keys work when no field has the keyboard: a click in a plot is enough.<br>What was at the right edge of the record comes to the middle. |
 
 #### Settings
 
@@ -159,14 +168,14 @@ I and Q are the two halves of a signal: I is the part in step with the center fr
 |---|---|
 | [Center](#ref-signal-center) | Range: 50 kHz … 2.7 GHz<br>Center frequency of the record |
 | [Bandwidth](#ref-signal-filter) | Bandwidth of the record. Flat (Nyquist): the same level over the whole bandwidth, for spectra and power. Gauss: no ringing on pulses.<br>A narrow filter takes fewer samples per second, so the record becomes longer.<br>Choices: 50 kHz flat · 100 kHz flat · 200 kHz flat · 286 kHz flat · 500 kHz flat · 1 MHz flat … 1 MHz Gauss |
-| [Samples](#ref-signal-samples) | Number of samples of a record; 32768 samples take about one second to read<br>Choices: 256 · 512 · 1024 · 2048 · 4096 · 8192 · 16384 · 32768 |
+| [Samples](#ref-signal-samples) | Number of samples of a record. Fewer samples give more records per second, more samples a longer record and a finer resolution of the spectrum.<br>In gray: about how many records per second the unit can send.<br>Choices: 256 · 512 · 1024 · 2048 · 4096 · 8192 · 16384 · 32768 |
 | [Trigger](#ref-trigger) | What starts a record. It starts exactly at the trigger, or as many samples before or after it as Start tells.<br>External: a digital signal (TTL) at the connector AUX 3 at the front.<br>Power: when the signal rises above a level; wideband sees everything at the connector, at the frequency only the signal there.<br>Choices: None: free running · Power, wideband · Power at the frequency · External (AUX 3) |
 
 <a id="ref-signal-center"></a>
 
 ### Center
 
-The center of the record. The button beside it moves it to the carrier.
+The center of the record. The arrows at both sides move it by half of the bandwidth; the keys left and right do the same, with Shift a tenth. The button beside it moves it to the carrier.
 
 A signal exactly at the center is on top of the small direct voltage of the recorder. For weak signals 50 kHz beside it is often better, or measure the I/Q offset in the [Calibration](measuring.md#ref-calibration).
 
@@ -175,6 +184,8 @@ A signal exactly at the center is on top of the small direct voltage of the reco
 | Name | What it does |
 |---|---|
 | To the carrier | Moves the center to the frequency of the signal in this record<br>Then the frequency offset is nearly 0, and the phase and the vector diagram stand still. |
+| Half of the bandwidth lower (left arrow key; with Shift a tenth of the bandwidth) | With Ctrl the arrow keys go through the records of the memory. The keys work when no field has the keyboard: a click in a plot is enough.<br>What was at the left edge of the record comes to the middle. |
+| Half of the bandwidth higher (right arrow key; with Shift a tenth of the bandwidth) | With Ctrl the arrow keys go through the records of the memory. The keys work when no field has the keyboard: a click in a plot is enough.<br>What was at the right edge of the record comes to the middle. |
 
 #### Settings
 
@@ -213,7 +224,13 @@ Choose it 1.5 to 2 times the width of the signal. Too narrow: the edges of the m
 
 ### Samples
 
-More samples give a longer record and a finer resolution. Reading 32768 samples takes about a second; 4096 is good for a live view.
+More samples give a longer record and a finer resolution. The transfer from the unit decides the speed; the gray text tells about how many records per second are possible.
+
+| Samples | Records per second (GPIB) |
+|---|---|
+| 2048 | About 13 |
+| 8192 | About 4 |
+| 32768 | About 1 |
 
 The record must be long enough for at least a few periods of what you want to see: 5 periods of a tone of 100 Hz are 50 ms.
 
@@ -221,7 +238,45 @@ The record must be long enough for at least a few periods of what you want to se
 
 | Name | What it does |
 |---|---|
-| Samples | Number of samples of a record; 32768 samples take about one second to read<br>Choices: 256 · 512 · 1024 · 2048 · 4096 · 8192 · 16384 · 32768 |
+| Samples | Number of samples of a record. Fewer samples give more records per second, more samples a longer record and a finer resolution of the spectrum.<br>In gray: about how many records per second the unit can send.<br>Choices: 256 · 512 · 1024 · 2048 · 4096 · 8192 · 16384 · 32768 |
+
+<a id="ref-signal-memory"></a>
+
+### Memory of the records
+
+The last records stay in the memory, so you can look at a result that passed too fast.
+
+1. Press Stop when you saw something. While a measurement runs, a click in the strip stops it too.
+2. The strip Records under the plots has one column for each record: its spectrum in colors, the newest one at the right. Click or drag to see that record in all plots.
+3. Ctrl with the arrow keys goes one record back or forward, with Shift too 10 records. Home is the oldest one, End the newest one.
+
+- **Time window**, in the card Memory: how many seconds are kept. The gray text tells about how many records that are.
+- Older records disappear by themselves. The memory takes at most 1 GB, in the 32-bit version 200 MB; "full at" tells when that comes first.
+- The view, the analysis and the filters can still be changed: they are calculated again for the record that you look at.
+- The disk above the strip saves the list of the records, with their time, level and kind, as a CSV file.
+- The strip can be made higher (drag its upper border) and can have its own window.
+
+#### Example: a remote control
+
+Run, press the button of the remote control, Stop. Go through the strip to the columns with a bright line: these are the records with the signal.
+
+#### Buttons
+
+| Name | What it does |
+|---|---|
+| Clear the memory | All records are gone, also the one that you look at. The next one starts a new strip. |
+| The oldest record (Home) | Goes to the first record that is still in the memory. |
+| Previous record (Ctrl + left arrow key; with Shift too: 10 records) | One record older. |
+| Next record (Ctrl + right arrow key; with Shift too: 10 records) | One record newer. |
+| Back to the newest record (End) | The plots follow the measurement again. |
+| [Copy or save the numbers (CSV) or the picture](using-the-program-and-the-plots.md#ref-export) | The menu: copy the picture, save it (PNG, JPEG, BMP, SVG), copy the numbers for a spreadsheet, or save them as a CSV file with all settings in its first lines. |
+| [Own window](using-the-program-and-the-plots.md#ref-own-window) | Takes this plot out of the main window, so it can be as large as you like, also on another screen<br>Handy with two screens: the spectrum large on one, the settings on the other. Closing the window puts the plot back in its place. |
+
+#### Settings
+
+| Name | What it does |
+|---|---|
+| Time window | How many seconds of records stay in memory, to look at them again after Stop: in the strip under the plots, or with Ctrl and the arrow keys. Older ones are removed.<br>In gray: about how many records that are with the present settings. A record of 8192 samples needs 64 kB.<br>Choices: Off · 10 s · 20 s · 30 s · 1 min · 2 min · 5 min · 10 min · 20 min · 30 min |
 
 <a id="ref-signal-offset"></a>
 
@@ -248,7 +303,7 @@ The program looks what kind of signal is in the record and measures the values t
 
 Leave open what you do not know. Everything that you fill in makes the result more reliable:
 
-- **Analyze as**: Automatic finds the kind by itself: unmodulated carrier, AM, FM, FSK, pulses, two carriers, or a wideband signal. With a chosen kind the values of that kind are measured, whatever the signal looks like. Phase modulation with one tone looks the same as FM: choose it to read radians.
+- **Analyze as**: Automatic finds the kind by itself: unmodulated carrier, AM, FM, FSK, pulses, two carriers, or a wideband signal. With a chosen kind the values of that kind are measured, whatever the signal looks like. Phase modulation with one tone looks the same as FM: choose it to read radians. Signals that send data (QPSK, QAM and others) are named too: see [Digital modulation](#ref-digital-modulation).
 - **Known frequency**: the record goes to this frequency, only the signal near it is analyzed (also when there is a stronger one beside it), and its error is shown in Hz and ppm.
 - **Known bandwidth**: everything beside it is filtered away.
 - **Known rate**: modulation frequency, symbol rate or repetition rate, to compare with the measured one.
@@ -280,6 +335,71 @@ Read [Connector of the input](measuring.md#ref-input-connector) before you conne
 | Known bandwidth | Range: 0 … 5 MHz<br>The expected bandwidth of the signal: everything beside it is filtered away<br>Empty or 0 = not known. |
 | Known rate | Range: 0 … 5 MHz<br>The expected modulation frequency, symbol rate or repetition rate, to compare with the measured one<br>Empty or 0 = not known. |
 | Only records with a signal | For a transmitter that is on the air only now and then: Run leaves out the records without a signal, so the last one with a signal stays visible.<br>Single shows every record. |
+
+<a id="ref-digital-modulation"></a>
+
+### Digital modulation
+
+For signals that send data: finds the kind of modulation and the symbol rate, shows how good the signal is, and gives the bits.
+
+1. Record the signal with a [bandwidth](#ref-signal-filter) of 2 to 10 times its symbol rate, and some hundreds of symbols in the record.
+2. Press the button "Digital views" in this card: the four plots change to Constellation, Eye diagram, Digital results and Bits. Press it again to go back.
+3. Leave everything at Automatic first. Then fill in what you know.
+
+It knows on-off keying (OOK), 2-FSK with GFSK and MSK, 4-FSK, BPSK, QPSK, π/4-DQPSK, 8-PSK, 16-QAM and 64-QAM.
+
+| Plot | Shows | Good |
+|---|---|---|
+| Constellation | Every symbol as a dot, with the ideal places | Small groups at the marks |
+| Eye diagram | Two symbols of the signal, all on top of each other | Open in the middle: the eye |
+| Digital results | Kind, certainty, rate, errors | EVM of a few per cent, certainty high |
+| Bits | The bits in rows, also as hex and as text | A pattern that comes back in every record |
+
+For FSK and OOK the constellation shows the frequency or the level of each symbol, one after the other.
+
+#### Settings
+
+- **Kind**: Automatic takes the simplest one that fits. Choose it when you know it.
+- **Symbol rate**: empty = the program finds it. Type it for short records and weak signals.
+- **Filter**: many systems with PSK and QAM use a root raised cosine filter in the transmitter and in the receiver. With the right roll-off (0.2 to 0.5) the points become small.
+- **Turned by**: nobody can see which way up a constellation is. Turn it until known bits, for example a sync word, are right.
+- **Bits from**: leaves bits out at the start, so the bytes are at their right place.
+- **Differential**: the bits are in the change from one symbol to the next.
+- **Inverted bits**: 0 becomes 1, for example when the higher frequency is a 0.
+
+#### What the errors tell
+
+| You see | Reason |
+|---|---|
+| The groups are round clouds | Noise: more level, or a narrower bandwidth |
+| The groups are turned, more at the outside | An amplifier that is too far in compression |
+| The groups are short arcs | Phase noise, or a frequency that moves |
+| All points have lines between them, no groups | Another rate or filter than the real one |
+| The eye is closed on one side | The filter of the transmitter |
+
+#### Good to know
+
+- Noise and signals with a tone are not called digital. A steady pattern 1010 looks the same as a tone: choose the kind yourself then.
+- The bits are those that go through the air: codes, scrambling and error correction are not removed.
+- Wi-Fi, LTE, DVB-T and DAB have many carriers at once, and CDMA has many signals on top of each other: they are not demodulated.
+
+#### Buttons
+
+| Name | What it does |
+|---|---|
+| Digital views | The four plots show the constellation, the eye diagram, the results and the bits. Once more: back to what they showed before.<br>Use it for signals that send data. The kind, the rate and the errors are in the plot Digital results. |
+
+#### Settings
+
+| Name | What it does |
+|---|---|
+| Kind | The digital modulation. Automatic: the program tries them all and takes the simplest one that fits.<br>The bandwidth of the record must be 2 to 10 times the symbol rate, with some hundreds of symbols in the record.<br>Choices: Automatic · On-off keying (OOK) · 2-FSK, GFSK, MSK · 4-FSK · BPSK · QPSK · π/4-DQPSK · 8-PSK · 16-QAM · 64-QAM |
+| Symbol rate | Range: 0 … 4000000 Bd<br>Symbols per second. Empty or 0 = the program finds it in the signal. Type it when the rate is known: then short records and weak signals work too. |
+| Filter | The filter of the receiver. Most systems with PSK and QAM share a raised cosine filter between transmitter and receiver: with the right roll-off the points of the constellation are small.<br>Choices: Automatic · None · Root raised cosine |
+| Turned by | Nobody can see in a constellation which way up it is: turn it until the known bits (for example a sync word) are right. With differential coding this makes no difference.<br>Choices: 0° |
+| Bits from | Range: 0 … 4096<br>So many bits are left out at the start of the table, to get the bytes at their right place |
+| Differential: the change counts | The bits are in the change from one symbol to the next one (DBPSK, DQPSK, D8PSK). π/4-DQPSK is always differential. |
+| Inverted bits | 0 becomes 1 and 1 becomes 0, for example when the higher frequency is a 0 |
 
 <a id="ref-signal-part"></a>
 
@@ -364,6 +484,7 @@ Each plot can show any view.
 | AM, FM, PM | The demodulated signal, with depth or deviation, distortion and tone | Quality of a transmitter |
 | Audio spectrum | Spectrum of the demodulated signal | Hum, distortion, tones such as CTCSS |
 | Pulses | A table with width, period, rise and fall time | Pulsed signals |
+| Constellation, Eye diagram, Digital results, Bits | The symbols of a signal that sends data | See [Digital modulation](#ref-digital-modulation) |
 
 #### The pictures
 
@@ -390,7 +511,7 @@ A carrier has 0 dB, a two-tone signal 3 dB. Noise, Wi-Fi and LTE are more than 8
 
 | Name | What it does |
 |---|---|
-|   | What this plot shows<br>Choices: Spectrum · Spectrogram · Level · I and Q · Frequency · Phase · Vector diagram · Distribution · AM · FM · PM · Audio spectrum · Pulses · Analysis |
+|   | What this plot shows<br>Choices: Spectrum · Spectrogram · Level · I and Q · Frequency · Phase … Digital results |
 
 <a id="ref-trigger"></a>
 

@@ -11,7 +11,7 @@ using Xunit;
 namespace Cmu200.Tests;
 
 /// <summary>The unit sweeps by itself, and the program fetches every sweep that is ready.</summary>
-public class SweepTests
+[Collection(TimeTests.Name)] public class SweepTests
 {
     private static (SimCmu Sim, Meters M, List<string> Log) Open(bool real) { var sim = new SimCmu { RealTime = real, Dut = SimDut.Cable }; var c = new Cmu(new GpibConnection { Backend = GpibBackend.Simulator }, new Logged(new SimAdapter(sim), out var log)); c.Connect(); var m = new Meters(c); m.ReadRanges(); return (sim, m, log); }
     /// <summary>Writes down every command to the unit.</summary>

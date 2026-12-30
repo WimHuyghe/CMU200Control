@@ -13,7 +13,7 @@ using Xunit;
 namespace Cmu200.Tests;
 
 /// <summary>Trigger, clock, hard disk and serial interface. The times of the simulated trigger are shared, so these tests run one after another.</summary>
-public class UnitAccessTests
+[Collection(TimeTests.Name)] public class UnitAccessTests
 {
     private static (SimCmu Sim, Meters M) Open() { var sim = new SimCmu { RealTime = false }; var c = new Cmu(new GpibConnection { Backend = GpibBackend.Simulator }, new SimAdapter(sim)); c.Connect(); var m = new Meters(c); m.ReadRanges(); return (sim, m); }
     private static MeasureSetup Setup() { var s = new MeasureSetup(); s.Generator.On = true; s.Generator.Frequency = 1e9; s.Generator.Level = -20; s.Sweep.Set(999e6, 1001e6); (s.Response.Start, s.Response.Stop, s.Response.Points) = (1e9, 1.01e9, 5); s.Signal.Samples = 1024; foreach (var t in new[] { s.Sweep.Trigger, s.Power.Trigger, s.Signal.Trigger, s.Response.Trigger }) t.Source = TriggerKind.External; return s; }

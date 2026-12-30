@@ -12,7 +12,7 @@ using Xunit;
 namespace Cmu200.Tests;
 
 /// <summary>Spectra below 10 MHz: the program makes them from I/Q records.</summary>
-public class LowRangeTests
+[Collection(TimeTests.Name)] public class LowRangeTests
 {
     private static (SimCmu Sim, Meters M) Open(SimDut dut = SimDut.Cable, bool real = false) { var sim = new SimCmu { RealTime = real, Dut = dut }; var c = new Cmu(new GpibConnection { Backend = GpibBackend.Simulator }, new SimAdapter(sim)); c.Connect(); var m = new Meters(c); m.ReadRanges(); return (sim, m); }
     private static MeasureSetup Setup(double start, double stop, double rbw = 0) { var s = new MeasureSetup(); s.Sweep.Set(start, stop); (s.Sweep.AutoRbw, s.Sweep.Rbw) = (rbw <= 0, rbw > 0 ? rbw : s.Sweep.Rbw); return s; }

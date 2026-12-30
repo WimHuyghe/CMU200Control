@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Cmu200.Tests;
 
-public class SimTests
+[Collection(TimeTests.Name)] public class SimTests
 {
     private static (SimCmu Sim, Meters M) Open(SimDut d = SimDut.Cable) { var sim = new SimCmu { RealTime = false, Dut = d }; var c = new Cmu(new GpibConnection { Backend = GpibBackend.Simulator }, new SimAdapter(sim)); c.Connect(); var m = new Meters(c); m.ReadRanges(); return (sim, m); }
     private static MeasureSetup Setup(double f = 1e9, double level = -20, Modulation mod = Modulation.Off) { var s = new MeasureSetup(); s.Generator.On = true; s.Generator.Frequency = f; s.Generator.Level = level; s.Generator.Modulation = mod; return s; }

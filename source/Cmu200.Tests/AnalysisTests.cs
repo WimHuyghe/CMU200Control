@@ -52,7 +52,7 @@ public class DeviceAnalysisTests(ITestOutputHelper log)
     [Fact] public void Outside_the_sweep() { var r = Go(Curve(f => -1.5 + Band(f, 434e6, 40e6, 3)), new() { Frequency = 1.2e9 }); Assert.Equal(Certainty.Low, r.Certainty); Assert.Equal((960e6, 1.44e9), new DeviceKnown { Frequency = 1.2e9 }.Sweep()); }
 }
 
-public class SweepRules
+[Collection(TimeTests.Name)] public class SweepRules
 {
     [Theory, InlineData(280e3, 10), InlineData(281e3, 20), InlineData(2.8e6, 100), InlineData(28e6, 1e3), InlineData(2.69e9, 1e5)] public void Narrowest_resolution(double span, double rbw) => Assert.Equal(rbw, Cmu.SmallestRbw(span));
     [Fact] public void Points_follow_from_span_and_resolution() { var s = new SweepSettings { AutoRbw = false, Rbw = 1e5 }; s.Set(950e6, 1050e6); Assert.Equal((2, 1120), (s.Parts, s.Points)); s.Rbw = 10; Assert.Equal(5e3, s.UsedRbw); s.Set(1e9 - 140e3, 1e9 + 140e3); s.Rbw = 10; Assert.Equal((50, 28000), (s.Parts, s.Points)); s.Set(1e9 - 1e6, 1e9 + 1e6); Assert.Equal(100, s.Rbw); foreach (double span in new[] { 100, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 2.69e9 }) { s.Set(1.3e9 - span / 2, 1.3e9 + span / 2); foreach (bool auto in new[] { true, false }) { s.AutoRbw = auto; Assert.InRange(s.Points, 560, 28000); } } }

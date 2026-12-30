@@ -13,7 +13,7 @@ using Xunit.Abstractions;
 namespace Cmu200.Tests;
 
 /// <summary>The time of the calculations of the page Signal, and their results in a file: after a change for speed the results must be the same.</summary>
-public class SpeedTests(ITestOutputHelper log)
+[Collection(TimeTests.Name)] public class SpeedTests(ITestOutputHelper log)
 {
     private const double Two = 2 * Math.PI;
     /// <summary>Records like the real ones: noise and a signal that fills the band (Wi-Fi), every kind of digital signal, tones.</summary>

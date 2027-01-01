@@ -85,7 +85,7 @@ During a frequency response the program controls the generator; afterwards it ge
 
 These are the levels that the data sheet guarantees. With the option U99, RF 1 has the levels of RF 2. The unit accepts more above 2.2 GHz (+13 dBm was still correct on one unit), but check it with the spectrum. The range below the fields is read from the unit. With modulation the highest level is lower, because the peaks of the signal need room.
 
-RF 1 and RF 2 can be output and input at the same time: useful for a transceiver with one antenna connector.
+RF 1 and RF 2 can be output and input at the same time: useful for a transceiver with one antenna connector. On the page Response and in the wizards they must be two different connectors, because the device is between them.
 
 The match of the outputs is good: VSWR below 1.2 at RF 1 and RF 2, below 1.5 at RF 3 OUT (1.7 above 2.2 GHz). For very exact work put an attenuator of 6 or 10 dB at RF 3 OUT: its match is then better than 1.1.
 
@@ -268,13 +268,15 @@ A number without a letter is in Hz: type 1k for 1 kHz and 3k for 3 kHz.
 
 About 2 × (deviation + tone frequency), the rule of Carson. With 3 kHz deviation and a tone of 1 kHz that is 8 kHz; for broadcast with 75 kHz and 15 kHz it is 180 kHz. The [modulation filter](#ref-signal-quality) must be wider than this.
 
+The list only has the kinds that the connected unit can make: without K14 no FM stereo, without K29 no FM from AUX 1.
+
 After a change the unit needs about a quarter of a second. With AM the highest level is lower, because at 100 % the peaks are 6 dB above the carrier.
 
 #### Settings
 
 | Name | What it does |
 |---|---|
-| Kind | The internal modulation of the generator<br>Choices: None (CW) · AM · DSB: two sidebands, no carrier · SSB: one sideband · FM · FM stereo (option K14) · FM from AUX 1 (option K29) |
+| Kind | The internal modulation of the generator. FM stereo and FM from AUX 1 are only there when the unit has the option for it.<br>Choices: None (CW) · AM · DSB: two sidebands, no carrier · SSB: one sideband · FM · FM stereo · FM from AUX 1 |
 | Offset | Range: −300 … 300 kHz<br>Distance of the line from the carrier frequency: −300 to +300 kHz, minus is the lower sideband |
 | Mod. frequency | Range: 0 … 300 kHz<br>Modulation frequency, 0 to 300 kHz |
 | Depth | Range: 0 … 100 %<br>Modulation depth of AM |
@@ -401,7 +403,7 @@ The spectrum of a pulsed signal has lines at a distance of 867 Hz (1 / 1.154 ms)
 
 ### Signal quality
 
-- **Modulation filter**: 30 kHz, 300 kHz or off. A narrow filter takes away noise and unwanted lines beside the carrier. The modulation must fit in it.
+- **Modulation filter**: 30 kHz, 300 kHz or off. A narrow filter takes away noise and unwanted lines beside the carrier. The modulation must fit in it, so the list only has filters that are wide enough. When a change makes the modulation wider than the filter, the program takes the next one and tells it.
 - **Low spur mode**: reduces the phase noise of the generator. The unit is within its data sheet with and without it.
 
 | Signal | Filter |
@@ -416,7 +418,7 @@ The spectrum of a pulsed signal has lines at a distance of 867 Hz (1 / 1.154 ms)
 
 | Name | What it does |
 |---|---|
-| Modulation filter | Filter of the modulator: suppresses noise and unwanted lines at both sides of the carrier. Use Off for modulation wider than 300 kHz, for example FM with a large deviation or your own I/Q signals.<br>Choices: 300 kHz (normal) · 30 kHz · Off: broadband |
+| Modulation filter | Filter of the modulator: suppresses noise and unwanted lines at both sides of the carrier. Only the filters are there that let the whole modulation through: it needs twice the modulation frequency, with FM twice the sum of deviation and modulation frequency.<br>Use Off for your own I/Q signals that are wider than 300 kHz.<br>Choices: 300 kHz (normal) · 30 kHz · Off: broadband |
 | Low spur mode | Reduces the phase noise of the generator. The unit is within its data sheet with and without it.<br>Listen or look which one is better for your measurement: less noise close to the carrier, or fewer weak lines beside it. |
 
 <a id="ref-second-generator"></a>

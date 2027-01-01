@@ -10,8 +10,8 @@ list		Circuit		The output that gives the tones and the input that measures them.
 === audio distortion
 list		Tone		The tone that is taken away to measure the distortion and the noise that are left.\nFrom the output: the frequency of the tone generator, or the modulation of the RF generator when the output is off.\nFixed: your own frequency, for a signal from another source.\nChoices: From the output · Fixed
 === audio filter
-list		Band		Band-pass filter for all values of this input. 300 Hz to 3 kHz is usual for radio telephones, 20 Hz to 20 kHz and more for hi-fi.\nChoices: 0 to 250 Hz · 6 Hz to 250 Hz · 50 Hz to 250 Hz · 0 to 3 kHz · 6 Hz to 3 kHz · 50 Hz to 3 kHz … 50 Hz to 21 kHz
-list		Weighting		A curve that follows the sensitivity of the ear or of a telephone, for noise measurements\nChoices: None · A curve · CCITT (telephone) · C-message (telephone)
+list		Band		Band-pass filter for all values of this input. 300 Hz to 3 kHz is usual for radio telephones, 20 Hz to 20 kHz and more for hi-fi.\nA measurement that compares the input with the output only has the filters that let all its tones through.\nChoices: 0 to 250 Hz · 6 Hz to 250 Hz · 50 Hz to 250 Hz · 0 to 3 kHz · 6 Hz to 3 kHz · 50 Hz to 3 kHz … 50 Hz to 21 kHz
+list		Weighting		A curve that follows the sensitivity of the ear or of a telephone, for noise measurements. Not used when the input is compared with the output: the curve would then be a part of the result.\nChoices: None · A curve · CCITT (telephone) · C-message (telephone)
 list		Narrow filter		A second, narrow filter behind the first one: its level is measured separately\nChoices: At the tone · Fixed
 field		Width		Range: 10 Hz … 1 kHz\nWidth of the narrow filter
 === audio follow
@@ -25,15 +25,15 @@ check		AF IN		Measures AF IN. Only the inputs that are needed: each one takes ab
 check		AUX 1		Measures AUX 1. Only the inputs that are needed: each one takes about 0.2 s
 list		Range		Automatic: the unit finds the range itself.\nFixed: your own highest level, for a signal that comes and goes.\nChoices: Automatic · Fixed
 list		Coupling		AC: a capacitor keeps the DC voltage out.\nDC: also measures the DC voltage, up to ±30 V, and passes tones below 20 Hz.\nChoices: AC · DC
-list		Band	audio filter	Band-pass filter for all values of this input. 300 Hz to 3 kHz is usual for radio telephones, 20 Hz to 20 kHz and more for hi-fi.\nChoices: 0 to 250 Hz · 6 Hz to 250 Hz · 50 Hz to 250 Hz · 0 to 3 kHz · 6 Hz to 3 kHz · 50 Hz to 3 kHz … 50 Hz to 21 kHz
-list		Weighting	audio filter	A curve that follows the sensitivity of the ear or of a telephone, for noise measurements\nChoices: None · A curve · CCITT (telephone) · C-message (telephone)
+list		Band	audio filter	Band-pass filter for all values of this input. 300 Hz to 3 kHz is usual for radio telephones, 20 Hz to 20 kHz and more for hi-fi.\nA measurement that compares the input with the output only has the filters that let all its tones through.\nChoices: 0 to 250 Hz · 6 Hz to 250 Hz · 50 Hz to 250 Hz · 0 to 3 kHz · 6 Hz to 3 kHz · 50 Hz to 3 kHz … 50 Hz to 21 kHz
+list		Weighting	audio filter	A curve that follows the sensitivity of the ear or of a telephone, for noise measurements. Not used when the input is compared with the output: the curve would then be a part of the result.\nChoices: None · A curve · CCITT (telephone) · C-message (telephone)
 list		Tone	audio distortion	The tone that is taken away to measure the distortion and the noise that are left.\nFrom the output: the frequency of the tone generator, or the modulation of the RF generator when the output is off.\nFixed: your own frequency, for a signal from another source.\nChoices: From the output · Fixed
 list		Narrow filter	audio filter	A second, narrow filter behind the first one: its level is measured separately\nChoices: At the tone · Fixed
 field		Width	audio filter	Range: 10 Hz … 1 kHz\nWidth of the narrow filter
 field		Lowest		Range: 10 Hz … 21 kHz\nThe lowest frequency that is expected. A low one makes a reading slower, with a too high one the level is not steady. Not used when the tone comes from the output.
 list		Level of	audio sweep	The whole band: everything that the filter of the input lets through, also noise and hum.\nOnly the tone: through the narrow filter that follows the tone, for weak signals.\nChoices: The whole band · Only the tone
 field		Extra wait	audio sweep	Range: 0 … 5 s\nExtra time after every step, for a device that settles slowly. The time that the unit itself needs (0.15 to 0.4 s, for low frequencies and after another level) is always added.
-list		0 dB is	multitone	What the results are compared with.\nThe output: the level of the tone at the output, so the result is the gain or loss of the device, tone by tone.\nA fixed level, or one of the tones: for the shape of the frequency response.\nChoices: The output (gain) · A fixed level · Tone 1 · Tone 2 · Tone 3 · Tone 4 … Tone 20
+list		0 dB is	multitone	What the results are compared with.\nThe output: the level of the tone at the output, so the result is the gain or loss of the device, tone by tone.\nA fixed level, or one of the tones that are on: for the shape of the frequency response.\nChoices: The output (gain) · A fixed level · Tone 1 · Tone 2 · Tone 3 · Tone 4 … Tone 20
 field		Wait	multitone	Range: 0 … 100 ms\nThe tones are on this long before the measurement starts, for a device that needs time to settle
 === audio measure
 list		Measure		Values against time: level, distortion, SINAD, frequency and DC voltage of both inputs. The outputs give what their cards say.\nSweep: the output steps through frequencies or levels, for the frequency response and the distortion of an amplifier.\nMultitone: up to 20 tones at the same time, the frequency response within half a second.\nHarmonics: the harmonics 2 to 9 of one tone, each by itself.\nChoices: Values against time · Sweep · Multitone · Harmonics
@@ -81,10 +81,10 @@ field		Extra wait		Range: 0 … 5 s\nExtra time after every step, for a device t
 === audio unit
 list				Unit of the levels: volts r.m.s., dB from 1 V (dBV) or dB from 0.775 V (dBu, the same as dBm in 600 Ω)\nChoices: V · dBV · dBu
 === audio values
-list				What the plot shows\nChoices: Level · Peak voltage · Level in the narrow filter · DC voltage · Distortion (THD+N) · SINAD · Frequency
+list				What the plot shows. The DC voltage is only there when an input has the coupling DC.\nChoices: Level · Peak voltage · Level in the narrow filter · Distortion (THD+N) · SINAD · Frequency
 switch		Also draw the distortion (THD+N)		A second curve with its own scale at the right, in per cent. So you see at which frequency or level the distortion begins.
 button		Reset		The statistics and the curve start again\nUse it after a change of the device, so old values are not in the result.
-list				What the plot shows. Gain: level at the input against the level of the output.\nChoices: Gain · Level · Peak voltage · Level in the narrow filter · DC voltage · Distortion (THD+N) · SINAD
+list				What the plot shows. Gain: level at the input against the level of the output (not against the RF level: then no output is used).\nThe DC voltage is only there when an input has the coupling DC.\nChoices: Gain · Level · Peak voltage · Level in the narrow filter · Distortion (THD+N) · SINAD
 === burst
 field		Length		Range: 10 µs … 1 s\nLength of the curve
 field		Start		Range: −100 ms … 1 s\nStart of the curve from the trigger; negative = before it
@@ -128,8 +128,8 @@ check		Subtract the noise from the spectrum		Only where a noise spectrum for exa
 button		Remove the selected line (Delete), or all lines when none is selected		The levels are then no longer corrected for it. Stored curves do not change.
 table		Columns		Input, Range, Bandwidth, Level setting, Noise, Measured
 button		Measure without cables		RF 1 and RF 2 are output and input at the same time: the generator and the receiver work at the same connector, one after the other. RF 4 gets the average of the two: its receiver behind the connector is the same.\nTakes about 10 s.\nNothing may be connected to RF 1 and RF 2. Do it once for your unit.
-list				Output of the generator\nChoices: RF 1 · RF 2 · RF 3 OUT
-list				Input that is calibrated\nChoices: RF 1 · RF 2 · RF 4 IN
+list				Output of the generator. The connector of the input is not in the list.\nChoices: RF 1 · RF 3 OUT
+list				Input that is calibrated. The connector of the generator is not in the list.\nChoices: RF 1 · RF 2 · RF 4 IN
 button		Measure with this cable		The most exact way, for one input: a short cable without attenuator. Needed for RF 4 IN when it must be better than about 0.5 dB.\nA short, good cable without attenuator.
 check		Use the calibration		Without it the program only uses its own numbers, which were measured with one unit
 button		Use as external loss		Use as external loss: this curve becomes a line on the first tab, with the loss of the whole direct connection (all cables together)\nTwo cables together have the loss of both. When it could count twice, it comes in the list without a check mark.
@@ -187,7 +187,7 @@ button		Digital views		The four plots show the constellation, the eye diagram
 list		Kind		The digital modulation. Automatic: the program tries them all and takes the simplest one that fits.\nThe bandwidth of the record must be 2 to 10 times the symbol rate, with some hundreds of symbols in the record.\nChoices: Automatic · On-off keying (OOK) · 2-FSK, GFSK, MSK · 4-FSK · BPSK · QPSK · π/4-DQPSK · 8-PSK · 16-QAM · 64-QAM
 field		Symbol rate		Range: 0 … 4 MBd\nSymbols per second. Empty or 0 = the program finds it in the signal. Type it when the rate is known: then short records and weak signals work too.
 list		Filter		The filter of the receiver. Most systems with PSK and QAM share a raised cosine filter between transmitter and receiver: with the right roll-off the points of the constellation are small.\nChoices: Automatic · None · Root raised cosine
-list		Turned by		Nobody can see in a constellation which way up it is: turn it until the known bits (for example a sync word) are right. With differential coding this makes no difference.\nChoices: 0°
+list		Turned by		Nobody can see in a constellation which way up it is: turn it until the known bits (for example a sync word) are right. With differential coding this makes no difference.\nChoices: 0° · 90° · 180° · 270°
 field		Bits from		Range: 0 … 4096\nSo many bits are left out at the start of the table, to get the bytes at their right place
 check		Differential: the change counts		The bits are in the change from one symbol to the next one (DBPSK, DQPSK, D8PSK). π/4-DQPSK is always differential.
 check		Inverted bits		0 becomes 1 and 1 becomes 0, for example when the higher frequency is a 0
@@ -344,16 +344,16 @@ button		New calculated curve		Choose curve A, what to do, and curve B. It is 
 button		Remove the selected curve (Delete)		Only the calculated curve; the curves that it is made of stay.
 table		Columns		Name, Calculation, Shown
 text		Name		The name of the calculated curve in the list. Empty: the program makes one of the formula.
-list		Curve A		Choices: Live spectrum · Average of the live spectra
+list		Curve A		The first curve\nChoices: Live spectrum
+list		Curve B		The second curve. Without one only the offset is added to curve A.\nChoices: nothing (only the offset) · Average of the live spectra
 list		Calculation		Sum and difference of the power work with watts, not with dB: they are right for signals that are not related to each other, for example noise.\nChoices: A − B · A + B, power · A − B, power · Average of A and B · Highest of A and B · Lowest of A and B
-list		Curve B		Choices: nothing (only the offset) · Live spectrum · Average of the live spectra
 field		Offset		Range: −300 … 300 dB\nAdded to the result
 check		Show in the plot		Without the check mark it stays in the list but is not drawn.
 button		Close		Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it.
 === minimize panel
 switch		Settings		Shows the panel at the left, or minimizes it to a narrow strip
 === modulation
-list		Kind		The internal modulation of the generator\nChoices: None (CW) · AM · DSB: two sidebands, no carrier · SSB: one sideband · FM · FM stereo (option K14) · FM from AUX 1 (option K29)
+list		Kind		The internal modulation of the generator. FM stereo and FM from AUX 1 are only there when the unit has the option for it.\nChoices: None (CW) · AM · DSB: two sidebands, no carrier · SSB: one sideband · FM · FM stereo · FM from AUX 1
 field		Offset		Range: −300 … 300 kHz\nDistance of the line from the carrier frequency: −300 to +300 kHz, minus is the lower sideband
 field		Mod. frequency		Range: 0 … 300 kHz\nModulation frequency, 0 to 300 kHz
 field		Depth		Range: 0 … 100 %\nModulation depth of AM
@@ -365,7 +365,7 @@ list		Tone in	stereo	Choices: Both channels (mono) · Left · Right
 === multitone
 list		Level		Same for all tones: a level that is changed in the table is the new level of all tones.\nEach tone its own: the table has a level for each tone.\nChoices: Same for all tones · Each tone its own
 field		Together		Range: 0 … 5 V\nThe sum of the levels of all tones, volts r.m.s.: with 20 tones, each tone gets a twentieth of it
-list		0 dB is		What the results are compared with.\nThe output: the level of the tone at the output, so the result is the gain or loss of the device, tone by tone.\nA fixed level, or one of the tones: for the shape of the frequency response.\nChoices: The output (gain) · A fixed level · Tone 1 · Tone 2 · Tone 3 · Tone 4 … Tone 20
+list		0 dB is		What the results are compared with.\nThe output: the level of the tone at the output, so the result is the gain or loss of the device, tone by tone.\nA fixed level, or one of the tones that are on: for the shape of the frequency response.\nChoices: The output (gain) · A fixed level · Tone 1 · Tone 2 · Tone 3 · Tone 4 … Tone 20
 field		Wait		Range: 0 … 100 ms\nThe tones are on this long before the measurement starts, for a device that needs time to settle
 field		Tones		Range: 1 … 20\nNumber of tones that are on
 field		From		Range: 10 Hz … 16 kHz\nFirst tone
@@ -418,7 +418,7 @@ field		Threshold		Range: −250 … 60 dBm\nPeaks below this level are left out
 === persistence
 switch	@persistence	Persistence		The color tells how often each level occurs, so short or rare signals stay visible under strong ones. Blue is rare, red is often.\nIt is made of the same spectra as the minimum, maximum, average and envelope: all since the reset. An older spectrum disappears. The number is set under Statistics of in the panel at the left.\nUse it for signals that change, for bursts, and for interference under a strong signal. Switch "Now" off to see only the colors.
 === plot:audio
-list				What the plot shows\nChoices: Level · Peak voltage · Level in the narrow filter · DC voltage · Distortion (THD+N) · SINAD · Frequency
+list				What the plot shows. The DC voltage is only there when an input has the coupling DC.\nChoices: Level · Peak voltage · Level in the narrow filter · Distortion (THD+N) · SINAD · Frequency
 list			audio unit	Unit of the levels: volts r.m.s., dB from 1 V (dBV) or dB from 0.775 V (dBu, the same as dBm in 600 Ω)\nChoices: V · dBV · dBu
 list			follow live	Follow live: only the last part of the time is shown and the plot scrolls along\nChoices: All · 2.5 s · 5 s · 10 s · 20 s · 30 s … 24 h
 switch		Also draw the distortion (THD+N)		A second curve with its own scale at the right, in per cent. So you see at which frequency or level the distortion begins.
@@ -444,7 +444,7 @@ menu		Cursor B here		Puts the vertical line B exactly under the mouse. Together 
 menu		Horizontal cursor C here		Puts the horizontal line C at the level under the mouse.
 menu		Horizontal cursor D here		Puts the horizontal line D at the level under the mouse. Together with C you see the difference.
 menu		Help: mouse navigation and zoom shortcuts…		A small window with everything that the mouse and the keys do in a plot.
-list				What the plot shows. Gain: level at the input against the level of the output.\nChoices: Gain · Level · Peak voltage · Level in the narrow filter · DC voltage · Distortion (THD+N) · SINAD
+list				What the plot shows. Gain: level at the input against the level of the output (not against the RF level: then no output is used).\nThe DC voltage is only there when an input has the coupling DC.\nChoices: Gain · Level · Peak voltage · Level in the narrow filter · Distortion (THD+N) · SINAD
 switch	@auto x	Auto X	scale button	The x axis follows the data. Zooming or scrolling with the mouse switches it off.\nWhile it is green, the plot jumps back to the whole range with every new curve.
 === plot:moment
 button		The first spectrum (Home)		Goes to the oldest spectrum in the memory.
@@ -503,7 +503,7 @@ switch	@auto x	Auto X	scale button	The x axis follows the data. Zooming or scrol
 button		Open curves from CSV or Touchstone files; they can also be dropped on the window	open curves	Also files of other programs: the first column is the frequency or the time. Of an S2P file the curve S21 is used. The curves come in the list Stored curves.
 button		Copy or save the numbers (CSV) or the picture	export	The menu: copy the picture, save it (PNG, JPEG, BMP, SVG), copy the numbers for a spreadsheet, or save them as a CSV file with all settings in its first lines.
 button		Own window	own window	Takes this plot out of the main window, so it can be as large as you like, also on another screen\nHandy with two screens: the spectrum large on one, the settings on the other. Closing the window puts the plot back in its place.
-list			response show	What the curve shows.\nGain: output against input.\nReturn loss, VSWR: with a bridge.\n|Z| series: component in the line; |Z| shunt: component from the line to ground.\nChoices: Gain · Level · Return loss · VSWR · |Z| series · |Z| shunt
+list			response show	What the curve shows. The list has what fits the measurement.\nTransmission: gain, or |Z| of a component in the line (series) or from the line to ground (shunt).\nReflection: return loss, VSWR, or the reflection in dB (S11, the return loss with a minus sign).\nLevel: what arrives at the input, without calibration.\nChoices: Gain · Level · |Z| series · |Z| shunt · Return loss · VSWR · Reflection
 switch	@log x	Log X	log scale	Logarithmic frequency axis\nEvery decade gets the same width. For wide ranges and for the slope of filters.
 switch		Fit	component fit	Finds the values of a component (R, L, C, resonance, quartz) that give the measured curve\nThen compare the dashed curve with the measured one: they must fall on each other.
 field		Smooth	smooth	Range: 1 … 101\nSmoothing: the average over this odd number of neighboring points; 1 = off
@@ -655,7 +655,7 @@ menu		Help: mouse navigation and zoom shortcuts…		A small window with everythi
 === power averages
 field		Averages		Range: 1 … 1000\nNumber of measurements for one reading; the average is of the power
 === power bandwidth
-list		Bandwidth		Bandwidth of the filter around the frequency. It must be wider than the signal; narrow means less noise.\nChoices: 10 Hz · 20 Hz · 50 Hz · 100 Hz · 200 Hz · 500 Hz … 2 MHz
+list		Bandwidth		Bandwidth of the filter around the frequency. It must be wider than the signal; narrow means less noise.\nAt most 2 MHz, with the frequency counter 1 MHz, and never more than the frequency itself.\nChoices: 10 Hz · 20 Hz · 50 Hz · 100 Hz · 200 Hz · 500 Hz … 2 MHz
 === power frequency
 field		Frequency		Range: 50 kHz … 2.7 GHz\nFrequency of the signal
 === power limits
@@ -665,18 +665,18 @@ check		Highest		The number becomes red above this power, and the plot shows a re
 field				Range: −200 … 100 dBm\nThe limit is drawn as a line in the plot. It is a level in dBm, also when the plot shows another unit or a difference.
 check		Lowest		The number becomes red below this power, and the plot shows an orange line\nUseful when you adjust something and look from a distance.
 === power mode
-list		Measure		Selective: only the signal in the bandwidth around the frequency; largest range.\nWideband: everything at the connector together, for example a transmitter; only for strong signals. It shows the peak power, not the average.\nWith frequency counter: also measures the frequency of the signal and its lowest and highest power.\nAgainst time: the power in one curve of a burst or pulse, with a trigger.\nChoices: Selective · Wideband · With frequency · Against time (bursts)
+list		Measure		Selective: only the signal in the bandwidth around the frequency; largest range.\nWideband: everything at the connector together, for example a transmitter; only for strong signals, and not at RF 4 IN, which has no detector for it. It shows the peak power, not the average.\nWith frequency counter: also measures the frequency of the signal and its lowest and highest power.\nAgainst time: the power in one curve of a burst or pulse, with a trigger.\nChoices: Selective · Wideband · With frequency · Against time (bursts)
 switch		Also draw the frequency (measurement with frequency counter)		A second curve with its own scale at the right: level and drift in one plot. Only with the measurement "With frequency".
 === power reading
 list			level unit	Unit of the levels, for 50 Ω\nChoices: dBm · dBµV · dBmV · W · V
 === power settings
-list		Measure	power mode	Selective: only the signal in the bandwidth around the frequency; largest range.\nWideband: everything at the connector together, for example a transmitter; only for strong signals. It shows the peak power, not the average.\nWith frequency counter: also measures the frequency of the signal and its lowest and highest power.\nAgainst time: the power in one curve of a burst or pulse, with a trigger.\nChoices: Selective · Wideband · With frequency · Against time (bursts)
+list		Measure	power mode	Selective: only the signal in the bandwidth around the frequency; largest range.\nWideband: everything at the connector together, for example a transmitter; only for strong signals, and not at RF 4 IN, which has no detector for it. It shows the peak power, not the average.\nWith frequency counter: also measures the frequency of the signal and its lowest and highest power.\nAgainst time: the power in one curve of a burst or pulse, with a trigger.\nChoices: Selective · Wideband · With frequency · Against time (bursts)
 field		Frequency	power frequency	Range: 50 kHz … 2.7 GHz\nFrequency of the signal
-list		Bandwidth	power bandwidth	Bandwidth of the filter around the frequency. It must be wider than the signal; narrow means less noise.\nChoices: 10 Hz · 20 Hz · 50 Hz · 100 Hz · 200 Hz · 500 Hz … 2 MHz
+list		Bandwidth	power bandwidth	Bandwidth of the filter around the frequency. It must be wider than the signal; narrow means less noise.\nAt most 2 MHz, with the frequency counter 1 MHz, and never more than the frequency itself.\nChoices: 10 Hz · 20 Hz · 50 Hz · 100 Hz · 200 Hz · 500 Hz … 2 MHz
 list		Reading	read time	Average power: the average over the time below, right for every signal; about 12 readings per second.\nMomentary: one very short sample, about 100 readings per second. Only for a signal with constant power: with amplitude modulation every reading is another point of the modulation.\nChoices: Average power · Momentary (fast)
 field		Averaged over	read time	Range: 100 µs … 1 s\nTime over which the power is averaged in one reading. It should be longer than one period of the modulation.\nOne curve of the unit is 9.7 ms long at 1 MHz bandwidth and longer at a smaller one; a longer time needs several of them, 80 ms each. With a trigger it is one curve, that starts at the trigger.
 field		Averages	power averages	Range: 1 … 1000\nNumber of measurements for one reading; the average is of the power
-list		Trigger	trigger	What starts a measurement; with averages every one of them waits for its own trigger. Power against time starts exactly at the trigger. The others do not know a trigger in the unit: the program waits for it and they start about 30 ms later.\nExternal: a digital signal (TTL) at the connector AUX 3 at the front.\nPower: when the signal rises above a level; wideband sees everything at the connector, at the frequency only the signal there.\nChoices: None: free running · Power, wideband · Power at the frequency · External (AUX 3)
+list		Trigger	trigger	What starts a measurement; with averages every one of them waits for its own trigger. Power against time starts exactly at the trigger. The others do not know a trigger in the unit: the program waits for it and they start about 30 ms later.\nExternal: a digital signal (TTL) at the connector AUX 3 at the front.\nPower: when the signal rises above a level; wideband sees everything at the connector (not at RF 4 IN), at the frequency only the signal there.\nChoices: None: free running · Power, wideband · Power at the frequency · External (AUX 3)
 field		Length	burst	Range: 10 µs … 1 s\nLength of the curve
 field		Start	burst	Range: −100 ms … 1 s\nStart of the curve from the trigger; negative = before it
 === power statistics
@@ -735,7 +735,7 @@ field		Averages		Range: 1 … 1000\nReadings at every point
 === response range
 check		Follow the level		Weak points are measured again with a more sensitive input: about 40 dB more range, but slower on steep slopes\nSwitch it on for filters with more than 70 dB attenuation.
 === response receiver
-list		Receiver		Where the receiver measures. Harmonics: distortion against frequency. Converted: behind a mixer, a multiplier or a frequency converter.\nChoices: Same frequency · 2nd harmonic · 3rd harmonic · Converted
+list		Receiver		Where the receiver measures. Harmonics: distortion, against the level of the generator. Converted: behind a mixer, a multiplier or a frequency converter.\nA reflection is always measured at the frequency of the generator.\nChoices: Same frequency · 2nd harmonic · 3rd harmonic · Converted
 === response results
 button		Copy or save the numbers (CSV) or the picture	export	The menu: copy the picture, save it (PNG, JPEG, BMP, SVG), copy the numbers for a spreadsheet, or save them as a CSV file with all settings in its first lines.
 switch		Show or hide the table under the plot	tables	Gives the plot all the room. The border above it can also be dragged.
@@ -760,7 +760,7 @@ field		Points	response span	Range: 2 … 10001\nNumber of frequencies; about 25 
 list		Steps	response span	Logarithmic: the same number of points in every decade\nChoices: Equal steps · Logarithmic
 field		Level	response level	Range: −90 … 13 dBm\nLevel of the generator at the device
 check		Several levels	response family	Measures the curve again at each of these levels\nOne curve for each level in the plot. They fall on each other as long as the device is linear.
-list		Receiver	response receiver	Where the receiver measures. Harmonics: distortion against frequency. Converted: behind a mixer, a multiplier or a frequency converter.\nChoices: Same frequency · 2nd harmonic · 3rd harmonic · Converted
+list		Receiver	response receiver	Where the receiver measures. Harmonics: distortion, against the level of the generator. Converted: behind a mixer, a multiplier or a frequency converter.\nA reflection is always measured at the frequency of the generator.\nChoices: Same frequency · 2nd harmonic · 3rd harmonic · Converted
 list		Bandwidth	response bandwidth	Bandwidth of the receiver. Narrow: lower noise floor, but slower. Below 10 MHz never more than a quarter of the frequency is used.\nChoices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
 field		Wait initial	response wait	Range: 0 … 600 s\nExtra time before the first point, when the generator was just switched on or got another level: for a device that must settle or warm up first, such as an amplifier. With several levels: before each level.
 field		Wait per step	response wait	Range: 0 … 10 s\nExtra time after every step, for a device that settles slowly (crystals, narrow filters)
@@ -773,7 +773,7 @@ field		From	response family	Range: −90 … 13 dBm\nFirst level
 field		To	response family	Range: −90 … 13 dBm\nLast level
 field		Step	response family	Range: 0.1 … 60 dB\nStep of the level
 === response show
-list				What the curve shows.\nGain: output against input.\nReturn loss, VSWR: with a bridge.\n|Z| series: component in the line; |Z| shunt: component from the line to ground.\nChoices: Gain · Level · Return loss · VSWR · |Z| series · |Z| shunt
+list				What the curve shows. The list has what fits the measurement.\nTransmission: gain, or |Z| of a component in the line (series) or from the line to ground (shunt).\nReflection: return loss, VSWR, or the reflection in dB (S11, the return loss with a minus sign).\nLevel: what arrives at the input, without calibration.\nChoices: Gain · Level · |Z| series · |Z| shunt · Return loss · VSWR · Reflection
 === response span
 field		Start		Range: 100 kHz … 2.7 GHz\nFirst frequency of the generator
 field		Stop		Range: 100 kHz … 2.7 GHz\nLast frequency of the generator
@@ -827,7 +827,7 @@ button		Half of the bandwidth lower (left arrow key; with Shift a tenth of th
 button		Half of the bandwidth higher (right arrow key; with Shift a tenth of the bandwidth)		With Ctrl the arrow keys go through the records of the memory. The keys work when no field has the keyboard: a click in a plot is enough.\nWhat was at the right edge of the record comes to the middle.
 field		Center		Range: 50 kHz … 2.7 GHz\nCenter frequency of the record
 === signal filter
-list		Bandwidth		Bandwidth of the record. Flat (Nyquist): the same level over the whole bandwidth, for spectra and power. Gauss: no ringing on pulses.\nA narrow filter takes fewer samples per second, so the record becomes longer.\nChoices: 50 kHz flat · 100 kHz flat · 200 kHz flat · 286 kHz flat · 500 kHz flat · 1 MHz flat … 1 MHz Gauss
+list		Bandwidth		Bandwidth of the record. Flat (Nyquist): the same level over the whole bandwidth, for spectra and power. Gauss: no ringing on pulses.\nA narrow filter takes fewer samples per second, so the record becomes longer.\nAbove 2 MHz only with the option U65. At most twice the center frequency: a wider record goes past 0 Hz and has the mirror image of the signal in it.\nChoices: 50 kHz flat · 100 kHz flat · 200 kHz flat · 286 kHz flat · 500 kHz flat · 1 MHz flat · 2 MHz flat · 50 kHz Gauss · 100 kHz Gauss · 200 kHz Gauss · 300 kHz Gauss · 500 kHz Gauss · 1 MHz Gauss
 === signal memory
 button		Clear the memory		All records are gone, also the one that you look at. The next one starts a new strip.
 list		Time window		How many seconds of records stay in memory, to look at them again after Stop: in the strip under the plots, or with Ctrl and the arrow keys. Older ones are removed.\nIn gray: about how many records that are with the present settings. A record of 8192 samples needs 64 kB.\nChoices: Off · 10 s · 20 s · 30 s · 1 min · 2 min · 5 min · 10 min · 20 min · 30 min
@@ -856,7 +856,7 @@ list		Audio from	demodulation	The demodulator for the view Audio spectrum and fo
 check		Remove the frequency offset	signal offset	For phase, vector diagram and the difference in frequency: the carrier is turned back to the center, so its small offset does not turn the picture
 check		Swap I and Q	signal offset	Mirrors the spectrum, for example behind a mixer with a higher oscillator frequency\nThen what was above the center is below it. Use it when the spectrum looks like a mirror picture, for example behind a converter.
 === signal quality
-list		Modulation filter		Filter of the modulator: suppresses noise and unwanted lines at both sides of the carrier. Use Off for modulation wider than 300 kHz, for example FM with a large deviation or your own I/Q signals.\nChoices: 300 kHz (normal) · 30 kHz · Off: broadband
+list		Modulation filter		Filter of the modulator: suppresses noise and unwanted lines at both sides of the carrier. Only the filters are there that let the whole modulation through: it needs twice the modulation frequency, with FM twice the sum of deviation and modulation frequency.\nUse Off for your own I/Q signals that are wider than 300 kHz.\nChoices: 300 kHz (normal) · 30 kHz · Off: broadband
 check		Low spur mode		Reduces the phase noise of the generator. The unit is within its data sheet with and without it.\nListen or look which one is better for your measurement: less noise close to the carrier, or fewer weak lines beside it.
 === signal samples
 list		Samples		Number of samples of a record. Fewer samples give more records per second, more samples a longer record and a finer resolution of the spectrum.\nIn gray: about how many records per second the unit can send.\nChoices: 256 · 512 · 1024 · 2048 · 4096 · 8192 · 16384 · 32768
@@ -865,9 +865,9 @@ button		To the carrier	signal center	Moves the center to the frequency of the
 button		Half of the bandwidth lower (left arrow key; with Shift a tenth of the bandwidth)	signal center	With Ctrl the arrow keys go through the records of the memory. The keys work when no field has the keyboard: a click in a plot is enough.\nWhat was at the left edge of the record comes to the middle.
 button		Half of the bandwidth higher (right arrow key; with Shift a tenth of the bandwidth)	signal center	With Ctrl the arrow keys go through the records of the memory. The keys work when no field has the keyboard: a click in a plot is enough.\nWhat was at the right edge of the record comes to the middle.
 field		Center	signal center	Range: 50 kHz … 2.7 GHz\nCenter frequency of the record
-list		Bandwidth	signal filter	Bandwidth of the record. Flat (Nyquist): the same level over the whole bandwidth, for spectra and power. Gauss: no ringing on pulses.\nA narrow filter takes fewer samples per second, so the record becomes longer.\nChoices: 50 kHz flat · 100 kHz flat · 200 kHz flat · 286 kHz flat · 500 kHz flat · 1 MHz flat … 1 MHz Gauss
+list		Bandwidth	signal filter	Bandwidth of the record. Flat (Nyquist): the same level over the whole bandwidth, for spectra and power. Gauss: no ringing on pulses.\nA narrow filter takes fewer samples per second, so the record becomes longer.\nAbove 2 MHz only with the option U65. At most twice the center frequency: a wider record goes past 0 Hz and has the mirror image of the signal in it.\nChoices: 50 kHz flat · 100 kHz flat · 200 kHz flat · 286 kHz flat · 500 kHz flat · 1 MHz flat · 2 MHz flat · 50 kHz Gauss · 100 kHz Gauss · 200 kHz Gauss · 300 kHz Gauss · 500 kHz Gauss · 1 MHz Gauss
 list		Samples	signal samples	Number of samples of a record. Fewer samples give more records per second, more samples a longer record and a finer resolution of the spectrum.\nIn gray: about how many records per second the unit can send.\nChoices: 256 · 512 · 1024 · 2048 · 4096 · 8192 · 16384 · 32768
-list		Trigger	trigger	What starts a record. It starts exactly at the trigger, or as many samples before or after it as Start tells.\nExternal: a digital signal (TTL) at the connector AUX 3 at the front.\nPower: when the signal rises above a level; wideband sees everything at the connector, at the frequency only the signal there.\nChoices: None: free running · Power, wideband · Power at the frequency · External (AUX 3)
+list		Trigger	trigger	What starts a record. It starts exactly at the trigger, or as many samples before or after it as Start tells.\nExternal: a digital signal (TTL) at the connector AUX 3 at the front.\nPower: when the signal rises above a level; wideband sees everything at the connector (not at RF 4 IN), at the frequency only the signal there.\nChoices: None: free running · Power, wideband · Power at the frequency · External (AUX 3)
 === signal view
 list				What this plot shows\nChoices: Spectrum · Spectrogram · Level · I and Q · Frequency · Phase … Digital results
 === simulator
@@ -880,7 +880,7 @@ field		Smooth		Range: 1 … 201\nSmoothing over neighboring points, 1 = off. A n
 list		Play		This record, repeated: a steady tone or noise sounds as it is. While the unit measures, the sound follows the newest record.\nThe kept records: all records of the memory with this frequency and bandwidth, one after the other. Speech is chopped, because the unit measures nothing while it sends a record to the PC.\nChoices: This record, repeated · The kept records
 field		Volume		Range: 0 … 100 %\n0 to 100 %. The loudest part of the sound always has the same level, so a small deviation is as loud as a large one.
 switch		Play		Plays the modulation of the record on the loudspeaker of the PC: AM, FM or PM, as chosen at "Audio from", with the filter "Audio up to"\nClick again, or press the space bar, to pause. The marker line shows where it is.
-button		Save the sound as a WAV file (48 kHz, 16 bit)		
+button		Save the sound as a WAV file (48 kHz, 16 bit)		One record is repeated until it is three seconds long. The kept records come one after the other.
 === span
 button		Center at the highest peak		The strongest signal in the span moves to the middle; the span stays the same. Press it again after a smaller span: it becomes more accurate each time.
 button		Half a span lower (left arrow key; with Shift a tenth of the span)		The keys work when no field has the keyboard: a click in a plot is enough.\nWhat was at the left edge comes to the middle, so nothing is skipped when you search through a band.
@@ -903,7 +903,7 @@ list		Resolution	rbw	Resolution bandwidth: the width of the filter, with the tim
 list		Detector	detector	What a point shows of the values in its part of the span. Automatic: RMS, but Peak when the points are further apart than the resolution, because RMS shows lines too low there. RMS is right for noise, channel power and modulated signals; Peak also catches short pulses and reads noise about 7 dB higher.\nChoices: Automatic · RMS: average power · Peak: highest value
 list		Statistics of	statistics	The spectra that the curves Minimum, Maximum, Average and Envelope and the persistence are made of: the last ones, or all since the reset. In gray: about how long that many spectra take with the present settings.\nChoices: All since the reset · 5 spectra · 10 spectra · 20 spectra · 50 spectra · 100 spectra · 200 spectra · 500 spectra
 field		Smooth	smooth	Range: 1 … 201\nSmoothing over neighboring points, 1 = off. A narrow line becomes lower and wider.
-list		Trigger	trigger	What starts a spectrum. The unit does not know a trigger for spectra: the program waits for it with a very short power measurement, and the sweep starts about 30 ms after the trigger. A spectrum of several sweeps waits once.\nExternal: a digital signal (TTL) at the connector AUX 3 at the front.\nPower: when the signal rises above a level; wideband sees everything at the connector, at the frequency only the signal there.\nChoices: None: free running · Power, wideband · Power at the frequency · External (AUX 3)
+list		Trigger	trigger	What starts a spectrum. The unit does not know a trigger for spectra: the program waits for it with a very short power measurement, and the sweep starts about 30 ms after the trigger. A spectrum of several sweeps waits once.\nExternal: a digital signal (TTL) at the connector AUX 3 at the front.\nPower: when the signal rises above a level; wideband sees everything at the connector (not at RF 4 IN), at the frequency only the signal there.\nChoices: None: free running · Power, wideband · Power at the frequency · External (AUX 3)
 === statistics
 list		Statistics of		The spectra that the curves Minimum, Maximum, Average and Envelope and the persistence are made of: the last ones, or all since the reset. In gray: about how long that many spectra take with the present settings.\nChoices: All since the reset · 5 spectra · 10 spectra · 20 spectra · 50 spectra · 100 spectra · 200 spectra · 500 spectra
 switch	@now	Now		The last spectrum. It can be off beside every other choice here, so that only the envelope or the persistence is left; markers and peaks still use it.\nThe curve moves with the signal. For a quiet curve look at the average.
@@ -1090,7 +1090,7 @@ value		Noise distance		How far the highest peak is above the noise floor. Below 
 === tile:total
 value		Total power		The sum of all power in the visible part. "Estimated" means that it was calculated from the Peak detector: choose RMS for an exact value.
 === trigger
-list		Trigger		What starts a spectrum. The unit does not know a trigger for spectra: the program waits for it with a very short power measurement, and the sweep starts about 30 ms after the trigger. A spectrum of several sweeps waits once.\nExternal: a digital signal (TTL) at the connector AUX 3 at the front.\nPower: when the signal rises above a level; wideband sees everything at the connector, at the frequency only the signal there.\nChoices: None: free running · Power, wideband · Power at the frequency · External (AUX 3)
+list		Trigger		What starts a spectrum. The unit does not know a trigger for spectra: the program waits for it with a very short power measurement, and the sweep starts about 30 ms after the trigger. A spectrum of several sweeps waits once.\nExternal: a digital signal (TTL) at the connector AUX 3 at the front.\nPower: when the signal rises above a level; wideband sees everything at the connector (not at RF 4 IN), at the frequency only the signal there.\nChoices: None: free running · Power, wideband · Power at the frequency · External (AUX 3)
 === two tones
 field		Distance		Range: −1.85 … 1.85 GHz\nFrequency of generator 2 above that of generator 1; minus is below it
 button		Set generator 2		Gives generator 2 the output and the level of generator 1, and this distance in frequency. It does not start a generator.\nThen switch both on: two equal tones, for the intermodulation of an amplifier.
@@ -1104,8 +1104,8 @@ button		Set to PC time		Gives the clock of the unit the date and the time of 
 === wizard amplifier
 button		Close		Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it.
 button		Next		Goes to the next step. It is gray until this step has what it needs, for example a finished calibration.
-list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
-list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
+list		Generator		The output of the generator.\nThe connector of the input is not in the list: the device is between two different connectors. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 3 OUT
+list		Input		The input where the signal comes in.\nThe connector of the generator is not in the list: the device is between two different connectors. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
 field		Frequency		Range: 100 kHz … 2.7 GHz\nFrequency of the level sweep, or the first one
 field		Number		Range: 1 … 21\nNumber of frequencies: with more than one, the compression point is shown against frequency
 field		Last frequency		Range: 100 kHz … 2.7 GHz\nLast frequency, when the number is more than 1
@@ -1124,8 +1124,8 @@ button		Sweep around the expected frequency	device analysis	Sets start and st
 field		Known frequency	device analysis	Range: 0 … 2.7 GHz\nBand-pass and notch: the center. Low-pass and high-pass: the edge. Cable, attenuator, amplifier: the frequency where it is used.\nThe analysis looks there, also when the curve has a higher point somewhere else.\nEmpty or 0 = not known.
 field		Known bandwidth	device analysis	Range: 0 … 2.7 GHz\nThe expected bandwidth: the analysis tells how well the measured one agrees\nEmpty or 0 = not known.
 list		Edges at	device analysis	The level against the highest gain where the bandwidth is measured: usually −3 dB, for some filters −1 or −6 dB\nChoices: −0.5 dB · −1 dB · −3 dB · −6 dB · −10 dB · −20 dB · −40 dB · −60 dB
-list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
-list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
+list		Generator		The output of the generator.\nThe connector of the input is not in the list: the device is between two different connectors. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 3 OUT
+list		Input		The input where the signal comes in.\nThe connector of the generator is not in the list: the device is between two different connectors. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
 field		Start		Range: 100 kHz … 2.7 GHz\nFirst frequency
 field		Stop		Range: 100 kHz … 2.7 GHz\nLast frequency
 field		Points		Range: 5 … 5001\nNumber of frequencies; about 25 points per second
@@ -1149,8 +1149,8 @@ button		Close		Closes the window. The settings are kept. A result of a wizard is
 button		Next		Goes to the next step. It is gray until this step has what it needs, for example a finished calibration.
 list		Component		Sets good starting values for the sweep\nChoices: Resistor, coil, capacitor · Quartz crystal, resonator
 list		In the fixture		Series: for 5 Ω to 20 kΩ. Shunt: for 0.05 to 500 Ω\nChoices: Series: in the line · Shunt: from line to ground
-list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
-list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
+list		Generator		The output of the generator.\nThe connector of the input is not in the list: the device is between two different connectors. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 3 OUT
+list		Input		The input where the signal comes in.\nThe connector of the generator is not in the list: the device is between two different connectors. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
 field		Start		Range: 100 kHz … 2.7 GHz\nFirst frequency. For a quartz: just below the frequency that is printed on it.
 field		Stop		Range: 100 kHz … 2.7 GHz\nLast frequency
 field		Points		Range: 5 … 5001\nNumber of frequencies; about 25 points per second
@@ -1162,8 +1162,8 @@ button		Standard settings		Sets the values of this wizard back to the standar
 === wizard intermodulation
 button		Close		Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it.
 button		Next		Goes to the next step. It is gray until this step has what it needs, for example a finished calibration.
-list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
-list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
+list		Generator		The output of the generator.\nThe connector of the input is not in the list: the device is between two different connectors. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
+list		Input		The input where the signal comes in.\nThe connector of the generator is not in the list: the device is between two different connectors. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
 field		First tone		Range: 350 MHz … 2.2 GHz\nFrequency of the main generator
 field		Distance		Range: 10 kHz … 100 MHz\nThe second generator is this much higher
 field		Level from		Range: −90 … 10 dBm\nLowest level of each of the two tones
@@ -1180,8 +1180,8 @@ switch		Test an I/Q demodulator		Measures the two outputs of your own circuit: b
 switch		Your own filter in the IF path		Your filter for 10.7 MHz comes in the receiver of the unit, and its curve is measured.
 field		Frequency		Range: 10 MHz … 2.7 GHz\nFrequency of the RF signal
 field		Test tone		Range: 100 Hz … 1 MHz\nDistance of the test signal from the center
-list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
-list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
+list		Generator		The output of the generator.\nThe connector of the input is not in the list: the device is between two different connectors. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
+list		Input		The input where the signal comes in.\nThe connector of the generator is not in the list: the device is between two different connectors. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
 === wizard limits
 button		Close		Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it.
 button		Next		Goes to the next step. It is gray until this step has what it needs, for example a finished calibration.
@@ -1227,8 +1227,8 @@ menu		Help: mouse navigation and zoom shortcuts…		A small window with everythi
 === wizard mixer
 button		Close		Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it.
 button		Next		Goes to the next step. It is gray until this step has what it needs, for example a finished calibration.
-list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
-list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
+list		Generator		The output of the generator.\nThe connector of the input is not in the list: the device is between two different connectors. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 3 OUT
+list		Input		The input where the signal comes in.\nThe connector of the generator is not in the list: the device is between two different connectors. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
 field		Input from		Range: 100 kHz … 2.7 GHz\nFirst frequency at the input of the mixer
 field		to		Range: 100 kHz … 2.7 GHz\nLast frequency at the input of the mixer
 field		Oscillator		Range: 0 … 10 GHz\nFrequency of the local oscillator
@@ -1243,7 +1243,7 @@ button		Next		Goes to the next step. It is gray until this step has what it need
 list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
 field		Start		Range: 10 MHz … 2.69 GHz\nFirst frequency
 field		Stop		Range: 11 MHz … 2.7 GHz\nLast frequency
-list		Bandwidth		Wide: the average is steady sooner. Narrow: steeper slopes are visible.\nChoices: 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
+list		Bandwidth		Wide: the average is steady sooner. Narrow: steeper slopes are visible. At most a tenth of the range.\nChoices: 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
 field		Sections		Range: 1 … 20\nThe range is measured in this many parts of 560 points each: more detail in a wide range
 field		Averages		Range: 1 … 1000\nNumber of sweeps for the average. Four times as many: half the fluctuation.
 field		Temperature		Range: −50 … 100 °C\nTemperature of the noise source when it is off: normally the room temperature
@@ -1255,7 +1255,7 @@ button		Next		Goes to the next step. It is gray until this step has what it need
 list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
 field		Start		Range: 10 MHz … 2.69 GHz\nFirst frequency
 field		Stop		Range: 11 MHz … 2.7 GHz\nLast frequency
-list		Bandwidth		Wide: the average is steady sooner. Narrow: steeper slopes are visible.\nChoices: 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
+list		Bandwidth		Wide: the average is steady sooner. Narrow: steeper slopes are visible. At most a tenth of the range.\nChoices: 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz
 field		Sections		Range: 1 … 20\nThe range is measured in this many parts of 560 points each: more detail in a wide range
 field		Averages		Range: 1 … 1000\nNumber of sweeps for the average. Four times as many: half the fluctuation.
 button		Standard settings		Sets the values of this wizard back to the standard\nUseful when something was changed that you do not understand any more. Connections and stored curves stay.
@@ -1290,8 +1290,8 @@ menu		Help: mouse navigation and zoom shortcuts…		A small window with everythi
 === wizard reflection
 button		Close		Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it.
 button		Next		Goes to the next step. It is gray until this step has what it needs, for example a finished calibration.
-list		Generator		The output of the generator. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 2 · RF 3 OUT
-list		Input		The input where the signal comes in. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
+list		Generator		The output of the generator.\nThe connector of the input is not in the list: the device is between two different connectors. This unit:\nRF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).\nRF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.\nChoices: RF 1 · RF 3 OUT
+list		Input		The input where the signal comes in.\nThe connector of the generator is not in the list: the device is between two different connectors. This unit:\nRF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.\nRF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).\nRF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.\nChoices: RF 1 · RF 2 · RF 4 IN
 field		Start		Range: 100 kHz … 2.7 GHz\nFirst frequency
 field		Stop		Range: 100 kHz … 2.7 GHz\nLast frequency
 field		Points		Range: 5 … 5001\nNumber of frequencies; about 25 points per second
@@ -1307,7 +1307,7 @@ field		Channel		Range: 1 MHz … 2.6 GHz\nThe channel of the receiver
 list		Channels		The distance between the channels. The tests use 60 % of the highest deviation.\nChoices: 25 kHz (deviation up to 5 kHz) · 20 kHz (deviation up to 4 kHz) · 12.5 kHz (deviation up to 2.5 kHz)
 field		Step		Range: 5 … 200 kHz\nDistance of the neighbor channels that are measured: 1 to 4 of these steps at both sides
 field		Attenuator		Range: 0 … 80 dB\nBetween the unit and the radio. With a radio that can transmit it must stand its power; with only a receiver 10 to 20 dB is better, the unwanted signal can then be stronger.
-list		Method		Two signals: the wanted one stays on the channel and an unwanted one beside it becomes stronger, as in real life. It needs the second generator.\nOne signal: how much stronger a signal beside the channel must be to be heard. It works at every frequency and also finds the image frequency.\nChoices: Automatic · Two signals (both generators) · One signal
+list		Method		Two signals: the wanted one stays on the channel and an unwanted one beside it becomes stronger, as in real life. It needs the second generator.\nOne signal: how much stronger a signal beside the channel must be to be heard. It works at every frequency and also finds the image frequency.\nTwo signals is only in the list where the second generator works: 350 to 550, 700 to 1100 and 1400 to 2200 MHz.\nChoices: Automatic · Two signals (both generators) · One signal
 field		Quieting		Range: 6 … 40 dB\nTwo signals: the wanted signal makes the noise of the receiver this much lower. 20 dB is usual.
 field		First IF		Range: 0 … 200 MHz\nOne signal: first intermediate frequency of the receiver, for example 21.4 or 45 MHz. The signals at twice this distance (the image) are measured too. Empty or 0 = do not measure.
 list		Filter		The filter for noise and distortion.\n300 Hz to 3 kHz: the voice band.\nCCITT: the telephone filter of ITU-T O.41, that counts every frequency as the ear hears it. Use the one that the data sheet of the radio names.\n50 Hz to 15 kHz: everything.\nChoices: 300 Hz to 3 kHz · CCITT (telephone) · 50 Hz to 15 kHz

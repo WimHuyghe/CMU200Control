@@ -310,8 +310,8 @@ Below 300 kHz the generator itself is only known within about 0.5 dB, so the cor
 | Correction | Range: −100 … 100 ppm<br>Correction in parts per million, when you know it already. 0 = none. |
 | Averages | Range: 1 … 1000<br>Number of spectra for the average |
 | Subtract the noise from the spectrum | Only where a noise spectrum for exactly the present settings exists. Weak signals are then measured more accurately, down to about 10 dB below the noise when enough spectra are averaged. |
-|   | Output of the generator<br>Choices: RF 1 · RF 2 · RF 3 OUT |
-|   | Input that is calibrated<br>Choices: RF 1 · RF 2 · RF 4 IN |
+|   | Output of the generator. The connector of the input is not in the list.<br>Choices: RF 1 · RF 3 OUT |
+|   | Input that is calibrated. The connector of the generator is not in the list.<br>Choices: RF 1 · RF 2 · RF 4 IN |
 | Use the calibration | Without it the program only uses its own numbers, which were measured with one unit |
 
 #### Table
@@ -394,6 +394,12 @@ A wizard leads through a complete measurement. Every step has a drawing that sho
 | [I/Q and IF interface](wizards.md#ref-wizard-iq) | The connectors of the option B17 |
 
 A wizard opens on the full screen. Drag the space between the boxes for other sizes, for example to see all results at once; the sizes are remembered for all wizards. "Open on the page Response" closes the wizard and shows the curve there. "Standard settings" sets the values of that wizard back.
+
+Every list only has choices that fit:
+
+- The output and the input are always two different connectors. One connector for both would measure the unit itself, not your device.
+- The list Plot has the parts that were measured.
+- A resolution is never wider than the range.
 
 #### Buttons
 

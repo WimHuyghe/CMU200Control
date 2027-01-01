@@ -61,10 +61,10 @@ Take the 64-bit version (x64), unless your Windows is 32-bit or your GPIB interf
 
 | Zip | Needs on the PC | Size |
 |---|---|---|
-| `CMU200Control-v1.17-win-x64.zip` | 64 bit; nothing else (self-contained) | ≈ 73 MB |
-| `CMU200Control-v1.17-win-x64-runtime.zip` | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) x64 | ≈ 17 MB |
-| `CMU200Control-v1.17-win-x86.zip` | 32 bit; nothing else (self-contained) | ≈ 69 MB |
-| `CMU200Control-v1.17-win-x86-runtime.zip` | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) x86 | ≈ 16 MB |
+| `CMU200Control-v1.18-win-x64.zip` | 64 bit; nothing else (self-contained) | ≈ 73 MB |
+| `CMU200Control-v1.18-win-x64-runtime.zip` | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) x64 | ≈ 17 MB |
+| `CMU200Control-v1.18-win-x86.zip` | 32 bit; nothing else (self-contained) | ≈ 69 MB |
+| `CMU200Control-v1.18-win-x86-runtime.zip` | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) x86 | ≈ 17 MB |
 
 Unzip to a folder where the program may write (not `C:\Program Files`) and start `Cmu200Control.exe`.
 Windows SmartScreen may warn the first time because the exe is not code-signed ("More info" → "Run anyway").

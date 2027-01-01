@@ -162,7 +162,7 @@ public sealed partial class MainWindow : Window
         catch (CmuException e) { Warn(this, "The CMU 200 could not be connected.\n\n" + e.Message); return false; }
     }
     /// <summary>Settings that this unit does not have are switched off.</summary>
-    private void FitToUnit() { if (Info is not { } i) return; if (!i.HasIq) Ui.Input.RxPath = Ui.Generator.TxPath = IqPath.Bypass; if (!i.HasAux) Ui.Generator.AuxOn = false; if (Ui.Signal.IqFilter.Bandwidth > 2.5e6 && !i.Has("U65")) Ui.Signal.Filter = "NYQ F2M"; }
+    private void FitToUnit() { if (Info is not { } i) return; if (!i.HasIq) Ui.Input.RxPath = Ui.Generator.TxPath = IqPath.Bypass; if (!i.HasAux) Ui.Generator.AuxOn = false; Suit(false); }
     /// <summary>Ends the connection. The unit stays as it is, so the work goes on at the next connection.</summary>
     public async Task Disconnect() { bool had = Connected; await End(); var on = StillOn(); Say("Disconnected" + (!had ? "" : on.Length == 0 ? ". The unit keeps its settings." : $". The unit keeps its settings; still on: {string.Join(", ", on)}. For that it stays in remote.")); }
     private string[] StillOn() { var g = Ui.Generator; var a = Ui.Audio; return [.. g.On ? new[] { Generator1.ToLowerInvariant() } : [], .. g.AuxOn && HasSecond ? new[] { "generator 2" } : [], .. HasAudioTab && a.Ch[0].Out.On ? new[] { "AF OUT" } : [], .. HasAudioTab && a.Ch[1].Out.On ? new[] { "AUX 2" } : []]; }
@@ -220,7 +220,9 @@ public sealed partial class MainWindow : Window
     public void Single() { if (!Connected || _activity != null) return; if (Running) Run(false); TakeWork(); _once = _one = true; SetRun(true); Engine.Loop(Step); }
     private void TakeWork() { _work = new(_job, Ui.Setup(true), Ui.PowerBurst); _each = double.NaN; _speed.Reset(); }
     /// <summary>A setting of the measurement was changed: the next step uses it, a long sweep starts again.</summary>
-    public void Changed() { TakeWork(); if (Running) Engine.Interrupt(); SaveSoon(); Touch(); RefreshCards(); }
+    /// <summary>Settings that do not fit to the others any more get a value that does, and the user is told.</summary>
+    private void Suit(bool generator) { if (Ui.Suit(Info, generator) is { Length: > 0 } t) Say(t.Replace('\n', ' ')); }
+    public void Changed() { Suit(false); TakeWork(); if (Running) Engine.Interrupt(); SaveSoon(); Touch(); RefreshCards(); }
     private void Step(Meters m, CancellationToken stop)
     {
         var w = _work; var s = w.Setup; m.Waits = t => { if (!stop.IsCancellationRequested) Put(new Waits(t)); }; m.Doing = p => { if (!stop.IsCancellationRequested) Put(p); }; try
@@ -366,7 +368,7 @@ public sealed partial class MainWindow : Window
     /// <summary>Gives the unit the settings of the generator.</summary>
     public async void ApplyGenerator()
     {
-        TakeWork(); SaveSoon(); GeneratorLook(); GeneratorCard.Refresh(); Generator2Card.Refresh(); InputCard.Refresh(); OutputsCard.Refresh(); foreach (var v in _views) if (v is GeneratorPage or Generator2Page) v.Refresh(); Touch(); if (!Connected) return; _genWant++; if (_genBusy) return; _genBusy = true; try { while (_genDone != _genWant) { _genDone = _genWant; var s = Ui.Setup(); await Engine.Run(m => m.Generate(s)); } } catch (CmuException e) { _genDone = _genWant; Say(e.Message, true); } finally { _genBusy = false; }
+        Suit(true); TakeWork(); SaveSoon(); GeneratorLook(); GeneratorCard.Refresh(); Generator2Card.Refresh(); InputCard.Refresh(); OutputsCard.Refresh(); foreach (var v in _views) if (v is GeneratorPage or Generator2Page) v.Refresh(); Touch(); if (!Connected) return; _genWant++; if (_genBusy) return; _genBusy = true; try { while (_genDone != _genWant) { _genDone = _genWant; var s = Ui.Setup(); await Engine.Run(m => m.Generate(s)); } } catch (CmuException e) { _genDone = _genWant; Say(e.Message, true); } finally { _genBusy = false; }
     }
     // ================================================================== audio outputs
     private bool _afBusy, _followNew; private int _afWant, _afDone; private long _followAt;

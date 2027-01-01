@@ -128,7 +128,7 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 
 | Name | What it does |
 |---|---|
-| [What the curve shows](#ref-response-show) | What the curve shows.<br>Gain: output against input.<br>Return loss, VSWR: with a bridge.<br>\|Z\| series: component in the line; \|Z\| shunt: component from the line to ground.<br>Choices: Gain · Level · Return loss · VSWR · \|Z\| series · \|Z\| shunt |
+| [What the curve shows](#ref-response-show) | What the curve shows. The list has what fits the measurement.<br>Transmission: gain, or \|Z\| of a component in the line (series) or from the line to ground (shunt).<br>Reflection: return loss, VSWR, or the reflection in dB (S11, the return loss with a minus sign).<br>Level: what arrives at the input, without calibration.<br>Choices: Gain · Level · \|Z\| series · \|Z\| shunt · Return loss · VSWR · Reflection |
 | [Smooth](page-spectrum.md#ref-smooth) | Range: 1 … 101<br>Smoothing: the average over this odd number of neighboring points; 1 = off |
 
 #### Right mouse button
@@ -165,7 +165,7 @@ A good order: first a wide and fast sweep with 101 points to find the interestin
 | [Steps](#ref-response-span) | Logarithmic: the same number of points in every decade<br>Choices: Equal steps · Logarithmic |
 | [Level](#ref-response-level) | Range: −90 … 13 dBm<br>Level of the generator at the device |
 | [Several levels](#ref-response-family) | Measures the curve again at each of these levels<br>One curve for each level in the plot. They fall on each other as long as the device is linear. |
-| [Receiver](#ref-response-receiver) | Where the receiver measures. Harmonics: distortion against frequency. Converted: behind a mixer, a multiplier or a frequency converter.<br>Choices: Same frequency · 2nd harmonic · 3rd harmonic · Converted |
+| [Receiver](#ref-response-receiver) | Where the receiver measures. Harmonics: distortion, against the level of the generator. Converted: behind a mixer, a multiplier or a frequency converter.<br>A reflection is always measured at the frequency of the generator.<br>Choices: Same frequency · 2nd harmonic · 3rd harmonic · Converted |
 | [Bandwidth](#ref-response-bandwidth) | Bandwidth of the receiver. Narrow: lower noise floor, but slower. Below 10 MHz never more than a quarter of the frequency is used.<br>Choices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz |
 | [Wait initial](#ref-response-wait) | Range: 0 … 600 s<br>Extra time before the first point, when the generator was just switched on or got another level: for a device that must settle or warm up first, such as an amplifier. With several levels: before each level. |
 | [Wait per step](#ref-response-wait) | Range: 0 … 10 s<br>Extra time after every step, for a device that settles slowly (crystals, narrow filters) |
@@ -336,6 +336,10 @@ Is the beginning of the curve different from sweep to sweep? Then this time is t
 - **2nd, 3rd ... harmonic**: the distortion of a device against frequency. The generator makes harmonics too: put a low-pass filter behind it.
 - **Converted**: behind a mixer, multiplier or frequency converter. The receiver measures at factor × generator + offset.
 
+A harmonic is shown in dB from the level of the generator. It is no gain, so there is no pass band and no compression point. To see what the unit makes itself, measure the cable without the device.
+
+With Reflection this field is not there: what comes back has the frequency of the generator.
+
 | Device | Factor | Offset |
 |---|---|---|
 | Mixer, difference, oscillator 100 MHz below | 1 | −100 MHz |
@@ -346,7 +350,7 @@ Is the beginning of the curve different from sweep to sweep? Then this time is t
 
 | Name | What it does |
 |---|---|
-| Receiver | Where the receiver measures. Harmonics: distortion against frequency. Converted: behind a mixer, a multiplier or a frequency converter.<br>Choices: Same frequency · 2nd harmonic · 3rd harmonic · Converted |
+| Receiver | Where the receiver measures. Harmonics: distortion, against the level of the generator. Converted: behind a mixer, a multiplier or a frequency converter.<br>A reflection is always measured at the frequency of the generator.<br>Choices: Same frequency · 2nd harmonic · 3rd harmonic · Converted |
 
 <a id="ref-response-calibration"></a>
 
@@ -426,9 +430,19 @@ Accept uses this curve from now on. Reject stores nothing: the earlier calibrati
 
 ### What the curve shows
 
-- **Gain**, or the received **level**.
-- **Return loss** and **VSWR**, for reflection.
+The list only has what fits to [Measure](#ref-response-job):
+
+| Measure | The curve shows |
+|---|---|
+| Transmission | Gain, level, impedance (series or shunt) |
+| Reflection | Return loss, VSWR, reflection (S11), level |
+| Level sweep | Gain, level |
+| The [receiver](#ref-response-receiver) on another frequency | 2nd harmonic, 3rd harmonic or conversion; level |
+
+- **Reflection (S11)** is the return loss with a minus sign: −20 dB is a return loss of 20 dB.
 - **\|Z\| series**: a component in the line. **\|Z\| shunt**: a component from the line to ground. Series for large values, shunt for small ones.
+
+#### Return loss and VSWR
 
 | Return loss | VSWR | Comes back |  |
 |---|---|---|---|
@@ -440,17 +454,21 @@ Accept uses this curve from now on. Reject stores nothing: the earlier calibrati
 
 The impedance is calculated from the level only, without the phase. Kind and values of the component follow from the shape of the curve: see [Component](#ref-component-fit).
 
+A reflection gives no curve of the impedance, because the unit measures no phase: 25 Ω and 100 Ω have the same return loss. The [results](#ref-response-results) tell between which two values the impedance is.
+
 #### Settings
 
 | Name | What it does |
 |---|---|
-|   | What the curve shows.<br>Gain: output against input.<br>Return loss, VSWR: with a bridge.<br>\|Z\| series: component in the line; \|Z\| shunt: component from the line to ground.<br>Choices: Gain · Level · Return loss · VSWR · \|Z\| series · \|Z\| shunt |
+|   | What the curve shows. The list has what fits the measurement.<br>Transmission: gain, or \|Z\| of a component in the line (series) or from the line to ground (shunt).<br>Reflection: return loss, VSWR, or the reflection in dB (S11, the return loss with a minus sign).<br>Level: what arrives at the input, without calibration.<br>Choices: Gain · Level · \|Z\| series · \|Z\| shunt · Return loss · VSWR · Reflection |
 
 <a id="ref-component-fit"></a>
 
 ### Component
 
 Choose how the component is connected: Series (in the line) or Shunt (from the line to ground). The plot then shows the impedance with the fit. The button that is used is blue; press the other one to change over. When you leave this tab, the plot shows again what it showed before.
+
+The fit works with Transmission and with the receiver at the same frequency. In the other cases this tab tells what to change.
 
 The fit finds the circuit that gives the measured curve: resistor, coil, capacitor, resonance circuit or quartz crystal, with their parasitic parts. "Best of all" tries every kind. ± is the uncertainty from the noise. The dashed curve must follow the measured one.
 
@@ -489,6 +507,10 @@ The fit finds the circuit that gives the measured curve: resistor, coil, capacit
 What follows from the curve: kind of device, loss or gain, bandwidth, center, ripple and attenuation; with a level sweep the gain and the compression point. The rows Check tell how sure this is.
 
 After two or more sweeps the first line is "Largest change": how much the curve moved, at which frequency, in which time, and whether the last sweep is higher or lower than the first. It uses the sweeps of [Statistics of](page-spectrum.md#ref-statistics).
+
+With **Reflection** the results are those of a match: the best return loss with its frequency, the band, the loss by the mismatch, and the limits of the impedance. Example: a return loss of 14 dB is somewhere between 33 and 75 Ω; only with the phase it would be one value.
+
+With a **harmonic** the results are its highest and lowest value and the level at the input.
 
 - **Analysis**: see [Analysis of a device](#ref-device-analysis). **Component**: see [Component](#ref-component-fit). **Levels**: one line for each level.
 - [Analysis on](#ref-analyzed-part) chooses the full curve or only the visible part.

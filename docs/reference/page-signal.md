@@ -171,9 +171,9 @@ I and Q are the two halves of a signal: I is the part in step with the center fr
 | Name | What it does |
 |---|---|
 | [Center](#ref-signal-center) | Range: 50 kHz … 2.7 GHz<br>Center frequency of the record |
-| [Bandwidth](#ref-signal-filter) | Bandwidth of the record. Flat (Nyquist): the same level over the whole bandwidth, for spectra and power. Gauss: no ringing on pulses.<br>A narrow filter takes fewer samples per second, so the record becomes longer.<br>Choices: 50 kHz flat · 100 kHz flat · 200 kHz flat · 286 kHz flat · 500 kHz flat · 1 MHz flat … 1 MHz Gauss |
+| [Bandwidth](#ref-signal-filter) | Bandwidth of the record. Flat (Nyquist): the same level over the whole bandwidth, for spectra and power. Gauss: no ringing on pulses.<br>A narrow filter takes fewer samples per second, so the record becomes longer.<br>Above 2 MHz only with the option U65. At most twice the center frequency: a wider record goes past 0 Hz and has the mirror image of the signal in it.<br>Choices: 50 kHz flat · 100 kHz flat · 200 kHz flat · 286 kHz flat · 500 kHz flat · 1 MHz flat · 2 MHz flat · 50 kHz Gauss · 100 kHz Gauss · 200 kHz Gauss · 300 kHz Gauss · 500 kHz Gauss · 1 MHz Gauss |
 | [Samples](#ref-signal-samples) | Number of samples of a record. Fewer samples give more records per second, more samples a longer record and a finer resolution of the spectrum.<br>In gray: about how many records per second the unit can send.<br>Choices: 256 · 512 · 1024 · 2048 · 4096 · 8192 · 16384 · 32768 |
-| [Trigger](#ref-trigger) | What starts a record. It starts exactly at the trigger, or as many samples before or after it as Start tells.<br>External: a digital signal (TTL) at the connector AUX 3 at the front.<br>Power: when the signal rises above a level; wideband sees everything at the connector, at the frequency only the signal there.<br>Choices: None: free running · Power, wideband · Power at the frequency · External (AUX 3) |
+| [Trigger](#ref-trigger) | What starts a record. It starts exactly at the trigger, or as many samples before or after it as Start tells.<br>External: a digital signal (TTL) at the connector AUX 3 at the front.<br>Power: when the signal rises above a level; wideband sees everything at the connector (not at RF 4 IN), at the frequency only the signal there.<br>Choices: None: free running · Power, wideband · Power at the frequency · External (AUX 3) |
 
 <a id="ref-signal-center"></a>
 
@@ -216,13 +216,15 @@ The narrower the filter, the longer the record and the finer the resolution:
 
 Choose it 1.5 to 2 times the width of the signal. Too narrow: the edges of the modulation are cut off, so deviation and pulses are measured wrong. Too wide: more noise, and signals beside it come in.
 
-3 and 5 MHz need the option U65.
+3 and 5 MHz need the option U65; without it they are not in the list.
+
+Below 2.5 MHz the list becomes shorter: the bandwidth is at most twice the center frequency. A wider record goes past 0 Hz and then also has the mirror image of the signal in it. At 500 kHz the widest one is 1 MHz.
 
 #### Settings
 
 | Name | What it does |
 |---|---|
-| Bandwidth | Bandwidth of the record. Flat (Nyquist): the same level over the whole bandwidth, for spectra and power. Gauss: no ringing on pulses.<br>A narrow filter takes fewer samples per second, so the record becomes longer.<br>Choices: 50 kHz flat · 100 kHz flat · 200 kHz flat · 286 kHz flat · 500 kHz flat · 1 MHz flat … 1 MHz Gauss |
+| Bandwidth | Bandwidth of the record. Flat (Nyquist): the same level over the whole bandwidth, for spectra and power. Gauss: no ringing on pulses.<br>A narrow filter takes fewer samples per second, so the record becomes longer.<br>Above 2 MHz only with the option U65. At most twice the center frequency: a wider record goes past 0 Hz and has the mirror image of the signal in it.<br>Choices: 50 kHz flat · 100 kHz flat · 200 kHz flat · 286 kHz flat · 500 kHz flat · 1 MHz flat · 2 MHz flat · 50 kHz Gauss · 100 kHz Gauss · 200 kHz Gauss · 300 kHz Gauss · 500 kHz Gauss · 1 MHz Gauss |
 
 <a id="ref-signal-samples"></a>
 
@@ -366,9 +368,9 @@ For FSK and OOK the constellation shows the frequency or the level of each symbo
 - **Kind**: Automatic takes the simplest one that fits. Choose it when you know it.
 - **Symbol rate**: empty = the program finds it. Type it for short records and weak signals: 9600, 100k or 1.2M.
 - **Filter**: many systems with PSK and QAM use a root raised cosine filter in the transmitter and in the receiver. With the right roll-off (0.2 to 0.5) the points become small.
-- **Turned by**: nobody can see which way up a constellation is. Turn it until known bits, for example a sync word, are right.
+- **Turned by**: nobody can see which way up a constellation is. Turn it until known bits, for example a sync word, are right. It is only there for BPSK, QPSK, 8-PSK and QAM.
 - **Bits from**: leaves bits out at the start, so the bytes are at their right place.
-- **Differential**: the bits are in the change from one symbol to the next.
+- **Differential**: the bits are in the change from one symbol to the next. Only for BPSK, QPSK and 8-PSK.
 - **Inverted bits**: 0 becomes 1, for example when the higher frequency is a 0.
 
 #### What the errors tell
@@ -400,7 +402,7 @@ For FSK and OOK the constellation shows the frequency or the level of each symbo
 | Kind | The digital modulation. Automatic: the program tries them all and takes the simplest one that fits.<br>The bandwidth of the record must be 2 to 10 times the symbol rate, with some hundreds of symbols in the record.<br>Choices: Automatic · On-off keying (OOK) · 2-FSK, GFSK, MSK · 4-FSK · BPSK · QPSK · π/4-DQPSK · 8-PSK · 16-QAM · 64-QAM |
 | Symbol rate | Range: 0 … 4 MBd<br>Symbols per second. Empty or 0 = the program finds it in the signal. Type it when the rate is known: then short records and weak signals work too. |
 | Filter | The filter of the receiver. Most systems with PSK and QAM share a raised cosine filter between transmitter and receiver: with the right roll-off the points of the constellation are small.<br>Choices: Automatic · None · Root raised cosine |
-| Turned by | Nobody can see in a constellation which way up it is: turn it until the known bits (for example a sync word) are right. With differential coding this makes no difference.<br>Choices: 0° |
+| Turned by | Nobody can see in a constellation which way up it is: turn it until the known bits (for example a sync word) are right. With differential coding this makes no difference.<br>Choices: 0° · 90° · 180° · 270° |
 | Bits from | Range: 0 … 4096<br>So many bits are left out at the start of the table, to get the bytes at their right place |
 | Differential: the change counts | The bits are in the change from one symbol to the next one (DBPSK, DQPSK, D8PSK). π/4-DQPSK is always differential. |
 | Inverted bits | 0 becomes 1 and 1 becomes 0, for example when the higher frequency is a 0 |
@@ -504,7 +506,7 @@ Plays what is in the record on the loudspeaker of the PC: the AM, FM or PM, as c
 | Name | What it does |
 |---|---|
 | Play | Plays the modulation of the record on the loudspeaker of the PC: AM, FM or PM, as chosen at "Audio from", with the filter "Audio up to"<br>Click again, or press the space bar, to pause. The marker line shows where it is. |
-| Save the sound as a WAV file (48 kHz, 16 bit) |   |
+| Save the sound as a WAV file (48 kHz, 16 bit) | One record is repeated until it is three seconds long. The kept records come one after the other. |
 
 #### Settings
 
@@ -575,6 +577,8 @@ What starts the measurement.
 | Power at the frequency | The signal at the measured frequency rises above a level |
 | External (AUX 3) | A digital signal at the front connector AUX 3 changes |
 
+RF 4 IN has no wideband detector: take "Power at the frequency" there.
+
 #### The threshold
 
 Both power triggers are measured from the [highest level](measuring.md#ref-input-level), not in dBm:
@@ -613,7 +617,7 @@ While the program waits, the bar at the top shows "Waiting for the trigger". Sto
 
 | Name | What it does |
 |---|---|
-| Trigger | What starts a spectrum. The unit does not know a trigger for spectra: the program waits for it with a very short power measurement, and the sweep starts about 30 ms after the trigger. A spectrum of several sweeps waits once.<br>External: a digital signal (TTL) at the connector AUX 3 at the front.<br>Power: when the signal rises above a level; wideband sees everything at the connector, at the frequency only the signal there.<br>Choices: None: free running · Power, wideband · Power at the frequency · External (AUX 3) |
+| Trigger | What starts a spectrum. The unit does not know a trigger for spectra: the program waits for it with a very short power measurement, and the sweep starts about 30 ms after the trigger. A spectrum of several sweeps waits once.<br>External: a digital signal (TTL) at the connector AUX 3 at the front.<br>Power: when the signal rises above a level; wideband sees everything at the connector (not at RF 4 IN), at the frequency only the signal there.<br>Choices: None: free running · Power, wideband · Power at the frequency · External (AUX 3) |
 
 <a id="ref-tile-signal-power"></a>
 

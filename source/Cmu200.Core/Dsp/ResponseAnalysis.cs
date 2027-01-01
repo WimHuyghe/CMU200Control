@@ -90,6 +90,8 @@ public static class ResponseAnalysis
         int from = -1, to = -1; for (int i = 0; i < n; i++) { if (!(directivity[i] >= 20)) continue; int j = i; while (j < n - 1 && directivity[j + 1] >= 20) j++; if (from < 0 || j - i > to - from) (from, to) = (i, j); i = j; }
         return new(b, most, least, most >= limit, lo, hi, Poor(lo - 1), Poor(hi + 1), from, to);
     }
+    /// <summary>Lowest and highest size of the impedance in Ω that can give this return loss. The level alone does not tell which one it is: that needs the phase. With the directivity of the bridge its largest error counts too.</summary>
+    public static (double Low, double High) ImpedanceLimits(double returnLoss, double directivity = double.NaN, double z0 = 50) { double g = Math.Min(.99999, Math.Pow(10, -Math.Max(0, returnLoss) / 20) + (double.IsNaN(directivity) ? 0 : Math.Pow(10, -Math.Max(0, directivity) / 20))), s = (1 + g) / (1 - g); return (z0 / s, z0 * s); }
     /// <summary>Largest error of a return loss measurement in dB when the bridge has this directivity.</summary>
     public static double DirectivityError(double returnLoss, double directivity) => 20 * Math.Log10(1 + Math.Pow(10, (returnLoss - directivity) / 20));
 

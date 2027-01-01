@@ -109,6 +109,22 @@ public sealed class AudioSettings
         if (!OneSignal) return true; var (a, b) = (Ch[0].Out, Ch[1].Out); if (from < 0) { if (!always && a.On && b.On && !a.Gives(b)) { Share(false); return false; } from = b.On && !a.On ? 1 : 0; } Ch[1 - from].Out.Take(Ch[from].Out); return true;
     }
     public AudioChannel[] Ch { get; set; } = [new(), new()]; public AudioSweepSettings Sweep { get; set; } = new();
+    /// <summary>The input is compared with what the output gives: a gain, a frequency response, or the harmonics of its tone. Then the input may not weigh the frequencies itself.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool Compares => Mode != AudioMode.Values && !(Mode == AudioMode.Sweep && Sweep.Kind == AudioSweepKind.RfLevel);
+    /// <summary>The frequencies that the filter of this input must let through for a right result; NaN = every filter makes sense.</summary>
+    public (double Lo, double Hi) Needs(int n)
+    {
+        if (!Compares) return (double.NaN, double.NaN); var c = Of(n); if (Mode == AudioMode.Harmonics) return (c.HarmonicFrequency, Math.Min(21000, c.HarmonicFrequency * (2 + Math.Max(0, Array.LastIndexOf(c.Harmonics, true)))));
+        if (Mode == AudioMode.Sweep) return Sweep.Kind == AudioSweepKind.Frequency ? (Math.Min(Sweep.Start, Sweep.Stop), Math.Max(Sweep.Start, Sweep.Stop)) : (SweepTone(n), SweepTone(n)); var f = c.Tones.Where(t => t.On).Select(t => t.Frequency).ToList(); return f.Count == 0 ? (double.NaN, double.NaN) : (f.Min(), f.Max());
+    }
+    /// <summary>The filters that make sense for this input in the present measurement.</summary>
+    public List<AudioFilter> Bands(int n) { var i = InOf(n); var (lo, hi) = Needs(n); return [.. AudioFilters.All.Where(f => (!i.Dc || f.WithDc) && !(f.Lo > lo) && !(f.Hi < hi))]; }
+    /// <summary>The filter that is used: the chosen one, or the widest one when that would change the result.</summary>
+    public int UsedFilter(int n) { var l = Bands(n); int k = InOf(n).Filter; return l.Any(f => f.Number == k) ? k : InOf(n).Dc ? 17 : 16; }
+    /// <summary>The inputs as they are measured: with a filter that fits the measurement, and without a weighting when they are compared with an output.</summary>
+    public AudioSettings AsUsed() { if (!Compares) return this; int[] f = [UsedFilter(0), UsedFilter(1)]; for (int n = 0; n < 2; n++) (Ch[n].In.Filter, Ch[n].In.Weighting) = (f[n], "OFF"); return this; }
+    /// <summary>An input that is measured also measures the DC voltage.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool ReadsDc => Enumerable.Range(0, 2).Any(n => Uses(n) && InOf(n).Dc);
     public bool Uses(int n) => Mode == AudioMode.Values ? Ch[n].In.On : Channels == 2 || Channels == n; public AudioSettings Copy() { var a = (AudioSettings)MemberwiseClone(); a.Ch = [Ch[0].Copy(), Ch[1].Copy()]; a.Sweep = Sweep.Copy(); return a; }
     public void Check() { if (Ch is not { Length: 2 }) Ch = [new(), new()]; foreach (var c in Ch) c.Check(); Sweep ??= new(); if (!SameForBoth) Share(false); }
 }

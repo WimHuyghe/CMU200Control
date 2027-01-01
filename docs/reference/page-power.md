@@ -134,13 +134,13 @@ The same level reads the same again within 0.01 dB (0.03 dB for weak signals). S
 
 | Name | What it does |
 |---|---|
-| [Measure](#ref-power-mode) | Selective: only the signal in the bandwidth around the frequency; largest range.<br>Wideband: everything at the connector together, for example a transmitter; only for strong signals. It shows the peak power, not the average.<br>With frequency counter: also measures the frequency of the signal and its lowest and highest power.<br>Against time: the power in one curve of a burst or pulse, with a trigger.<br>Choices: Selective · Wideband · With frequency · Against time (bursts) |
+| [Measure](#ref-power-mode) | Selective: only the signal in the bandwidth around the frequency; largest range.<br>Wideband: everything at the connector together, for example a transmitter; only for strong signals, and not at RF 4 IN, which has no detector for it. It shows the peak power, not the average.<br>With frequency counter: also measures the frequency of the signal and its lowest and highest power.<br>Against time: the power in one curve of a burst or pulse, with a trigger.<br>Choices: Selective · Wideband · With frequency · Against time (bursts) |
 | [Frequency](#ref-power-frequency) | Range: 50 kHz … 2.7 GHz<br>Frequency of the signal |
-| [Bandwidth](#ref-power-bandwidth) | Bandwidth of the filter around the frequency. It must be wider than the signal; narrow means less noise.<br>Choices: 10 Hz · 20 Hz · 50 Hz · 100 Hz · 200 Hz · 500 Hz … 2 MHz |
+| [Bandwidth](#ref-power-bandwidth) | Bandwidth of the filter around the frequency. It must be wider than the signal; narrow means less noise.<br>At most 2 MHz, with the frequency counter 1 MHz, and never more than the frequency itself.<br>Choices: 10 Hz · 20 Hz · 50 Hz · 100 Hz · 200 Hz · 500 Hz … 2 MHz |
 | [Reading](#ref-read-time) | Average power: the average over the time below, right for every signal; about 12 readings per second.<br>Momentary: one very short sample, about 100 readings per second. Only for a signal with constant power: with amplitude modulation every reading is another point of the modulation.<br>Choices: Average power · Momentary (fast) |
 | [Averaged over](#ref-read-time) | Range: 100 µs … 1 s<br>Time over which the power is averaged in one reading. It should be longer than one period of the modulation.<br>One curve of the unit is 9.7 ms long at 1 MHz bandwidth and longer at a smaller one; a longer time needs several of them, 80 ms each. With a trigger it is one curve, that starts at the trigger. |
 | [Averages](#ref-power-averages) | Range: 1 … 1000<br>Number of measurements for one reading; the average is of the power |
-| [Trigger](page-signal.md#ref-trigger) | What starts a measurement; with averages every one of them waits for its own trigger. Power against time starts exactly at the trigger. The others do not know a trigger in the unit: the program waits for it and they start about 30 ms later.<br>External: a digital signal (TTL) at the connector AUX 3 at the front.<br>Power: when the signal rises above a level; wideband sees everything at the connector, at the frequency only the signal there.<br>Choices: None: free running · Power, wideband · Power at the frequency · External (AUX 3) |
+| [Trigger](page-signal.md#ref-trigger) | What starts a measurement; with averages every one of them waits for its own trigger. Power against time starts exactly at the trigger. The others do not know a trigger in the unit: the program waits for it and they start about 30 ms later.<br>External: a digital signal (TTL) at the connector AUX 3 at the front.<br>Power: when the signal rises above a level; wideband sees everything at the connector (not at RF 4 IN), at the frequency only the signal there.<br>Choices: None: free running · Power, wideband · Power at the frequency · External (AUX 3) |
 | [Length](#ref-burst) | Range: 10 µs … 1 s<br>Length of the curve |
 | [Start](#ref-burst) | Range: −100 ms … 1 s<br>Start of the curve from the trigger; negative = before it |
 
@@ -159,6 +159,7 @@ The same level reads the same again within 0.01 dB (0.03 dB for weak signals). S
 - The frequency and the bandwidth do nothing with Wideband: they are not shown then.
 - A transmitter with harmonics: Wideband counts them too, Selective does not. A harmonic of −20 dB makes only 0.04 dB difference.
 - "With frequency" uses a filter of at most 1 MHz; the signal must be near the frequency.
+- RF 4 IN has no wideband detector: Wideband is not in the list there.
 
 For the highest power of every connector of this unit see [Connector of the input](measuring.md#ref-input-connector).
 
@@ -172,7 +173,7 @@ For the highest power of every connector of this unit see [Connector of the inpu
 
 | Name | What it does |
 |---|---|
-| Measure | Selective: only the signal in the bandwidth around the frequency; largest range.<br>Wideband: everything at the connector together, for example a transmitter; only for strong signals. It shows the peak power, not the average.<br>With frequency counter: also measures the frequency of the signal and its lowest and highest power.<br>Against time: the power in one curve of a burst or pulse, with a trigger.<br>Choices: Selective · Wideband · With frequency · Against time (bursts) |
+| Measure | Selective: only the signal in the bandwidth around the frequency; largest range.<br>Wideband: everything at the connector together, for example a transmitter; only for strong signals, and not at RF 4 IN, which has no detector for it. It shows the peak power, not the average.<br>With frequency counter: also measures the frequency of the signal and its lowest and highest power.<br>Against time: the power in one curve of a burst or pulse, with a trigger.<br>Choices: Selective · Wideband · With frequency · Against time (bursts) |
 
 <a id="ref-power-frequency"></a>
 
@@ -201,13 +202,15 @@ Wider than the signal, but not wider than needed: the noise in the band is measu
 | FM broadcast | 300 kHz |
 | Very weak carrier with a stable frequency | 100 Hz |
 
+The list has no bandwidth that is wider than the frequency: such a filter would also take the leak of the receiver at 0 Hz. At 300 kHz the widest one is 200 kHz. With the kind "With frequency" the widest one is 1 MHz.
+
 With 1 MHz at RF 2 the noise is about −82 dBm; with 10 kHz it is 20 dB lower. The signal must be 20 dB above the noise for an error below 0.05 dB.
 
 #### Settings
 
 | Name | What it does |
 |---|---|
-| Bandwidth | Bandwidth of the filter around the frequency. It must be wider than the signal; narrow means less noise.<br>Choices: 10 Hz · 20 Hz · 50 Hz · 100 Hz · 200 Hz · 500 Hz … 2 MHz |
+| Bandwidth | Bandwidth of the filter around the frequency. It must be wider than the signal; narrow means less noise.<br>At most 2 MHz, with the frequency counter 1 MHz, and never more than the frequency itself.<br>Choices: 10 Hz · 20 Hz · 50 Hz · 100 Hz · 200 Hz · 500 Hz … 2 MHz |
 
 <a id="ref-read-time"></a>
 

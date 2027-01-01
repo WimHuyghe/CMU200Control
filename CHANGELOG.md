@@ -1,5 +1,29 @@
 # Changes
 
+## v1.18 (January 2027)
+
+**Only choices that fit**
+
+Every drop-down menu now only has what makes sense in the chosen mode. When another setting makes a choice impossible, the program corrects it and tells so in the status bar.
+
+These combinations could give a wrong result before:
+- Response, Reflection: no gain, no |Z| and no receiver at another frequency any more. New: reflection in dB (S11), and the limits between which the impedance is
+- Response, harmonics: shown as 2nd or 3rd harmonic with its highest and lowest value, no longer as a gain with a pass band
+- Response and wizards: generator and input can no longer be the same connector, which measured the CMU 200 itself
+- RF 4 IN: no wideband power and no wideband trigger, because it has no detector for them
+- Power: the bandwidth is never wider than the frequency, and at most 1 MHz with the frequency counter
+- Signal: at low frequencies the record cannot go past 0 Hz, where the mirror image of the signal comes in
+- Audio: a sweep, Multitone and Harmonics do not use the weighting, and only the bands that let all tones through
+- Generator 1: only modulation filters that are wide enough for the modulation
+- Wizards: no resolution that is wider than the range; 9 kHz only up to 30 MHz
+
+Only less confusing:
+- Audio: DC voltage only with the coupling DC, no gain with a sweep of the RF level, and a tone that is off is no reference
+- Signal: "Turned by" and "Differential" only for the modulations where they do something
+- Modulations and filters of an option (K14, K29, U65) only when the unit has it
+- Wizards for radios and amplifiers: only the plots of what was measured
+- Calculate with curves: a curve cannot be combined with itself
+
 ## v1.17 (January 2027)
 
 (v1.16 was only a test version: its changes are here too.)

@@ -75,6 +75,19 @@ public enum SignalView { Spectrum, Spectrogram, Level, IQ, Frequency, Phase, Con
 /// <summary>What the user knows about a digital signal, and where the table with the bits starts.</summary>
 public sealed class DigitalSettings { public DigitalKind Kind { get; set; } public double Rate { get; set; } public SymbolFilter Filter { get; set; } public double RollOff { get; set; } = .35; public bool Differential { get; set; } public int Turn { get; set; } public bool Invert { get; set; } public int First { get; set; } public DigitalKnown Copy() => new() { Kind = Kind, Rate = Rate, Filter = Filter, RollOff = RollOff, Differential = Differential, Turn = Turn, Invert = Invert }; }
 public enum ResponseShow { Gain, Level, ReturnLoss, Vswr, SeriesZ, ShuntZ }
+/// <summary>What the curve can show depends on the measurement: |Z| is calculated from a transmission, return loss and VSWR from a reflection. The first one is shown after a change of the measurement.</summary>
+public static class ResponseShows
+{
+    /// <summary>The frequency of the receiver decides what the values mean: a harmonic is no gain, and neither it nor a converted signal tells an impedance.</summary>
+    private static string Name(ResponseSettings r) => Choices.Harmonic(r) switch { 2 => "2nd harmonic", 3 => "3rd harmonic", _ => Choices.Same(r) ? "Gain" : "Conversion" };
+    private static readonly (ResponseShow, string)[] Bridge = [(ResponseShow.ReturnLoss, "Return loss"), (ResponseShow.Vswr, "VSWR"), (ResponseShow.Gain, "Reflection"), (ResponseShow.Level, "Level")],
+        Through = [(ResponseShow.Gain, "Gain"), (ResponseShow.Level, "Level"), (ResponseShow.SeriesZ, "|Z| series"), (ResponseShow.ShuntZ, "|Z| shunt")];
+    public static (ResponseShow Show, string Name)[] For(ResponseSettings r) => r.Job == ResponseJob.Reflection ? Bridge : CanFit(r) ? Through : [(ResponseShow.Gain, Name(r)), (ResponseShow.Level, "Level")];
+    /// <summary>The name of a value, as in the list.</summary>
+    public static string NameOf(ResponseSettings r, ResponseShow s) => For(r).FirstOrDefault(q => q.Show == s).Name ?? ""; /// <summary>An impedance follows only from a transmission at the frequency of the generator.</summary>
+    public static bool CanFit(ResponseSettings r) => r.Job == ResponseJob.Transmission && Choices.Same(r);
+    public static ResponseShow First(ResponseSettings r) => For(r)[0].Show; public static bool Fits(ResponseSettings r, ResponseShow show) => For(r).Any(q => q.Show == show);
+}
 /// <summary>Which unit made a stored measurement. Data of another unit, or of the simulator, is not used.</summary>
 public static class ThisUnit { /// <summary>Serial number of the unit that is or was connected; empty before the first connection.</summary>
     public static string Serial { get; set; } = ""; public static bool Made(string unit) => unit.Length == 0 || Serial.Length == 0 || unit == Serial; }
@@ -217,7 +230,7 @@ public sealed class UiState
     /// <summary>A copy of the settings for the measuring thread.</summary>
     /// <summary>A copy of the settings for the measuring thread. The triggers are only for the measurements of the pages (<paramref name="page"/>): a wizard or a calibration must not wait for one.</summary>
     public MeasureSetup Setup(bool page = false) { var s = Copy_(); if (page && View == SpectrumView.Harmonics && HarmonicReserve) s.Reserve = Meters.Clean - 2; if (!page) (s.Sweep.Trigger, s.Power.Trigger, s.Signal.Trigger, s.Response.Trigger) = (new(), new(), new(), new()); return s; }
-    private MeasureSetup Copy_() => new() { Input = Input.Copy(), Sweep = Sweep.Copy(), Power = Power.Copy(), Signal = Signal.Copy(), Response = Response.Copy(), Generator = Generator.Copy(), Audio = Audio.Copy(), Corrections = [.. Corrections], Ppm = Ppm, IOffset = IOffset, QOffset = QOffset };
+    private MeasureSetup Copy_() => new() { Input = Input.Copy(), Sweep = Sweep.Copy(), Power = Power.Copy(), Signal = Signal.Copy(), Response = Response.Copy(), Generator = Generator.Copy(), Audio = Audio.Copy().AsUsed(), Corrections = [.. Corrections], Ppm = Ppm, IOffset = IOffset, QOffset = QOffset };
 
     public static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() }, NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals };
     /// <summary>Up to version 1.6.0 these words were in British English, also in the names of the settings.</summary>
@@ -241,6 +254,13 @@ public sealed class UiState
     public double At(ResponseCal c, double f, double level = double.NaN) => c.At(f, level) + Tables(c, f, true);
     /// <summary>Other external losses are in use now than when the reference was measured.</summary>
     public bool OtherTables(ResponseCal c) { if (c.Tables.Length != c.X.Length) return false; for (int i = 0; i < c.X.Length; i++) if (Math.Abs(Tables(c, c.X[i], false) - c.Tables[i]) > .02) return true; return false; }
+    /// <summary>Corrects every choice that does not fit to the others any more. Returns what was changed, for the user.</summary>
+    public string Suit(CmuInfo? i, bool generator = true)
+    {
+        var l = Choices.Fit(Input, Sweep, Power, PowerBurst, Signal, Response, generator ? Generator : null, i); if (!ResponseShows.Fits(Response, Show)) { Show = ResponseShows.First(Response); ShowBefore = null; } if (!ResponseShows.CanFit(Response)) (Fit, FitBefore) = (false, false);
+        for (int n = 0; n < 2; n++) if (Audio.Ch[n] is { Reference: > 0 } c && !c.Tones[c.Reference - 1].On) { if (Audio.Mode == AudioMode.Multitone && Audio.Uses(n) && !(n == 1 && Audio.Linked)) l.Add($"Tone {c.Reference} is off: 0 dB is now the level of the output."); c.Reference = -1; }
+        return string.Join("\n", l);
+    }
     /// <summary>A sweep of an older version can start below the lowest frequency of the input.</summary>
     private static (double Start, double Stop) Above(double start, double stop) { start = Math.Max(ResponseSettings.Lowest, start); return (start, stop > start + 10 ? stop : Math.Min(2.7e9, start * 1.1 + 10)); }
     public void Check()
@@ -249,6 +269,7 @@ public sealed class UiState
         CalShown ??= []; ResponseAverages = Math.Clamp(ResponseAverages, 0, 500); (Response.Start, Response.Stop) = Above(Response.Start, Response.Stop); Response.Frequency = Math.Max(ResponseSettings.Lowest, Response.Frequency); foreach (string k in new[] { "filter", "amplifier", "reflection", "impedance", "mixer" }) if (Wizards.TryGetValue(k, out var own) && own != null && own.TryGetValue("start", out double from)) { bool to = own.TryGetValue("stop", out double end); var (a, b) = Above(from, to ? end : 2.7e9); own["start"] = a; if (to) own["stop"] = b; }
         PeakCount = Math.Clamp(PeakCount, 1, 200); Markers.RemoveAll(m => m == null); var used = new HashSet<int>(); foreach (var m in Markers) { m.Name ??= ""; if (m.Number < 1 || !used.Add(m.Number)) { int n = 1; while (used.Contains(n) || Markers.Any(q => q.Number == n)) n++; m.Number = n; used.Add(n); } } if (Markers.Count > 0) { var r = Reference ?? Markers[0]; foreach (var m in Markers) m.Reference = m == r; if (r.Kind == MarkerKind.Delta) r.Kind = MarkerKind.Normal; Markers.Remove(r); Markers.Insert(0, r); } Follows.RemoveAll(t => t == null); foreach (var t in Follows) if (t.Marker == 0 ? t.Kind > FollowKind.BandPower : MarkerOf(t) == null) { t.Marker = 0; if (t.Kind > FollowKind.BandPower) t.Kind = FollowKind.PeakLevel; }
         if (Views is not { Length: 4 }) Views = [SignalView.Spectrum, SignalView.Level, SignalView.Frequency, SignalView.Report]; Known ??= new(); Device ??= new(); if (Input.Connector is not ("RF1" or "RF2" or "RF4")) Input.Connector = "RF2"; Sweep.Set(Sweep.Start, Sweep.Stop); HistoryMax = Math.Clamp(HistoryMax, 10, 50000); SignalMemory = SignalMemory > 0 ? Math.Clamp(SignalMemory, 5, 3600) : 0; HistoryTime = HistoryTime > 0 ? Math.Clamp(HistoryTime, 5, 7 * 86400) : 0; TimeShown = Math.Max(0, TimeShown); if (Enr.Length != EnrF.Length || Enr.Length == 0) (EnrF, Enr) = ([10e6, 2.7e9], [15, 15]);
+        Suit(null); /* older versions let every choice be made with every measurement */
     }
 }
 

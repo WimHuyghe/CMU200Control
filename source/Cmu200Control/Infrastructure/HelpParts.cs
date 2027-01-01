@@ -99,7 +99,11 @@ public static class HelpParts
     public sealed class Collector
     {
         private readonly SortedDictionary<string, List<HelpItem>> _all = new(StringComparer.Ordinal);
-        private void Put(string key, IEnumerable<HelpItem> items) { key = HelpTopics.Normalize(key); if (HelpTopics.Find(key) == null) return; if (!_all.TryGetValue(key, out var l)) _all[key] = l = []; foreach (var i in items) if (!l.Any(q => q.Id == i.Id)) l.Add(i with { Topic = HelpTopics.Find(i.Topic) is { } t && !t.Keys.Contains(key) ? t.Keys[0] : "" }); }
+        private void Put(string key, IEnumerable<HelpItem> items) { key = HelpTopics.Normalize(key); if (HelpTopics.Find(key) == null) return; if (!_all.TryGetValue(key, out var l)) _all[key] = l = []; foreach (var i in items) if (Same(l, i) is var n and >= 0) l[n] = l[n] with { Text = Joined(l[n].Text, i.Text) }; else if (!l.Any(q => q.Id == i.Id)) l.Add(i with { Topic = HelpTopics.Find(i.Topic) is { } t && !t.Keys.Contains(key) ? t.Keys[0] : "" }); }
+        // a list whose choices depend on another setting is found several times: it gets all its choices, and is told once
+        private const string Choice = "\nChoices: "; private static string Head(string t) => t.Split(Choice)[0];
+        private static int Same(List<HelpItem> l, HelpItem i) => i.Kind != "list" || i.Name.Length > 0 || !i.Text.Contains(Choice) ? -1 : l.FindIndex(q => q.Kind == i.Kind && q.Name.Length == 0 && q.Text.Contains(Choice) && Head(q.Text) == Head(i.Text));
+        private static string Joined(string a, string b) { if (a.Contains('…') || b.Contains('…')) return a; var all = a.Split(Choice)[1].Split(" · ").Union(b.Split(Choice)[1].Split(" · ")); return Head(a) + Choice + string.Join(" · ", all); }
         /// <summary>A dialog or a page as a whole, under one key.</summary>
         public void Whole(DependencyObject root, string key) => Put(key, Of(root));
         /// <summary>The boxes of a page: their names, with a link to their own page.</summary>

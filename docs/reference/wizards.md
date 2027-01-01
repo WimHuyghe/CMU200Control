@@ -74,6 +74,7 @@ The numbers are those of well-known rules, but the rule that counts for your dev
 - **Limits in**, antenna, distance, carrier: see [Limits of a range table](page-spectrum.md#ref-limit-tables).
 - **Mark within**: points that are closer to the limit than this are marked.
 - **Leave out ±**: so far beside the carrier nothing is checked, because the wanted signal is there.
+- **Resolution**: 9 kHz is there for ranges that end at 30 MHz or lower.
 - The resolution of a range is part of the rule. A range that is long for its filter is measured in several parts.
 
 #### The result
@@ -198,8 +199,8 @@ Measures the gain or loss of anything with an input and an output. First the cab
 | [Known frequency](page-response.md#ref-device-analysis) | Range: 0 … 2.7 GHz<br>Band-pass and notch: the center. Low-pass and high-pass: the edge. Cable, attenuator, amplifier: the frequency where it is used.<br>The analysis looks there, also when the curve has a higher point somewhere else.<br>Empty or 0 = not known. |
 | [Known bandwidth](page-response.md#ref-device-analysis) | Range: 0 … 2.7 GHz<br>The expected bandwidth: the analysis tells how well the measured one agrees<br>Empty or 0 = not known. |
 | [Edges at](page-response.md#ref-device-analysis) | The level against the highest gain where the bandwidth is measured: usually −3 dB, for some filters −1 or −6 dB<br>Choices: −0.5 dB · −1 dB · −3 dB · −6 dB · −10 dB · −20 dB · −40 dB · −60 dB |
-| Generator | The output of the generator. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 2 · RF 3 OUT |
-| Input | The input where the signal comes in. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
+| Generator | The output of the generator.<br>The connector of the input is not in the list: the device is between two different connectors. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 3 OUT |
+| Input | The input where the signal comes in.<br>The connector of the generator is not in the list: the device is between two different connectors. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
 | Start | Range: 100 kHz … 2.7 GHz<br>First frequency |
 | Stop | Range: 100 kHz … 2.7 GHz<br>Last frequency |
 | Points | Range: 5 … 5001<br>Number of frequencies; about 25 points per second |
@@ -224,6 +225,7 @@ The generator gives a carrier with 100 % amplitude modulation, so the level goes
 3. The result has the gain (AM/AM) as a dotted line and the phase (AM/PM) as a dashed line, with its own axis at the right.
 
 - **AM/PM at P1dB**: how many degrees the phase turns for 1 dB more level. It makes the points of a digital signal turn at high levels. A few °/dB is usual near the compression.
+- The list Show chooses the sweep, the record or both. It has what was measured.
 - The level sweep is slow, the record is fast. When the two give another gain, the amplifier becomes warm or its supply gives way.
 - Both go up to the level that you typed at "Level to", as long as the generator can give it with modulation. This level must be allowed at the input of the device.
 
@@ -266,8 +268,8 @@ Switch the supply of the amplifier on before the generator gives a high level, a
 
 | Name | What it does |
 |---|---|
-| Generator | The output of the generator. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 2 · RF 3 OUT |
-| Input | The input where the signal comes in. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
+| Generator | The output of the generator.<br>The connector of the input is not in the list: the device is between two different connectors. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 3 OUT |
+| Input | The input where the signal comes in.<br>The connector of the generator is not in the list: the device is between two different connectors. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
 | Frequency | Range: 100 kHz … 2.7 GHz<br>Frequency of the level sweep, or the first one |
 | Number | Range: 1 … 21<br>Number of frequencies: with more than one, the compression point is shown against frequency |
 | Last frequency | Range: 100 kHz … 2.7 GHz<br>Last frequency, when the number is more than 1 |
@@ -337,8 +339,8 @@ A cheap bridge for 0.1 to 3000 MHz had 44 dB up to 100 MHz, 24 dB or more up to 
 
 | Name | What it does |
 |---|---|
-| Generator | The output of the generator. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 2 · RF 3 OUT |
-| Input | The input where the signal comes in. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
+| Generator | The output of the generator.<br>The connector of the input is not in the list: the device is between two different connectors. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 3 OUT |
+| Input | The input where the signal comes in.<br>The connector of the generator is not in the list: the device is between two different connectors. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
 | Start | Range: 100 kHz … 2.7 GHz<br>First frequency |
 | Stop | Range: 100 kHz … 2.7 GHz<br>Last frequency |
 | Points | Range: 5 … 5001<br>Number of frequencies; about 25 points per second |
@@ -385,8 +387,8 @@ The component is between the two cables (series) or from the line to ground (shu
 |---|---|
 | Component | Sets good starting values for the sweep<br>Choices: Resistor, coil, capacitor · Quartz crystal, resonator |
 | In the fixture | Series: for 5 Ω to 20 kΩ. Shunt: for 0.05 to 500 Ω<br>Choices: Series: in the line · Shunt: from line to ground |
-| Generator | The output of the generator. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 2 · RF 3 OUT |
-| Input | The input where the signal comes in. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
+| Generator | The output of the generator.<br>The connector of the input is not in the list: the device is between two different connectors. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 3 OUT |
+| Input | The input where the signal comes in.<br>The connector of the generator is not in the list: the device is between two different connectors. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
 | Start | Range: 100 kHz … 2.7 GHz<br>First frequency. For a quartz: just below the frequency that is printed on it. |
 | Stop | Range: 100 kHz … 2.7 GHz<br>Last frequency |
 | Points | Range: 5 … 5001<br>Number of frequencies; about 25 points per second |
@@ -436,8 +438,8 @@ Input 430 to 436 MHz, Oscillator 422.3 MHz, Output: difference. Level −10 dBm.
 
 | Name | What it does |
 |---|---|
-| Generator | The output of the generator. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 2 · RF 3 OUT |
-| Input | The input where the signal comes in. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
+| Generator | The output of the generator.<br>The connector of the input is not in the list: the device is between two different connectors. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 3 OUT |
+| Input | The input where the signal comes in.<br>The connector of the generator is not in the list: the device is between two different connectors. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
 | Input from | Range: 100 kHz … 2.7 GHz<br>First frequency at the input of the mixer |
 | to | Range: 100 kHz … 2.7 GHz<br>Last frequency at the input of the mixer |
 | Oscillator | Range: 0 … 10 GHz<br>Frequency of the local oscillator |
@@ -463,6 +465,7 @@ The dashed line shows the limit: what is below it disappears in the noise of the
 | Zener noise source with amplifiers | −90 dBm/Hz | 50 dB or more |
 
 - Averages: 100 is good for a curve with an error of 0.5 dB.
+- Resolution: at most a tenth of the range. A wider filter would show its own shape, not that of the device.
 - RF 4 IN takes at most 0 dBm **of the whole spectrum together**. A source of −90 dBm/Hz over 3 GHz has a total of +5 dBm: use RF 2 for it.
 - A sweep with the generator has a much larger range. The noise source is handy when the device has its own frequency conversion, or to see a filter change while you turn it.
 
@@ -481,7 +484,7 @@ The dashed line shows the limit: what is below it disappears in the noise of the
 | Input | The input where the signal comes in. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
 | Start | Range: 10 MHz … 2.69 GHz<br>First frequency |
 | Stop | Range: 11 MHz … 2.7 GHz<br>Last frequency |
-| Bandwidth | Wide: the average is steady sooner. Narrow: steeper slopes are visible.<br>Choices: 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz |
+| Bandwidth | Wide: the average is steady sooner. Narrow: steeper slopes are visible. At most a tenth of the range.<br>Choices: 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz |
 | Sections | Range: 1 … 20<br>The range is measured in this many parts of 560 points each: more detail in a wide range |
 | Averages | Range: 1 … 1000<br>Number of sweeps for the average. Four times as many: half the fluctuation. |
 
@@ -532,7 +535,7 @@ A normal source has 15 dB ENR. RF 4 IN has a noise figure of about 12 dB, RF 2 a
 | Input | The input where the signal comes in. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
 | Start | Range: 10 MHz … 2.69 GHz<br>First frequency |
 | Stop | Range: 11 MHz … 2.7 GHz<br>Last frequency |
-| Bandwidth | Wide: the average is steady sooner. Narrow: steeper slopes are visible.<br>Choices: 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz |
+| Bandwidth | Wide: the average is steady sooner. Narrow: steeper slopes are visible. At most a tenth of the range.<br>Choices: 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz |
 | Sections | Range: 1 … 20<br>The range is measured in this many parts of 560 points each: more detail in a wide range |
 | Averages | Range: 1 … 1000<br>Number of sweeps for the average. Four times as many: half the fluctuation. |
 | Temperature | Range: −50 … 100 °C<br>Temperature of the noise source when it is off: normally the room temperature |
@@ -787,6 +790,8 @@ Measures how much stronger than the wanted signal another one may be before it d
 | Two signals | The wanted signal stays on the channel, an unwanted one beside it becomes stronger: as in real life | 350 to 550, 700 to 1100 and 1400 to 2200 MHz; needs generator 2 |
 | One signal | How much stronger a signal beside the channel must be to be heard | Every frequency; also finds the image frequency |
 
+At other frequencies, and without generator 2, "Two signals" is not in the list. Automatic tells in gray which method it takes.
+
 The second generator cannot work together with FM. So with two signals both are without modulation: the wizard looks for the level that makes the noise of the receiver 20 dB lower, adds 3 dB, and raises the unwanted signal until the noise is back.
 
 #### Connections
@@ -827,7 +832,7 @@ Open the squelch and set the volume to the middle.
 | Channels | The distance between the channels. The tests use 60 % of the highest deviation.<br>Choices: 25 kHz (deviation up to 5 kHz) · 20 kHz (deviation up to 4 kHz) · 12.5 kHz (deviation up to 2.5 kHz) |
 | Step | Range: 5 … 200 kHz<br>Distance of the neighbor channels that are measured: 1 to 4 of these steps at both sides |
 | Attenuator | Range: 0 … 80 dB<br>Between the unit and the radio. With a radio that can transmit it must stand its power; with only a receiver 10 to 20 dB is better, the unwanted signal can then be stronger. |
-| Method | Two signals: the wanted one stays on the channel and an unwanted one beside it becomes stronger, as in real life. It needs the second generator.<br>One signal: how much stronger a signal beside the channel must be to be heard. It works at every frequency and also finds the image frequency.<br>Choices: Automatic · Two signals (both generators) · One signal |
+| Method | Two signals: the wanted one stays on the channel and an unwanted one beside it becomes stronger, as in real life. It needs the second generator.<br>One signal: how much stronger a signal beside the channel must be to be heard. It works at every frequency and also finds the image frequency.<br>Two signals is only in the list where the second generator works: 350 to 550, 700 to 1100 and 1400 to 2200 MHz.<br>Choices: Automatic · Two signals (both generators) · One signal |
 | Quieting | Range: 6 … 40 dB<br>Two signals: the wanted signal makes the noise of the receiver this much lower. 20 dB is usual. |
 | First IF | Range: 0 … 200 MHz<br>One signal: first intermediate frequency of the receiver, for example 21.4 or 45 MHz. The signals at twice this distance (the image) are measured too. Empty or 0 = do not measure. |
 | Filter | The filter for noise and distortion.<br>300 Hz to 3 kHz: the voice band.<br>CCITT: the telephone filter of ITU-T O.41, that counts every frequency as the ear hears it. Use the one that the data sheet of the radio names.<br>50 Hz to 15 kHz: everything.<br>Choices: 300 Hz to 3 kHz · CCITT (telephone) · 50 Hz to 15 kHz |
@@ -871,8 +876,8 @@ An attenuator between the device and the input makes the distortion of the analy
 
 | Name | What it does |
 |---|---|
-| Generator | The output of the generator. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 2 · RF 3 OUT |
-| Input | The input where the signal comes in. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
+| Generator | The output of the generator.<br>The connector of the input is not in the list: the device is between two different connectors. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 2 · RF 3 OUT |
+| Input | The input where the signal comes in.<br>The connector of the generator is not in the list: the device is between two different connectors. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
 | First tone | Range: 350 MHz … 2.2 GHz<br>Frequency of the main generator |
 | Distance | Range: 10 kHz … 100 MHz<br>The second generator is this much higher |
 | Level from | Range: −90 … 10 dBm<br>Lowest level of each of the two tones |
@@ -931,5 +936,5 @@ At RF frequencies below 1200.1 MHz the spectrum at the I/Q connectors is mirrore
 |---|---|
 | Frequency | Range: 10 MHz … 2.7 GHz<br>Frequency of the RF signal |
 | Test tone | Range: 100 Hz … 1 MHz<br>Distance of the test signal from the center |
-| Generator | The output of the generator. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 2 · RF 3 OUT |
-| Input | The input where the signal comes in. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
+| Generator | The output of the generator.<br>The connector of the input is not in the list: the device is between two different connectors. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 2 · RF 3 OUT |
+| Input | The input where the signal comes in.<br>The connector of the generator is not in the list: the device is between two different connectors. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |

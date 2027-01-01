@@ -116,6 +116,8 @@ A curve that is calculated from two others: the live curve, the average or a sto
 
 The difference in dB of two levels is a gain. Sum and difference of the **power** work with watts: right for signals that are not related, for example noise.
 
+Curve A and curve B are always two different curves. Without a curve B only the offset is added to curve A.
+
 The offset is added to the result, for example the gain of an antenna in dB.
 
 #### Buttons
@@ -131,9 +133,9 @@ The offset is added to the result, for example the gain of an antenna in dB.
 | Name | What it does |
 |---|---|
 | Name | The name of the calculated curve in the list. Empty: the program makes one of the formula. |
-| Curve A | Choices: Live spectrum · Average of the live spectra |
+| Curve A | The first curve<br>Choices: Live spectrum |
+| Curve B | The second curve. Without one only the offset is added to curve A.<br>Choices: nothing (only the offset) · Average of the live spectra |
 | Calculation | Sum and difference of the power work with watts, not with dB: they are right for signals that are not related to each other, for example noise.<br>Choices: A − B · A + B, power · A − B, power · Average of A and B · Highest of A and B · Lowest of A and B |
-| Curve B | Choices: nothing (only the offset) · Live spectrum · Average of the live spectra |
 | Offset | Range: −300 … 300 dB<br>Added to the result |
 | Show in the plot | Without the check mark it stays in the list but is not drawn. |
 

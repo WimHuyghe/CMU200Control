@@ -211,15 +211,15 @@ With [the same settings for both](#ref-audio-circuits) there is one card for the
 | AUX 1 | Measures AUX 1. Only the inputs that are needed: each one takes about 0.2 s |
 | Range | Automatic: the unit finds the range itself.<br>Fixed: your own highest level, for a signal that comes and goes.<br>Choices: Automatic · Fixed |
 | Coupling | AC: a capacitor keeps the DC voltage out.<br>DC: also measures the DC voltage, up to ±30 V, and passes tones below 20 Hz.<br>Choices: AC · DC |
-| [Band](#ref-audio-filter) | Band-pass filter for all values of this input. 300 Hz to 3 kHz is usual for radio telephones, 20 Hz to 20 kHz and more for hi-fi.<br>Choices: 0 to 250 Hz · 6 Hz to 250 Hz · 50 Hz to 250 Hz · 0 to 3 kHz · 6 Hz to 3 kHz · 50 Hz to 3 kHz … 50 Hz to 21 kHz |
-| [Weighting](#ref-audio-filter) | A curve that follows the sensitivity of the ear or of a telephone, for noise measurements<br>Choices: None · A curve · CCITT (telephone) · C-message (telephone) |
+| [Band](#ref-audio-filter) | Band-pass filter for all values of this input. 300 Hz to 3 kHz is usual for radio telephones, 20 Hz to 20 kHz and more for hi-fi.<br>A measurement that compares the input with the output only has the filters that let all its tones through.<br>Choices: 0 to 250 Hz · 6 Hz to 250 Hz · 50 Hz to 250 Hz · 0 to 3 kHz · 6 Hz to 3 kHz · 50 Hz to 3 kHz … 50 Hz to 21 kHz |
+| [Weighting](#ref-audio-filter) | A curve that follows the sensitivity of the ear or of a telephone, for noise measurements. Not used when the input is compared with the output: the curve would then be a part of the result.<br>Choices: None · A curve · CCITT (telephone) · C-message (telephone) |
 | [Tone](#ref-audio-distortion) | The tone that is taken away to measure the distortion and the noise that are left.<br>From the output: the frequency of the tone generator, or the modulation of the RF generator when the output is off.<br>Fixed: your own frequency, for a signal from another source.<br>Choices: From the output · Fixed |
 | [Narrow filter](#ref-audio-filter) | A second, narrow filter behind the first one: its level is measured separately<br>Choices: At the tone · Fixed |
 | [Width](#ref-audio-filter) | Range: 10 Hz … 1 kHz<br>Width of the narrow filter |
 | Lowest | Range: 10 Hz … 21 kHz<br>The lowest frequency that is expected. A low one makes a reading slower, with a too high one the level is not steady. Not used when the tone comes from the output. |
 | [Level of](#ref-audio-sweep) | The whole band: everything that the filter of the input lets through, also noise and hum.<br>Only the tone: through the narrow filter that follows the tone, for weak signals.<br>Choices: The whole band · Only the tone |
 | [Extra wait](#ref-audio-sweep) | Range: 0 … 5 s<br>Extra time after every step, for a device that settles slowly. The time that the unit itself needs (0.15 to 0.4 s, for low frequencies and after another level) is always added. |
-| [0 dB is](#ref-multitone) | What the results are compared with.<br>The output: the level of the tone at the output, so the result is the gain or loss of the device, tone by tone.<br>A fixed level, or one of the tones: for the shape of the frequency response.<br>Choices: The output (gain) · A fixed level · Tone 1 · Tone 2 · Tone 3 · Tone 4 … Tone 20 |
+| [0 dB is](#ref-multitone) | What the results are compared with.<br>The output: the level of the tone at the output, so the result is the gain or loss of the device, tone by tone.<br>A fixed level, or one of the tones that are on: for the shape of the frequency response.<br>Choices: The output (gain) · A fixed level · Tone 1 · Tone 2 · Tone 3 · Tone 4 … Tone 20 |
 | [Wait](#ref-multitone) | Range: 0 … 100 ms<br>The tones are on this long before the measurement starts, for a device that needs time to settle |
 
 <a id="ref-audio-filter"></a>
@@ -239,12 +239,16 @@ With [the same settings for both](#ref-audio-circuits) there is one card for the
 
 Always tell which filter was used: the same noise is about 10 dB lower with A than without a filter when it is mostly hum.
 
+#### Measurements that are compared with the output
+
+A sweep of the frequency or the level, Multitone and Harmonics compare the input with the output. A weighting would then bend the curve, and a narrow band would cut tones off. So the field Weighting is not there, and the list Band only has filters that let every tone through. Your choice for the other measurements is kept.
+
 #### Settings
 
 | Name | What it does |
 |---|---|
-| Band | Band-pass filter for all values of this input. 300 Hz to 3 kHz is usual for radio telephones, 20 Hz to 20 kHz and more for hi-fi.<br>Choices: 0 to 250 Hz · 6 Hz to 250 Hz · 50 Hz to 250 Hz · 0 to 3 kHz · 6 Hz to 3 kHz · 50 Hz to 3 kHz … 50 Hz to 21 kHz |
-| Weighting | A curve that follows the sensitivity of the ear or of a telephone, for noise measurements<br>Choices: None · A curve · CCITT (telephone) · C-message (telephone) |
+| Band | Band-pass filter for all values of this input. 300 Hz to 3 kHz is usual for radio telephones, 20 Hz to 20 kHz and more for hi-fi.<br>A measurement that compares the input with the output only has the filters that let all its tones through.<br>Choices: 0 to 250 Hz · 6 Hz to 250 Hz · 50 Hz to 250 Hz · 0 to 3 kHz · 6 Hz to 3 kHz · 50 Hz to 3 kHz … 50 Hz to 21 kHz |
+| Weighting | A curve that follows the sensitivity of the ear or of a telephone, for noise measurements. Not used when the input is compared with the output: the curve would then be a part of the result.<br>Choices: None · A curve · CCITT (telephone) · C-message (telephone) |
 | Narrow filter | A second, narrow filter behind the first one: its level is measured separately<br>Choices: At the tone · Fixed |
 | Width | Range: 10 Hz … 1 kHz<br>Width of the narrow filter |
 
@@ -279,7 +283,7 @@ When no tone arrives, the program tells so and gives no results: a cable or devi
 
 ### Values against time
 
-Every reading has all values of both inputs. Choose what the plot shows; the others stay in memory. The table gives the average, the lowest and the highest value since the reset (round arrow).
+Every reading has all values of both inputs. Choose what the plot shows; the others stay in memory. The DC voltage is only in the list with the coupling DC. The table gives the average, the lowest and the highest value since the reset (round arrow).
 
 One reading takes about 0.2 s for each input.
 
@@ -346,8 +350,8 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 
 | Name | What it does |
 |---|---|
-|   | What the plot shows<br>Choices: Level · Peak voltage · Level in the narrow filter · DC voltage · Distortion (THD+N) · SINAD · Frequency |
-|   | What the plot shows. Gain: level at the input against the level of the output.<br>Choices: Gain · Level · Peak voltage · Level in the narrow filter · DC voltage · Distortion (THD+N) · SINAD |
+|   | What the plot shows. The DC voltage is only there when an input has the coupling DC.<br>Choices: Level · Peak voltage · Level in the narrow filter · Distortion (THD+N) · SINAD · Frequency |
+|   | What the plot shows. Gain: level at the input against the level of the output (not against the RF level: then no output is used).<br>The DC voltage is only there when an input has the coupling DC.<br>Choices: Gain · Level · Peak voltage · Level in the narrow filter · Distortion (THD+N) · SINAD |
 | [Unit of the levels](#ref-audio-unit) | Unit of the levels: volts r.m.s., dB from 1 V (dBV) or dB from 0.775 V (dBu, the same as dBm in 600 Ω)<br>Choices: V · dBV · dBu |
 | [Shown part](page-time.md#ref-follow-live) | Follow live: only the last part of the time is shown and the plot scrolls along<br>Choices: All · 2.5 s · 5 s · 10 s · 20 s · 30 s … 24 h |
 
@@ -396,6 +400,8 @@ The peak voltage of a sine wave is 1.41 times its r.m.s. value.
 - **RF level**: a radio receiver between the RF generator and the audio input. The table gives the level for 12 dB and 20 dB SINAD: the sensitivity.
 
 Every point waits until the tone is steady: 0.15 to 0.4 s, longest for low frequencies and after another level. "Extra wait" adds time for a device that settles slowly.
+
+The gain is not in the list with a sweep of the RF level: the output is then a radio signal, so there is no gain in dB.
 
 "Only the tone" measures through the narrow filter that follows the tone, for weak signals.
 
@@ -447,6 +453,7 @@ Up to 20 tones at the same time: a complete frequency response in half a second.
 
 - **Same for all tones**: "Together" is the sum of the levels of all tones: 200 mV with 20 tones gives 10 mV for each tone. All levels together are at most 5 V. The peaks can be much higher than of one tone, so stay well below the highest level of the device.
 - **Each tone its own**: every tone has the level that is in the table.
+- **0 dB is**: only tones that are on can be the reference. When that tone is switched off, 0 dB is the level of the output again.
 
 #### Change the tones in the table
 
@@ -488,7 +495,7 @@ Handy for adjusting: the whole curve moves while you turn a knob.
 |---|---|
 | Level | Same for all tones: a level that is changed in the table is the new level of all tones.<br>Each tone its own: the table has a level for each tone.<br>Choices: Same for all tones · Each tone its own |
 | Together | Range: 0 … 5 V<br>The sum of the levels of all tones, volts r.m.s.: with 20 tones, each tone gets a twentieth of it |
-| 0 dB is | What the results are compared with.<br>The output: the level of the tone at the output, so the result is the gain or loss of the device, tone by tone.<br>A fixed level, or one of the tones: for the shape of the frequency response.<br>Choices: The output (gain) · A fixed level · Tone 1 · Tone 2 · Tone 3 · Tone 4 … Tone 20 |
+| 0 dB is | What the results are compared with.<br>The output: the level of the tone at the output, so the result is the gain or loss of the device, tone by tone.<br>A fixed level, or one of the tones that are on: for the shape of the frequency response.<br>Choices: The output (gain) · A fixed level · Tone 1 · Tone 2 · Tone 3 · Tone 4 … Tone 20 |
 | Wait | Range: 0 … 100 ms<br>The tones are on this long before the measurement starts, for a device that needs time to settle |
 | Tones | Range: 1 … 20<br>Number of tones that are on |
 | From | Range: 10 Hz … 16 kHz<br>First tone |

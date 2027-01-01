@@ -61,4 +61,12 @@ namespace Cmu200.Tests;
     }
     [Fact] public void A_signal_in_the_noise_is_seen_also_when_the_noise_slopes() { var r = new Random(2); double[] y = [.. Enumerable.Range(0, 1000).Select(i => -100 + 12 * i / 1000.0 + r.NextDouble())]; Assert.Empty(SpectrumAnalysis.Stands(y, 10)); y[400] += 15; Assert.Equal([400], SpectrumAnalysis.Stands(y, 10)); }
     [Fact] public void A_reserve_puts_the_level_setting_higher() { var (_, m) = Open(); var s = new MeasureSetup(); s.Sweep.Set(1e8, 2e8); (s.Generator.On, s.Generator.Frequency, s.Generator.Level) = (true, 1.5e8, -10); m.Generate(s); double At(double reserve) { s.Reserve = reserve; double v = 0; for (int i = 0; i < 6; i++) v = m.Spectrum(s).Level; return v; } double a = At(0), b = At(Meters.Clean - 2); Assert.InRange(b - a, 5, 20); Assert.True(b >= -12.5 + Meters.Clean - 1, $"{a} and {b}"); }
+
+    [Fact]
+    public void The_return_loss_gives_only_the_limits_of_the_impedance()
+    {
+        foreach (double z in new[] { 5.0, 33, 50.5, 75, 200, 2000 }) { double rl = -20 * Math.Log10(Math.Abs((z - 50) / (z + 50))); var (lo, hi) = ResponseAnalysis.ImpedanceLimits(rl); Assert.InRange(z, lo * .999999, hi * 1.000001); Assert.Equal(2500, lo * hi, 6); Assert.True(Math.Abs(z - lo) < 1e-6 * z || Math.Abs(z - hi) < 1e-6 * z); /* a resistor is exactly one of the two */ }
+        foreach (var (r, x) in new[] { (30.0, 40.0), (50, -60), (0, 70), (120, 15) }) { double rl = -10 * Math.Log10(((r - 50) * (r - 50) + x * x) / ((r + 50) * (r + 50) + x * x)); var (lo, hi) = ResponseAnalysis.ImpedanceLimits(rl); Assert.InRange(Math.Sqrt(r * r + x * x), lo, hi); }
+        var exact = ResponseAnalysis.ImpedanceLimits(14); var bridge = ResponseAnalysis.ImpedanceLimits(14, 30); Assert.True(bridge.Low < exact.Low && bridge.High > exact.High); var open = ResponseAnalysis.ImpedanceLimits(0, 20); Assert.True(open.Low > 0 && open.High < 1e8);
+    }
 }

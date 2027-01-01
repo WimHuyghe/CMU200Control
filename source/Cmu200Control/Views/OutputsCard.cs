@@ -20,7 +20,7 @@ public static class Following
     public static List<((FollowedLevel What, int Marker) Value, string Text, string More)> Choices(MainWindow w, AudioOutput now, bool spectrum = true, bool power = true)
     {
         var l = new List<((FollowedLevel, int), string, string)>(); bool s = spectrum || !now.FollowsPower, p = power || now.FollowsPower; if (s) { l.Add(((FollowedLevel.Peak, 0), "Highest level", "")); l.Add(((FollowedLevel.PeakFrequency, 0), "Peak frequency", "")); foreach (var m in w.Ui.Markers) l.Add(((FollowedLevel.Marker, m.Number), $"Level at {w.Ui.NameOf(m)}", "")); foreach (var m in w.Ui.Markers) l.Add(((FollowedLevel.MarkerFrequency, m.Number), $"Frequency of {w.Ui.NameOf(m)}", "")); }
-        if (p) { l.Add(((FollowedLevel.Power, 0), "Power", "")); l.Add(((FollowedLevel.PowerFrequency, 0), "Frequency", "")); } return l;
+        if (p) { l.Add(((FollowedLevel.Power, 0), "Power", "")); if (now.Followed == FollowedLevel.PowerFrequency || w.Ui.Power.Mode == PowerMode.Tracking) l.Add(((FollowedLevel.PowerFrequency, 0), "Frequency", w.Ui.Power.Mode == PowerMode.Tracking ? "" : "only when measured \"With frequency\"")); } return l;
     }
     public static (FollowedLevel What, int Marker) Of(AudioOutput o) => (o.Followed, o.FollowsMarker ? o.Marker : 0);
     public static void Set(AudioOutput o, (FollowedLevel What, int Marker) v) => (o.Followed, o.Marker) = (v.What, v.Marker > 0 ? v.Marker : o.Marker);

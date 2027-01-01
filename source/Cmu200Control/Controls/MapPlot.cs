@@ -89,7 +89,8 @@ public sealed class MapPlot : UserControl, IPlane
     public void Set(Data? d, string colors, double? mark = null)
     {
         // another range of frequencies: the old part of it means nothing any more. The part of the time stays
-        if (_d is { } o && d is { } n && (o.Y0 != n.Y0 || o.Y1 != n.Y1 || o.XUnit != n.XUnit)) { if (o.XUnit != n.XUnit || o.YUnit != n.YUnit) Array.Clear(Fixed); bool same = _autoY && (_autoX || _date); _autoY = true; if (!_date) _autoX = true; if (!same) ViewChanged?.Invoke(); }
+        // the automatic scale is the choice of the user. It only comes back by itself when another kind of picture is shown, or another frequency range of which nothing would be visible
+        if (_d is { } o && d is { } n && (o.XUnit != n.XUnit || o.YUnit != n.YUnit || n.YUnit == "Hz" && !_autoY && _p.Plot.Axes.GetLimits() is var see && (Math.Max(see.Bottom, see.Top) <= Math.Min(n.Y0, n.Y1) || Math.Min(see.Bottom, see.Top) >= Math.Max(n.Y0, n.Y1)))) { if (o.XUnit != n.XUnit || o.YUnit != n.YUnit) Array.Clear(Fixed); bool same = _autoY && (_autoX || _date); _autoY = true; if (!_date) _autoX = true; if (!same) ViewChanged?.Invoke(); }
         bool menu = mark != null != (_mark != null); (_d, _colors, _mark) = (d, colors, mark); if (menu) Menu(); Redraw();
     }
     private (double Wide, double High)? _paper; /// <summary>Draws the map with its axes and its color scale on another canvas, for the PDF report.</summary>

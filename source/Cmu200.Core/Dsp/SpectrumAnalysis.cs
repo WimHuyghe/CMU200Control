@@ -11,7 +11,23 @@ namespace Cmu200.Core.Dsp;
 public sealed record SpectrumPeak(int Index, double X, double Y, double Prominence, double Width = 0);
 public sealed record ChannelResult(string Name, double Offset, double Bandwidth, double Dbm, double Relative, double Density);
 public sealed record OccupiedBand(double Low, double High, double Bandwidth, double Center, double Total);
-public sealed record HarmonicResult(int Order, double Frequency, double Dbm, double Dbc);
+public sealed record HarmonicResult(int Order, double Frequency, double Dbm, double Dbc)
+{
+    /// <summary>The place of its top on the curve.</summary>
+    public double X { get; init; } = double.NaN; public double Y { get; init; } = double.NaN; /// <summary>It does not stand above the noise: the level is the one of the noise, the harmonic is weaker.</summary>
+    public bool Weak { get; init; } /// <summary>Its frequency is not in the spectrum, so it has no level.</summary>
+    public bool Outside => double.IsNaN(Dbm); /// <summary>Measured by itself, with a narrow span.</summary>
+    public bool Own { get; init; } /// <summary>The level changes by so many dB with another level setting: the receiver makes a part of it.</summary>
+    public double Uncertain { get; init; } public double Percent => SpectrumAnalysis.Percent(Dbc);
+}
+/// <summary>The harmonics in one spectrum. <paramref name="ThdN"/>: everything in the spectrum beside the signal, noise and harmonics together, compared with the signal in dB.</summary>
+public sealed record DistortionResult(List<HarmonicResult> Lines, double ThdN, double Lo, double Hi)
+{
+    /// <summary>The noise of the whole spectrum together, in dB from the signal: it grows with the width of the spectrum.</summary>
+    public double Noise { get; init; } = double.NaN;
+    /// <summary>The lines that are no harmonics, together, in dB from the signal; NaN = none.</summary>
+    public double Others { get; init; } = double.NaN;
+}
 /// <summary>A line that the receiver itself can make when a strong signal is present somewhere else.</summary>
 public sealed record SpurHint(double At, double Source, string Text);
 
@@ -97,10 +113,18 @@ public static class SpectrumAnalysis
     {
         double step = x.Length > 1 ? (x[^1] - x[0]) / (x.Length - 1) : 1, p = 0; bool any = false; for (int i = Math.Max(0, Index(x, lo - step / 2)); i < x.Length && x[i] <= hi + step / 2; i++) { double part = Math.Clamp(Math.Min(x[i] + step / 2, hi) - Math.Max(x[i] - step / 2, lo), 0, step) / step; if (part > 0 && !double.IsNaN(y[i])) { p += part * Lin(y[i]); any = true; } } return any ? Log(p * step / NoiseWidth(rbw)) : double.NaN;
     }
-    /// <summary>What the RMS detector would show, estimated from a spectrum with the peak detector: noise is 7 dB lower, and a line fills only a part of a point.</summary>
+    /// <summary>
+    /// How much the peak detector reads noise too high, in dB. That depends on how many independent values one point has seen, and the spread of the noise tells it: the more values, the smaller the spread and the higher the peak.
+    /// Measured with a CMU 200: distance from the median to the lowest tenth 3.0 dB at an RBW of 20 kHz, 1.85 at 100 kHz, 1.1 at 1 MHz; peak above RMS 5.1, 6.2 and 8.1 dB.
+    /// </summary>
+    public static double PeakOverRms(double[] y)
+    {
+        const int size = 100; var all = new List<double>(); for (int a = 0; a + size <= y.Length; a += size) { var s = y.AsSpan(a, size).ToArray().Where(v => !double.IsNaN(v)).Order().ToArray(); if (s.Length > 50) all.Add(s[s.Length / 2] - s[s.Length / 10]); } if (all.Count == 0) return 7; all.Sort(); double d = all[all.Count / 2]; return d > .05 ? Math.Clamp(3.35 + 5.2 / d, 4.5, 8.5) : 7;
+    }
+    /// <summary>What the RMS detector would show, estimated from a spectrum with the peak detector: noise is 4.5 to 8.5 dB lower (see <see cref="PeakOverRms"/>), and a line fills only a part of a point.</summary>
     public static double[] AsRms(double[] x, double[] y, double rbw)
     {
-        if (y.Length < 5) return y; double step = (x[^1] - x[0]) / (x.Length - 1), line = Math.Max(0, Log(step / NoiseWidth(rbw))), floor = Floor(y); var r = new double[y.Length]; for (int i = 0; i < r.Length; i++) { double over = y[i] - floor; bool beside = line > 0 && (i > 0 && y[i - 1] > y[i] || i < r.Length - 1 && y[i + 1] > y[i]); r[i] = over < 15 || beside && over < 25 ? y[i] - 7 : y[i] - line; } return r;
+        if (y.Length < 5) return y; double step = (x[^1] - x[0]) / (x.Length - 1), line = Math.Max(0, Log(step / NoiseWidth(rbw))), floor = Floor(y), noise = PeakOverRms(y); var r = new double[y.Length]; for (int i = 0; i < r.Length; i++) { double over = y[i] - floor; bool beside = line > 0 && (i > 0 && y[i - 1] > y[i] || i < r.Length - 1 && y[i + 1] > y[i]); r[i] = over < 15 || beside && over < 25 ? y[i] - noise : y[i] - line; } return r;
     }
     /// <summary>Channel power and the power in the channels beside it.</summary>
     public static List<ChannelResult> Channels(double[] x, double[] y, double center, double bandwidth, double rbw, IEnumerable<(double Offset, double Bandwidth)> beside)
@@ -122,9 +146,36 @@ public static class SpectrumAnalysis
     }
     /// <summary>Noise density at a frequency in dBm/Hz: the average of the power over a part of the span around it.</summary>
     public static double NoiseDensity(double[] x, double[] y, double at, double rbw, bool peakDetector) { int i = Nearest(x, at), w = Math.Max(4, x.Length / 40); double s = 0; int n = 0; for (int k = Math.Max(0, i - w); k <= Math.Min(x.Length - 1, i + w); k++) { s += Lin(y[k]); n++; } return Log(s / n) - Log(NoiseWidth(rbw)) - (peakDetector ? 7 : 0); }
-    public static List<HarmonicResult> Harmonics(IEnumerable<(int N, double F, double Dbm)> lines) { var l = lines.ToList(); double a = l.Count > 0 ? l[0].Dbm : double.NaN; return [.. l.Select(q => new HarmonicResult(q.N, q.F, q.Dbm, q.Dbm - a))]; }
-    /// <summary>Total harmonic distortion in percent: voltage of all harmonics divided by the fundamental.</summary>
-    public static double Thd(IReadOnlyList<HarmonicResult> h) => h.Count < 2 ? double.NaN : 100 * Math.Sqrt(h.Skip(1).Where(q => !double.IsNaN(q.Dbc)).Sum(q => Lin(q.Dbc)));
+    /// <summary>The points that stand above their neighborhood in a spectrum that should only have noise. The noise itself may rise and fall over the range.</summary>
+    public static List<int> Stands(double[] y, double above)
+    {
+        var l = new List<int>(); int w = Math.Max(10, y.Length / 40); for (int i = 0; i < y.Length; i++) { int a = Math.Max(0, i - w), b = Math.Min(y.Length, i + w + 1); if (!(y[i] > -300) || y[i] <= y[Math.Max(0, i - 1)] && i > 0 || i < y.Length - 1 && y[i] < y[i + 1]) continue; var q = y[a..b]; Array.Sort(q); if (y[i] > q[q.Length / 2] + above) l.Add(i); } return l;
+    }
+    /// <summary>A ratio in dB as a part of the voltage in percent: −40 dB is 1 %.</summary>
+    public static double Percent(double db) => 100 * Math.Pow(10, db / 20);
+    /// <summary>Total harmonic distortion in percent: the voltage of all harmonics together divided by the one of the signal (the fundamental). Harmonics below the noise do not count.</summary>
+    public static double Thd(IReadOnlyList<HarmonicResult> h) => h.Skip(1).Any(q => !q.Weak && !q.Outside) ? 100 * Math.Sqrt(h.Skip(1).Where(q => !q.Weak && !q.Outside).Sum(q => Lin(q.Dbc))) : double.NaN;
+    /// <summary>
+    /// The strongest line of a spectrum with its harmonics, as they are in this spectrum. Null = there is no line, or its harmonics cannot be separated with this resolution bandwidth and these points.
+    /// </summary>
+    /// <param name="energy">The same spectrum for the power in a band (see <see cref="AsRms"/>).</param>
+    public static DistortionResult? Harmonics(double[] x, double[] y, double[] energy, double rbw, bool peakDetector, int count)
+    {
+        int n = y.Length, k = MaxIndex(y); if (n < 20 || k < 0) return null; double step = (x[^1] - x[0]) / (n - 1), w = Math.Max(rbw, step), floor = Floor(y), need = peakDetector ? 6 : 8; bool coarse = !peakDetector && step > .7 * rbw; if (!(y[k] > floor + 15)) return null;
+        // with the RMS detector a line fills only a part of a wide point, and it can stand between two points
+        double Level(int i, double noise) { if (!coarse) return Vertex(x, y, i).Y; double p = 0; for (int m = Math.Max(0, i - 1); m <= Math.Min(n - 1, i + 1); m++) if (!double.IsNaN(y[m])) p += Math.Max(0, Lin(y[m]) - Lin(noise)); return Log(p * step / NoiseWidth(rbw)); }
+        double f0 = Vertex(x, y, k).X, top = Level(k, floor); if (f0 < 5 * w) return null; var l = new List<HarmonicResult> { new(1, f0, top, 0) { X = x[k], Y = y[k] } };
+        for (int o = 2; o <= count && o * f0 <= Instrument.LowRange.Highest; o++)
+        {
+            double f = o * f0, tol = step > rbw ? step / 2 * (o + 1) : Math.Max(step, rbw / 4) + o * step / 4; if (f > x[^1] + tol / 2 || f < x[0]) { l.Add(new(o, f, double.NaN, double.NaN)); continue; } tol = Math.Min(tol, f0 / 3);
+            int a = Math.Max(0, Index(x, f - tol)), b = Math.Min(n - 1, Math.Max(a, Index(x, f + tol))), m = MaxIndex(y, a, b + 1); if (m < 0) { l.Add(new(o, f, double.NaN, double.NaN)); continue; } double far = Math.Min(12 * w + 10 * step, .45 * f0), near = tol + 3 * w; var beside = new List<double>(); for (int i = Math.Max(0, Index(x, f - far)); i < n && x[i] <= f + far; i++) if (Math.Abs(x[i] - f) > near && !double.IsNaN(y[i])) beside.Add(y[i]);
+            beside.Sort(); double noise = beside.Count > 6 ? beside[beside.Count / 2] : floor; bool weak = y[m] < noise + need; double v = weak ? y[m] : Level(m, noise); l.Add(new(o, f, v, v - top) { X = x[m], Y = y[m], Weak = weak });
+        }
+        // everything beside the signal; its own flanks belong to the signal
+        int p0 = k, p1 = k; while (p0 > 0 && x[k] - x[p0] < f0 / 2 && (y[p0] > floor + 4 || x[k] - x[p0] < 3 * w)) p0--; while (p1 < n - 1 && x[p1] - x[k] < f0 / 2 && (y[p1] > floor + 4 || x[p1] - x[k] < 3 * w)) p1++; double rest = 0, noisy = 0, other = 0; int quiet = 0, points = 0; var mine = l.Skip(1).Where(q => !q.Weak && !q.Outside).Select(q => q.Frequency).ToArray();
+        for (int i = 0; i < n; i++) if ((i <= p0 || i >= p1) && !double.IsNaN(energy[i])) { double p = Lin(energy[i]); points++; rest += p; if (y[i] < floor + 10) { noisy += p; quiet++; } else if (!mine.Any(f => Math.Abs(x[i] - f) < 3 * w + f / f0 * step / 2)) other += p; }
+        double per = step / NoiseWidth(rbw); rest *= per; other *= per; noisy = quiet > 0 ? noisy / quiet * points * per : 0; double lines = l.Skip(1).Where(q => !q.Weak && !q.Outside).Sum(q => Lin(q.Dbm)); return new(l, Log(Math.Max(rest, lines)) - top, x[0], x[^1]) { Noise = noisy > 0 ? Log(noisy) - top : double.NaN, Others = other > 0 ? Log(other) - top : double.NaN };
+    }
 
     // the frequency plan of the receiver, from the service manual: tuned frequency and the signals that can appear there
     private static readonly (double Tuned, double Source)[] Plan = [(903e6, 1876.03e6), (903e6, 881.6e6), (200e6, 843.085e6), (200e6, 421.54e6), (300e6, 908.06e6), (300e6, 605.37e6), (2200e6, 1226.97e6), (2200e6, 843.085e6), (1800e6, 1821.4e6), (1250e6, 2936.17e6), (191.94e6, 2200e6)];
@@ -285,7 +336,7 @@ public sealed class Persistence
         double high = Math.Min(peak.Max(), 2 * Median(used.Select(c => (double)peak[c]))), decades = Math.Clamp(Math.Log10(Traces) + .5, 1, 2.2); double[] low = new double[cols], up = new double[cols]; Array.Fill(low, double.NaN); Array.Fill(up, double.NaN);
         Parallel.For(0, cols, c =>
         {
-            if (sum[c] <= 0) return; var col = two.AsSpan(c * nr, nr); Shades(col, (float)(1 / (decades * Math.Log2(10))), (float)(1 - Math.Log2(high) / (decades * Math.Log2(10)))); int a = 0, b = nr - 1; while (a < nr && col[a] < .1f) a++; if (a == nr) return; while (col[b] < .1f) b--; (low[c], up[c]) = (_bottom + (a + r0) * Step, _bottom + (b + r0) * Step);
+            if (sum[c] <= 0) return; var col = two.AsSpan(c * nr, nr); /* never outside the levels that were there, so not outside the envelope: only the height of a dot, for a steady line */ int most = (int)Math.Ceiling(1.5 * small), start = Math.Max(0, from[c] - r0 - most), end = Math.Min(nr, to[c] - r0 + most + 1); col[..start].Clear(); col[end..].Clear(); Shades(col, (float)(1 / (decades * Math.Log2(10))), (float)(1 - Math.Log2(high) / (decades * Math.Log2(10)))); int a = 0, b = nr - 1; while (a < nr && col[a] < .1f) a++; if (a == nr) return; while (col[b] < .1f) b--; (low[c], up[c]) = (_bottom + (a + r0) * Step, _bottom + (b + r0) * Step);
         });
         double dx = (_b - _a) / Math.Max(1, _points - 1); (double first, double pitch) = _up > 1 ? (_a, dx / _up) : (_a + dx * (_bin - 1) / 2, dx * _bin); _least = least; return _map = new(two, cols, nr, first, pitch, _bottom + r0 * Step, Step, low, up, Traces);
     }

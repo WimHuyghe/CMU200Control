@@ -148,7 +148,7 @@ The level is in volts r.m.s.; below it are the same value in dBV and dBu, and th
 - **Follows a measurement**: a DC voltage that goes up and down with a level or a frequency, see [A voltage that follows a measurement](#ref-audio-follow).
 - **Demodulated tone**: repeats the tone of an AM, FM or PM signal that the page Signal demodulates. The level belongs to its depth or deviation.
 
-The unit has no command to send the demodulated signal itself to a connector, so speech and music are not possible.
+The unit has no command to send the demodulated signal itself to a connector. To hear speech, play the record on the PC: see [Sound](page-signal.md#ref-sound).
 
 #### Settings
 
@@ -349,7 +349,7 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 |   | What the plot shows<br>Choices: Level · Peak voltage · Level in the narrow filter · DC voltage · Distortion (THD+N) · SINAD · Frequency |
 |   | What the plot shows. Gain: level at the input against the level of the output.<br>Choices: Gain · Level · Peak voltage · Level in the narrow filter · DC voltage · Distortion (THD+N) · SINAD |
 | [Unit of the levels](#ref-audio-unit) | Unit of the levels: volts r.m.s., dB from 1 V (dBV) or dB from 0.775 V (dBu, the same as dBm in 600 Ω)<br>Choices: V · dBV · dBu |
-| [Shown part](page-time.md#ref-follow-live) | Follow live: only the last part of the time is shown and the plot scrolls along<br>Choices: All · 2.5 s · 5 s · 10 s · 1 min · 5 min · 1 h |
+| [Shown part](page-time.md#ref-follow-live) | Follow live: only the last part of the time is shown and the plot scrolls along<br>Choices: All · 2.5 s · 5 s · 10 s · 20 s · 30 s … 24 h |
 
 #### Right mouse button
 

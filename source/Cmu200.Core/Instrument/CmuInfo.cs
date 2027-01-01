@@ -23,7 +23,8 @@ public sealed class CmuInfo
     public List<CmuOption> Options = []; public string[] Modules = [];
     public List<ConnectorRange> Connectors = [];
     public bool Has(string code) => Options.Any(o => o.Installed && (o.Code.Equals(code, StringComparison.OrdinalIgnoreCase) || o.Code.StartsWith(code + "V", StringComparison.OrdinalIgnoreCase)));
-    public bool HasAux => Has("B96") || Has("B95"); public bool HasList => Has("K47"); public bool HasStereo => Has("K14"); public bool HasIq => Has("B17"); public bool HasAudio => Has("B41"); /// <summary>The audio part is there and answers.</summary>
+    public bool HasAux => Has("B96") || Has("B95"); public bool HasList => Has("K47"); public bool HasStereo => Has("K14"); public bool HasIq => Has("B17"); /// <summary>FM with sound from the connector AUX 1.</summary>
+    public bool HasLiveFm => Has("K29"); public bool HasAudio => Has("B41"); /// <summary>The audio part is there and answers.</summary>
     public bool AudioReady => AudioAddress > 0 && AudioProblem.Length == 0;
     public double MinFrequency => 100e3; public double MaxFrequency => 2.7e9;
     public string OvenText => Has("B12") ? "OCXO B12 (high stability)" : Has("B11") ? "OCXO B11" : "TCXO (standard)";
@@ -64,27 +65,29 @@ public enum TriggerKind { Free, RfPower, IfPower, External }
 public sealed class TriggerSettings { /// <summary>Is there a trigger, or is the measurement free running?</summary>
     [System.Text.Json.Serialization.JsonIgnore] public bool On => Source != TriggerKind.Free; public TriggerSettings Copy() => (TriggerSettings)MemberwiseClone(); public TriggerKind Source { get; set; } public bool Falling { get; set; } public string RfThreshold { get; set; } = "MED"; public double IfThreshold { get; set; } = -16; public int Pin { get; set; } = 8; /// <summary>So long, in seconds, must the signal be low before a trigger counts; 0 = off.</summary>
     public double Quiet { get; set; } }
-public enum Modulation { Off, Ssb, Am, Dsb, Fm, FmStereo }
+/// <summary>FmLive: the sound at the connector AUX 1 modulates the generator (option K29).</summary>
+public enum Modulation { Off, Ssb, Am, Dsb, Fm, FmStereo, FmLive }
 /// <summary>The settings of the generator.</summary>
 public sealed class GeneratorSettings
 {
     public bool On { get; set; } public string Output { get; set; } = "RF3"; public double Loss { get; set; } public double Frequency { get; set; } = 1e9; public double Level { get; set; } = -30; public Modulation Modulation { get; set; } public double ModFrequency { get; set; } = 1000; public double AmDepth { get; set; } = 50; public double FmFrequency { get; set; } = 1000; public double FmDeviation { get; set; } = 5000;
-    public double PilotDeviation { get; set; } = 6750; public double AudioFrequency { get; set; } = 1000; public double AudioDeviation { get; set; } = 67500; public string AudioMapping { get; set; } = "MONO"; public bool Hopping { get; set; } public double HopOffset { get; set; } = 1e6; public bool Pulses { get; set; } public bool LowSpurious { get; set; } /// <summary>0 = 300 kHz, 1 = 30 kHz, 2 = off.</summary>
+    /// <summary>The deviation that the user wants from the sound at AUX 1; it only tells the voltage for it.</summary>
+    public double LiveDeviation { get; set; } = 3000; public double PilotDeviation { get; set; } = 6750; public double AudioFrequency { get; set; } = 1000; public double AudioDeviation { get; set; } = 67500; public string AudioMapping { get; set; } = "MONO"; public bool Hopping { get; set; } public double HopOffset { get; set; } = 1e6; public bool Pulses { get; set; } public bool LowSpurious { get; set; } /// <summary>0 = 300 kHz, 1 = 30 kHz, 2 = off.</summary>
     public int ModFilter { get; set; }
     public bool AuxOn { get; set; } public string AuxOutput { get; set; } = "RF3"; public double AuxFrequency { get; set; } = 910e6; public double AuxLevel { get; set; } = -30; /// <summary>Loss of a cable or attenuator behind the output of the second generator.</summary>
     public double AuxLoss { get; set; } public IqPath TxPath { get; set; } public bool ClockOn { get; set; } public int ClockDivider { get; set; } = 4;
     public List<ListStep> List { get; set; } = []; public double DwellMs { get; set; } = 10; public bool ListOn { get; set; }
     public GeneratorSettings Copy() { var g = (GeneratorSettings)MemberwiseClone(); g.List = [.. List.Select(s => new ListStep { Frequency = s.Frequency, Level = s.Level })]; return g; }
-    [System.Text.Json.Serialization.JsonIgnore] public bool IsFm => Modulation is Modulation.Fm or Modulation.FmStereo;
+    [System.Text.Json.Serialization.JsonIgnore] public bool IsFm => Modulation is Modulation.Fm or Modulation.FmStereo or Modulation.FmLive; [System.Text.Json.Serialization.JsonIgnore] public bool IsLive => Modulation == Modulation.FmLive;
     /// <summary>The highest and lowest level are so much lower with this modulation, in dB. This is so for both generators (measured).</summary>
     [System.Text.Json.Serialization.JsonIgnore] public double Lower => Modulation switch { Modulation.Ssb => 2, Modulation.Am => 8, Modulation.Dsb => 5, _ => 0 };
     /// <summary>Why the unit refuses these settings with both generators; null = they are possible. RF 1 and RF 3 OUT share a part of the front end, and the board of the second generator cannot make FM.</summary>
-    [System.Text.Json.Serialization.JsonIgnore] public string? Conflict => !AuxOn ? null : IsFm ? "Generator 2 cannot work while generator 1 makes FM (a limit of the unit). Stop generator 2, or choose another modulation."
+    [System.Text.Json.Serialization.JsonIgnore] public string? Conflict => !AuxOn ? null : IsLive ? "Generator 2 cannot work while generator 1 makes FM from AUX 1 (a limit of the unit). Stop generator 2, or choose another modulation." : IsFm ? "Generator 2 cannot work while generator 1 makes FM (a limit of the unit). Stop generator 2, or choose another modulation."
         : On && ListOn && List.Count > 0 ? "Generator 2 cannot work while generator 1 steps through its list (a limit of the unit). Stop generator 2, or do not use the list."
         : On && (Output, AuxOutput) is ("RF1", "RF3") or ("RF3", "RF1") ? "The two generators cannot use RF 1 and RF 3 OUT at the same time (a limit of the unit). Stop one of them, or choose another output: every other choice is possible, also the same connector for both." : null;
     /// <summary>The modulation of the second generator: that of the first one, without its pulses and hopping.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public string AuxModText => IsFm ? "not possible with FM" : Modulation switch { Modulation.Am => $"AM {AmDepth:0.#} %", Modulation.Ssb => "SSB", Modulation.Dsb => "DSB", _ => "CW" };
-    public string ModText => Modulation switch { Modulation.Am => $"AM {AmDepth:0.#} %", Modulation.Fm => $"FM ±{FmDeviation / 1e3:0.###} kHz", Modulation.FmStereo => "FM stereo", Modulation.Ssb => "SSB", Modulation.Dsb => "DSB", _ => "CW" } + (Pulses ? ", pulsed" : "") + (Hopping ? ", hopping" : "");
+    public string ModText => Modulation switch { Modulation.Am => $"AM {AmDepth:0.#} %", Modulation.Fm => $"FM ±{FmDeviation / 1e3:0.###} kHz", Modulation.FmStereo => "FM stereo", Modulation.FmLive => "FM from AUX 1", Modulation.Ssb => "SSB", Modulation.Dsb => "DSB", _ => "CW" } + (Pulses ? ", pulsed" : "") + (Hopping ? ", hopping" : "");
 }
 public enum ListDirection { Up, Down, UpAndDown }
 /// <summary>One step of the list of the generator.</summary>

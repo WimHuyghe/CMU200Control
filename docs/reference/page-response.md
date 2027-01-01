@@ -6,7 +6,7 @@
 
 [Reference](README.md) · [Help](../HELP.md)
 
-[Frequency response](#ref-tab-response) · [Settings of the response](#ref-response-settings) · [What is measured](#ref-response-job) · [Range and points](#ref-response-span) · [Level](#ref-response-level) · [Several levels](#ref-response-family) · [Bandwidth of the receiver](#ref-response-bandwidth) · [Wait](#ref-response-wait) · [Frequency of the receiver](#ref-response-receiver) · [Calibration of the response](#ref-response-calibration) · [Result of the calibration](#ref-calibration-result) · [What the curve shows](#ref-response-show) · [Component](#ref-component-fit) · [Results](#ref-response-results) · [Analysis on: full curve or visible part](#ref-analyzed-part) · [Analysis of a device](#ref-device-analysis)
+[Frequency response](#ref-tab-response) · [Settings of the response](#ref-response-settings) · [What is measured](#ref-response-job) · [Range and points](#ref-response-span) · [Level](#ref-response-level) · [Several levels](#ref-response-family) · [Stack](#ref-response-stack) · [Bandwidth of the receiver](#ref-response-bandwidth) · [Wait](#ref-response-wait) · [Frequency of the receiver](#ref-response-receiver) · [Calibration of the response](#ref-response-calibration) · [Result of the calibration](#ref-calibration-result) · [What the curve shows](#ref-response-show) · [Component](#ref-component-fit) · [Results](#ref-response-results) · [Analysis on: full curve or visible part](#ref-analyzed-part) · [Analysis of a device](#ref-device-analysis)
 
 <a id="ref-tab-response"></a>
 
@@ -167,7 +167,8 @@ A good order: first a wide and fast sweep with 101 points to find the interestin
 | [Several levels](#ref-response-family) | Measures the curve again at each of these levels<br>One curve for each level in the plot. They fall on each other as long as the device is linear. |
 | [Receiver](#ref-response-receiver) | Where the receiver measures. Harmonics: distortion against frequency. Converted: behind a mixer, a multiplier or a frequency converter.<br>Choices: Same frequency · 2nd harmonic · 3rd harmonic · Converted |
 | [Bandwidth](#ref-response-bandwidth) | Bandwidth of the receiver. Narrow: lower noise floor, but slower. Below 10 MHz never more than a quarter of the frequency is used.<br>Choices: 100 Hz · 300 Hz · 1 kHz · 3 kHz · 10 kHz · 30 kHz · 100 kHz · 300 kHz · 1 MHz |
-| [Wait](#ref-response-wait) | Range: 0 … 10 s<br>Extra time after every step, for a device that settles slowly (crystals, narrow filters) |
+| [Wait initial](#ref-response-wait) | Range: 0 … 600 s<br>Extra time before the first point, when the generator was just switched on or got another level: for a device that must settle or warm up first, such as an amplifier. With several levels: before each level. |
+| [Wait per step](#ref-response-wait) | Range: 0 … 10 s<br>Extra time after every step, for a device that settles slowly (crystals, narrow filters) |
 | [Averages](#ref-response-span) | Range: 1 … 1000<br>Readings at every point |
 | [Statistics of](page-spectrum.md#ref-statistics) | The complete sweeps that the curves Minimum, Maximum, Average and Envelope and the persistence are made of: the last ones, or all since the reset. In gray: about how long that many sweeps take with the present settings.<br>Choices: All since the reset · 5 sweeps · 10 sweeps · 20 sweeps · 50 sweeps · 100 sweeps · 200 sweeps · 500 sweeps |
 | [Follow the level](#ref-response-level) | Weak points are measured again with a more sensitive input: about 40 dB more range, but slower on steep slopes<br>Switch it on for filters with more than 70 dB attenuation. |
@@ -252,6 +253,8 @@ The limit is the leakage in the unit and between the cables. Measure it once wit
 
 Measures the curve at several levels, from the first to the last one with a fixed step: shows at which level an amplifier or a filter changes. For an amplifier: −40 to 0 dBm in steps of 10 dB. As long as the curves are the same, the device is linear.
 
+The field Level is not shown then, because the levels come from here. Curves that fall on each other can be drawn apart: see [Stack](#ref-response-stack).
+
 #### Settings
 
 | Name | What it does |
@@ -260,6 +263,21 @@ Measures the curve at several levels, from the first to the last one with a fixe
 | From | Range: −90 … 13 dBm<br>First level |
 | To | Range: −90 … 13 dBm<br>Last level |
 | Step | Range: 0.1 … 60 dB<br>Step of the level |
+
+<a id="ref-response-stack"></a>
+
+### Stack
+
+Draws the curve of every next level higher by this number of dB, so that curves with the same shape do not cover each other. 0 = off; a negative number draws them lower.
+
+- A note in the plot tells the step, and for which level the axis is right. So the picture can still be used in a document.
+- Only the picture changes. The ruler, the cursors, the results and the export give the real values.
+- It needs at least two levels: see [Several levels](#ref-response-family).
+
+| Curves | A good step |
+|---|---|
+| An amplifier, −40 to 0 dBm | 2 to 5 dB |
+| A filter with a deep stop band | 10 to 20 dB |
 
 <a id="ref-response-bandwidth"></a>
 
@@ -284,15 +302,31 @@ The generator and the receiver have the same reference, so a narrow filter never
 
 ### Wait
 
-Extra time after every step. A crystal or a very narrow filter needs time to settle: about 1 / its bandwidth. A crystal of 12 MHz with a high quality factor (bandwidth 100 Hz) needs about 10 ms.
+- **Wait per step**: extra time after every step.
+- **Wait initial**: extra time before the first point, when the generator was just switched on or got another level. With several levels: before each level. For a device that must warm up or settle first, such as an amplifier or a circuit with automatic gain control.
+
+#### Wait per step
+
+A crystal or a very narrow filter needs time to settle: about 1 / its bandwidth. A crystal of 12 MHz with a high quality factor (bandwidth 100 Hz) needs about 10 ms.
 
 Too short: the curve is shifted to the direction of the sweep, and its top is too low and has ripple. When a longer time gives the same curve, it is long enough.
+
+#### Wait initial
+
+| Device | Time |
+|---|---|
+| Filter, cable | 0 |
+| Small amplifier | 0.1 to 1 s |
+| Power amplifier that becomes warm | 10 s or more |
+
+Is the beginning of the curve different from sweep to sweep? Then this time is too short.
 
 #### Settings
 
 | Name | What it does |
 |---|---|
-| Wait | Range: 0 … 10 s<br>Extra time after every step, for a device that settles slowly (crystals, narrow filters) |
+| Wait initial | Range: 0 … 600 s<br>Extra time before the first point, when the generator was just switched on or got another level: for a device that must settle or warm up first, such as an amplifier. With several levels: before each level. |
+| Wait per step | Range: 0 … 10 s<br>Extra time after every step, for a device that settles slowly (crystals, narrow filters) |
 
 <a id="ref-response-receiver"></a>
 
@@ -329,6 +363,12 @@ The plot shows the curve while it is measured, with the earlier calibration in g
 The eye beside a calibration shows or hides its curve in the plot, with the response or alone. For Direct the card then also tells the loss and whether the curve is smooth. So you can decide to use it, or to measure it again.
 
 Use the same cables, adapters and settings for the calibration and for the measurement. An adapter that is only there in one of the two is counted as a part of the device.
+
+#### Points that are measured again
+
+Sometimes a single point of a calibration is wrong. The program compares every point with its neighbors and measures the odd ones again; the log tells how many. So a real narrow dip stays, and a false one disappears.
+
+The level of the generator makes small steps at 1200 and 2200 MHz. The calibration knows them: it can also be used for a sweep with other frequencies in the same range.
 
 #### Calibrate at every level
 
@@ -529,6 +569,8 @@ For a low-pass or high-pass filter: how steep the curve falls beyond the edge, i
 #### Certainty
 
 High: the shape, the frequency and the bandwidth agree, both edges are in the sweep, and there are enough points. Otherwise the checks tell what is wrong and what to change.
+
+Is there a dip in the pass band that is deeper than the edges? Then the bandwidth stops at the dip, and a remark tells where the gain is above it again. Choose a larger number at **Edges at** to count both parts.
 
 #### Buttons
 

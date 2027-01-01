@@ -6,7 +6,7 @@
 
 [Reference](README.md) · [Help](../HELP.md)
 
-[Run (F5)](#ref-run) · [Single (F7)](#ref-single) · [Input](#ref-input) · [Connector of the input](#ref-input-connector) · [Highest level](#ref-input-level) · [Attenuator](#ref-input-attenuation) · [External loss](#ref-external-loss) · [Calibration](#ref-calibration) · [Wizards (F9)](#ref-wizards)
+[Run (F5)](#ref-run) · [Single (F7)](#ref-single) · [Input](#ref-input) · [Connector of the input](#ref-input-connector) · [Highest level](#ref-input-level) · [Attenuator](#ref-input-attenuation) · [External loss](#ref-external-loss) · [Calibration](#ref-calibration) · [Calibrations of the unit itself](#ref-unit-calibrations) · [Wizards (F9)](#ref-wizards)
 
 <a id="ref-run"></a>
 
@@ -107,7 +107,7 @@ A radio of 5 W (+37 dBm): behind 20 dB it is +17 dBm, good for RF 2. Directly it
 
 The unit sets its attenuators for this level. The noise follows it: 10 dB lower gives about 10 dB less noise, until the noise of the receiver itself is reached.
 
-- **Automatic**: the program looks for the lowest setting without overload. For noise and other broadband signals it also counts the total power, because the input gets all frequencies at once.
+- **Automatic**: the program looks for the lowest setting without overload. For noise and other broadband signals it also counts the total power, because the input gets all frequencies at once. It also looks beside the measured part: a strong signal outside the span, or outside the bandwidth of the record, would overload the receiver too.
 - **Fixed**: your own value.
 
 #### When to choose Fixed
@@ -195,8 +195,10 @@ Takes the errors of cables, attenuators and of the unit out of the results.
 | External loss | Levels, with tables of loss against frequency | Long or thin cables, attenuators, filters, amplifiers, above 500 MHz |
 | Reference frequency | All frequencies | Without an external reference |
 | Noise | The noise that the analyzer adds to a weak signal | Signals less than 10 dB above the noise |
+| Below 10 MHz | The level from 100 kHz to 10 MHz, for your own unit | Once, and after a repair |
 | I/Q offset | The small direct voltage of the I/Q recorder | A line exactly at the center on the page Signal |
 | Frequency response | The cables and the generator on the page Response | Before every series |
+| In the unit | The boards of the unit itself, see [Calibrations of the unit itself](#ref-unit-calibrations) | After new firmware or a repair |
 
 #### External loss
 
@@ -254,6 +256,18 @@ Noise adds to a signal as power: a signal as strong as the noise reads 3 dB too 
 
 Take the cable off the input, choose the settings that you need, press "Measure for the present settings", and tick "Subtract the noise from the spectrum". Every combination of input, bandwidth and level has its own noise. With enough averages, signals of 10 dB below the noise become measurable.
 
+**Measure at all level settings** does it once for every setting that the automatic level can choose, in steps of 5 dB. The noise is then always subtracted, whatever the signal needs. It takes about as many times longer; what was measured before a stop is kept.
+
+#### Below 10 MHz
+
+The maker does not specify the unit there. The program corrects its level, up to 6.4 dB at 100 kHz, with numbers that were measured with one unit. Here you measure how much **your own unit** differs, with its own generator. The level at 20 MHz is the comparison.
+
+- **Measure without cables**: RF 1 and RF 2 are output and input at the same time. Nothing may be connected there. RF 4 IN gets the average of the two. It takes about 10 seconds.
+- **Measure with this cable**: a short cable from an output to the input that you choose, without attenuator. This is the most exact way, and needed for RF 4 IN when it must be better than about 0.5 dB.
+- **Use the calibration**: without the check mark only the numbers of the program count.
+
+Below 300 kHz the generator itself is only known within about 0.5 dB, so the correction cannot be better there. All pages that measure below 10 MHz use it: see [Below 10 MHz](page-spectrum.md#ref-low-range).
+
 #### Buttons
 
 | Name | What it does |
@@ -276,9 +290,13 @@ Take the cable off the input, choose the settings that you need, press "Measure 
 | [Copy or save the numbers (CSV) or the picture](using-the-program-and-the-plots.md#ref-export) | The menu: copy the picture, save it (PNG, JPEG, BMP, SVG), copy the numbers for a spreadsheet, or save them as a CSV file with all settings in its first lines. |
 | Measure | Measures the frequency of the signal and corrects all frequencies from now on |
 | Remove | No correction any more |
-| Measure for the present settings | Measures the average noise with the settings of the page Spectrum<br>Take the signal away from the input first. Repeat it after a change of span, resolution or level setting. |
+| Measure for the present settings | Measures the average noise with the settings of the page Spectrum, at the level setting that it has now<br>Take the signal away from the input first. Repeat it after a change of span, resolution or level setting. |
+| Measure at all level settings | Measures the average noise once at every level setting that the automatic level can choose, in steps of 5 dB. The noise is then always subtracted, whatever level setting the signal needs.<br>It takes about as many times longer; what was measured before a stop is kept.<br>Takes longer, but the noise is then always subtracted when the automatic level chooses another setting. |
 | Remove the selected line (Delete), or all lines when none is selected | The levels are then no longer corrected for it. Stored curves do not change. |
+| Measure without cables | RF 1 and RF 2 are output and input at the same time: the generator and the receiver work at the same connector, one after the other. RF 4 gets the average of the two: its receiver behind the connector is the same.<br>Takes about 10 s.<br>Nothing may be connected to RF 1 and RF 2. Do it once for your unit. |
+| Measure with this cable | The most exact way, for one input: a short cable without attenuator. Needed for RF 4 IN when it must be better than about 0.5 dB.<br>A short, good cable without attenuator. |
 | Use as external loss | Use as external loss: this curve becomes a line on the first tab, with the loss of the whole direct connection (all cables together)<br>Two cables together have the loss of both. When it could count twice, it comes in the list without a check mark. |
+| [Start the selected calibration](#ref-unit-calibrations) | First comes a question: nothing may be connected, and the unit overwrites the data that it stored before<br>Read the page with the explanation first: the unit overwrites its stored data, and that cannot be undone. |
 
 #### Settings
 
@@ -292,6 +310,9 @@ Take the cable off the input, choose the settings that you need, press "Measure 
 | Correction | Range: −100 … 100 ppm<br>Correction in parts per million, when you know it already. 0 = none. |
 | Averages | Range: 1 … 1000<br>Number of spectra for the average |
 | Subtract the noise from the spectrum | Only where a noise spectrum for exactly the present settings exists. Weak signals are then measured more accurately, down to about 10 dB below the noise when enough spectra are averaged. |
+|   | Output of the generator<br>Choices: RF 1 · RF 2 · RF 3 OUT |
+|   | Input that is calibrated<br>Choices: RF 1 · RF 2 · RF 4 IN |
+| Use the calibration | Without it the program only uses its own numbers, which were measured with one unit |
 
 #### Table
 
@@ -312,6 +333,42 @@ Take the cable off the input, choose the settings that you need, press "Measure 
 | Horizontal cursor D here | Puts the horizontal line D at the level under the mouse. Together with C you see the difference. |
 | Help: mouse navigation and zoom shortcuts… | A small window with everything that the mouse and the keys do in a plot. |
 
+<a id="ref-unit-calibrations"></a>
+
+### Calibrations of the unit itself
+
+The unit can calibrate some of its own boards, as in its menu Maintenance. It stores the result in its own memory and uses it for all its measurements, also without this program.
+
+**This is not needed regularly.** Do it after new firmware when the manual asks for it, after a repair, or when a self-test or a comparison shows that it is needed. When the unit measures well, leave it as it is.
+
+| Calibration | Makes more exact | Needs |
+|---|---|---|
+| Audio board | The audio measurements and the audio generators | B41 |
+| FM modulation | The measurement of FM, and the deviation of the generator | – |
+| Settling time | The levels after a change to a frequency above 1.2 GHz | An RXTX board of version 10 |
+| WCDMA generator level | The level of the WCDMA generator | K66 |
+| WCDMA correction filter | The measurement of WCDMA modulation | K65 to K69 and the accessory CMU-Z6 |
+| CDMA2000 signalling unit | The signalling unit for CDMA2000 | B83 |
+
+#### Before you start
+
+1. Take **everything** off the unit: all RF, AF, AUX and I/Q cables, and antennas. Only the mains cable and the cable to the computer stay.
+2. The unit must be warm: on for at least 30 minutes.
+3. Run the [Self-tests](connection-and-unit.md#ref-self-tests) first and keep their report, so you can compare.
+
+- The unit **overwrites** the data of its last calibration of this kind. The old data cannot be brought back.
+- It cannot be stopped. Do not switch the unit off before it is ready; it can take some minutes.
+- The list tells when each one was done here, and with which result.
+- The maker of this program has not started these calibrations on a real unit. It is the same function as in the menu Maintenance of the unit.
+
+The calibration of the levels needs equipment of a service laboratory. The program does not touch that data.
+
+#### Buttons
+
+| Name | What it does |
+|---|---|
+| Start the selected calibration | First comes a question: nothing may be connected, and the unit overwrites the data that it stored before<br>Read the page with the explanation first: the unit overwrites its stored data, and that cannot be undone. |
+
 <a id="ref-wizards"></a>
 
 ### Wizards (F9)
@@ -329,7 +386,11 @@ A wizard leads through a complete measurement. Every step has a drawing that sho
 | [Noise source](wizards.md#ref-wizard-noise-source) | A filter or amplifier over its whole range at once |
 | [Noise figure](wizards.md#ref-wizard-noise-figure) | How much noise does this preamplifier add? |
 | [Phase noise](wizards.md#ref-wizard-phase-noise) | How clean is this oscillator? |
+| [Oscillator stability](wizards.md#ref-wizard-stability) | How far is this oscillator from its frequency, and how much does it drift? |
 | [Intermodulation](wizards.md#ref-wizard-intermodulation) | How linear is this amplifier (IP3)? |
+| [FM transceiver](wizards.md#ref-wizard-transceiver) | Are the transmitter and the receiver of this radio in order? |
+| [FM broadcast receiver](wizards.md#ref-wizard-fm-receiver) | How good is this stereo receiver? |
+| [Selectivity and blocking](wizards.md#ref-wizard-selectivity) | How strong may a signal beside the channel be? |
 | [I/Q and IF interface](wizards.md#ref-wizard-iq) | The connectors of the option B17 |
 
 A wizard opens on the full screen. Drag the space between the boxes for other sizes, for example to see all results at once; the sizes are remembered for all wizards. "Open on the page Response" closes the wizard and shows the curve there. "Standard settings" sets the values of that wizard back.

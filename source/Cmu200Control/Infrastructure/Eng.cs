@@ -41,7 +41,7 @@ public static class Eng
     /// <summary>The units of the instrument get SI prefixes; units of the user (MX+B: "°C", "mV rel."), dB and % do not.</summary>
     /// <summary>The unit of a difference: two levels in dBm differ in dB.</summary>
     public static string Difference(string unit) => unit.StartsWith("dB", StringComparison.Ordinal) ? "dB" : unit;
-    public static bool Prefixable(string unit) => unit is "V" or "A" or "Ω" or "W" or "s" or "Hz" or "C" or "F" or "H" or "A/s" or "V/s" or "C/s" or "Ω/s" or "Ω·cm" or "S/cm" or "S"; // not the meter: 3m is 3 meters there, not 3 milli
+    public static bool Prefixable(string unit) => unit is "V" or "Bd" or "A" or "Ω" or "W" or "s" or "Hz" or "C" or "F" or "H" or "A/s" or "V/s" or "C/s" or "Ω/s" or "Ω·cm" or "S/cm" or "S"; // not the meter: 3m is 3 meters there, not 3 milli
 
     /// <summary>Engineering prefix for an axis that shows values up to <paramref name="magnitude"/>: (1e-3, "m") for 0.0123 V.</summary>
     public static (double Factor, string Prefix) AxisPrefix(double magnitude, string unit)

@@ -276,6 +276,9 @@ The hardware and software options of this unit. "For this program" shows the one
 | K47 | List mode | The list of the generator |
 | U65 | Wideband receiver | 3 and 5 MHz bandwidth on the page Signal |
 | U99, B99 | RF 1 has the ranges of RF 2 | Weak signals at RF 1 |
+| K29 | Tests of AMPS telephones | FM with the sound at the connector AUX 1, see [FM from AUX 1, live](the-generator.md#ref-live-fm) |
+
+**Search** shows only the lines with the words that you type, in any column and any order. Click a line to select it, more lines with Ctrl or Shift; **Copy** or Ctrl+C takes them to the clipboard.
 
 With B95, B96, U99 or B99 the connector RF 1 takes only 2 W, instead of 50 W: see [Connector of the input](measuring.md#ref-input-connector).
 
@@ -290,6 +293,13 @@ The page Signal and the wizard Phase noise do not need the option B17: they use 
 | Settings found | The settings that the unit had when the program connected<br>Together with the state of the outputs: useful when somebody else used the unit. |
 | Self-tests | Tests of the hardware of the unit: supply voltages, clocks, levels and memories of all boards |
 | Hard disk | The files on the hard disk of the unit: copy them to or from the computer<br>For the pictures, protocols and settings that the unit has saved itself. System files are protected. |
+| Copy the selected lines (Ctrl+C); without a selection all lines | Ctrl or Shift and a click selects several lines. |
+
+#### Settings
+
+| Name | What it does |
+|---|---|
+|   | Only the lines with these words are shown, in any column and any order. Esc: all lines again. |
 
 #### Table
 
@@ -303,6 +313,8 @@ The page Signal and the wizard Phase noise do not need the option B17: they use 
 
 All settings that the unit had before the program changed something. The program does not put them back: the unit keeps the last settings when it disconnects.
 
+Type one or more words in the field **Search**, for example level rf2: only the lines with all these words stay. Esc shows everything again. Ctrl+C copies the selected lines, or all lines when nothing is selected.
+
 Use the list to see how somebody else had set the unit, or copy it before you start with an important measurement.
 
 <a id="ref-self-tests"></a>
@@ -311,6 +323,7 @@ Use the list to see how somebody else had set the unit, or copy it before you st
 
 The tests that the unit has in its menu Maintenance, started from here: supply voltages, clocks, levels and memories of all boards. Mark the tests and press "Run the tests". Select a test to see its measured values, the allowed values, and what to look at when it fails.
 
+- **Select all** and **Deselect all** set all check marks at once.
 - The measurement and the generators stop during the tests. Afterwards the unit gets its settings again.
 - The tests with loops give weak signals at the RF connectors. Take antennas off first.
 - "Not in this unit": the board of this test is not built in.
@@ -322,15 +335,21 @@ The tests that the unit has in its menu Maintenance, started from here: supply v
 | RF connectors with two cables | RF 1 to RF 4 IN, and RF 3 OUT to RF 2 |
 | Audio part | AF OUT to AF IN, or AUX 2 to AUX 1 |
 
+Before these tests start, the program tells which cables must be connected. Use good cables without attenuators. Without the cables the result is "failed", also when the unit is in order.
+
 The audio test belongs to this program. It also finds an audio part that is out of step: then only tones at multiples of 375 Hz are clean. Switch the unit off and on again to cure that.
 
 #### When to use it
 
-- A second-hand unit: run all tests once and keep the result as CSV.
+- A second-hand unit: run all tests once and keep the result as CSV or as a [PDF report](using-the-program-and-the-plots.md#ref-pdf-report).
 - Levels that are wrong at every connector: the tests of the RF boards.
 - After an hour of warming up, because some values depend on the temperature.
 
-Tests and calibrations that write in the memory of the unit are not in the list.
+#### The report
+
+The button with the sheet makes a PDF document: an overview with the result of every test, and below it the measured and allowed values. Choose which tests must be in it: those that failed, those that passed, or both; and whether the values within the limits are listed too.
+
+Tests that write in the memory of the unit are not in the list. The calibrations of the unit are in the window [Calibration](measuring.md#ref-unit-calibrations).
 
 <a id="ref-reference"></a>
 

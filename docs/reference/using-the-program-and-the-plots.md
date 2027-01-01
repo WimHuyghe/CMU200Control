@@ -467,7 +467,7 @@ Tables with results that belong to the plot. Choose the table with the names at 
 | Peaks | List of the peaks<br>Handy for a first look: which frequencies are there? The table Peaks has the same peaks with their levels. |
 | Channel power | Power in a channel and in the channels beside it<br>Also how much power comes in the channels beside it. |
 | Bandwidth | Occupied bandwidth and width below the top<br>The percentage and the number of dB can be set. |
-| Harmonics | Harmonics of a signal and the distortion<br>Each harmonic is measured by itself with a narrow span, so also weak ones are found. |
+| Harmonics | Harmonics of a signal and the distortion<br>Follows every spectrum. Measure looks at each harmonic by itself with a narrow span, so also weak ones are found. |
 | Limits | Limit lines: is the spectrum below or above them?<br>Pass or FAIL for each line, with the smallest distance. |
 | [Add a marker at the highest peak that has none yet](page-spectrum.md#ref-marker) | With the right mouse button in the plot: at the mouse, or at the nearest peak.<br>Press it again for the second highest peak, and so on. |
 | [Remove the selected marker (Delete)](page-spectrum.md#ref-marker) | Select it with a click in the table or on its flag in the plot. The reference goes to the next marker when it was REF. |
@@ -480,7 +480,7 @@ Tables with results that belong to the plot. Choose the table with the names at 
 | [REF](page-spectrum.md#ref-marker) | Reference: all other markers are compared with the selected marker<br>The first marker is the reference by itself. The differences in the table and in the plot change at once. |
 | [Check the lines](page-spectrum.md#ref-check-lines) | Is this line real? Measures the present span three times: as it is, with about 10 dB more attenuation at the input, and once more as it is. A real signal keeps its level. A line that the receiver makes itself (harmonics and intermodulation of strong signals) changes: it gets a gray mark in the plot, and the remark in the table tells it.<br>An image frequency keeps its level too, so this check does not find it.<br>A click while it measures: stops it.<br>Takes three spectra. The signal must be steady during that time. |
 | Fit the span | Sets the span so that all channels are visible<br>Leaves a little room at both sides. |
-| [Measure](page-spectrum.md#ref-harmonics) | Measures the strongest signal of the spectrum and its harmonics, each with a narrow span. A click while it measures: stops it. |
+| [Measure](page-spectrum.md#ref-harmonics) | The table and the arrows follow every spectrum. This button measures the strongest signal and its harmonics once more, each by itself with a narrow span: also the ones outside the span and under the noise. With the automatic level each harmonic is measured with two level settings; when it changes, the receiver makes a part of it itself. A click while it measures: stops it. |
 | [New limit line](page-spectrum.md#ref-limits) | Opens a window with a name, a kind (upper or lower) and the points: one frequency and level on each line. |
 | [Change the selected limit line (or double click in the table)](page-spectrum.md#ref-limits) | Name, kind and points. "Move all by" moves the whole line up or down. |
 | [Use the selected limit line, or switch it off](page-spectrum.md#ref-limits) | A line that is switched off is not drawn and not tested, but stays in the list. |
@@ -502,7 +502,8 @@ Tables with results that belong to the plot. Choose the table with the names at 
 | [Power inside](page-spectrum.md#ref-occupied-bandwidth) | Range: 1 … 99.99 %<br>The occupied bandwidth holds this part of the power; normally 99 % |
 | [Width at −](page-spectrum.md#ref-occupied-bandwidth) | Range: 0.5 … 100 dB<br>Width between the points that are this much below the top; 26 dB is usual |
 | [Up to number](page-spectrum.md#ref-harmonics) | Range: 2 … 20<br>Highest harmonic; above 2.7 GHz nothing can be measured |
-| [Show in the spectrum](page-spectrum.md#ref-harmonics) | An orange arrow in the plot at the signal and at every measured harmonic, with its level: H2 is the second harmonic. Only the ones inside the span are visible.<br>Click again to take them away. |
+| [Show in the spectrum](page-spectrum.md#ref-harmonics) | An orange arrow in the plot at the signal and at every harmonic, on the curve, with its level: H2 is the second harmonic. A harmonic that does not stand above the noise has no arrow.<br>Click again to take them away. |
+| [14 dB reserve at the input](page-spectrum.md#ref-harmonics) | While this table is open, the automatic level stays 14 dB above the signal instead of just above it. The receiver makes less harmonics itself then; the noise is higher.<br>Without automatic level at the input this does nothing. |
 
 #### Table
 

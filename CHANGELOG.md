@@ -1,5 +1,43 @@
 # Changes
 
+## v1.17 (January 2027)
+
+(v1.16 was only a test version: its changes are here too.)
+
+**New: radios and oscillators**
+- Wizard FM transceiver: power, frequency error, deviation, limiter, distortion, hum and noise of the transmitter; sensitivity, frequency response and squelch of the receiver (option B41)
+- Wizard FM broadcast receiver: signal to noise in mono and stereo, separation, pilot tone, distortion, frequency response and sensitivity (options K14 and B41)
+- Wizard Receiver: selectivity and blocking, with both generators or with one signal, also the image frequency (option B41)
+- Wizard Oscillator stability: frequency error, drift, time error and Allan deviation, with a large number to adjust a 10 MHz reference
+- Generator 1: FM from AUX 1, live. A microphone with an amplifier, a PC or a music player modulates the generator (option K29)
+- Signal: the card Sound plays the demodulated record on the loudspeaker of the PC, or saves it as a WAV file
+
+**New: calibration**
+- Below 10 MHz: measures how much your own unit differs, in 10 seconds and without cables, or with a short cable
+- Noise: at all level settings at once, so the noise is always subtracted with the automatic level
+- In the unit: starts the calibrations of the menu Maintenance (audio, FM modulation, settling time and others). Only after a question, because the unit overwrites its stored data
+
+**More exact**
+- Wizard Phase noise: shows the limit of the CMU 200 itself, and the sign ≤ where the unit is the limit. Before, the first record after a change could be wrong, and a strong signal gave a much too high value
+- Power: the selective power is the average, also of a modulated signal. Before, every reading was one moment of the modulation. The wideband power is marked as the peak power that it is
+- Spectrum, harmonics: the table follows every spectrum, with THD (only harmonics) and THD + N apart from each other, in dBc and in per cent. The automatic level keeps 14 dB of reserve, so the receiver makes less harmonics itself
+- Automatic level: also looks at strong signals outside the measured part, which would overload the receiver
+- Response: single wrong points of a calibration are measured again. A calibration can also be used for a sweep with other frequencies near 1200 and 2200 MHz, where the unit makes small level steps
+- Wizard Antenna or input match: the best match takes the directivity of the bridge into account, with the sign "at least" where the bridge is the limit
+- Wizard Mixer: leaves out the points where the oscillator itself arrives; text for active mixers
+- Wizard Filter: tells when the gain is above the edge again behind a dip
+- Wizard Component: careful with values that depend on a few hundredths of a dB
+
+**Changed**
+- Response: "Stack" draws the curve of every next level some dB higher, with a note in the plot. "Wait initial" gives a device time to settle after the generator was switched on. The field Level is hidden when several levels are measured
+- Power: a card Statistics with the number of readings that count. Fields that do nothing in the chosen mode are not shown. Reset and the waste bin for the plot are apart
+- Signal: how many records count for the peak; k and M in the field Symbol rate; the spectrogram also works with many FFT points; the axes never change to automatic by themselves
+- Time: the steps of the shown part go up to the whole memory
+- Generator 1: the plot of the list is beside the table, and both the settings and the table can be hidden
+- Unit: search in the options and in the settings that were found; selected lines can be copied
+- Self-tests: Select all and Deselect all; the cables are asked before the start; results of both connectors; a PDF report
+- Lists: a click between two items chooses one of them
+
 ## v1.15 (December 2026)
 
 **Below 10 MHz**

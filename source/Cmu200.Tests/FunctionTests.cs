@@ -43,6 +43,19 @@ public class FunctionTests
     {
         var (sim, m) = Open(); var l = m.Unit.Tests(); UnitTestResult Run(string n) => m.Unit.RunTest(l.First(t => t.Name == n), default); var a = Run("FE Selftest"); Assert.Equal(UnitTestState.Passed, a.State); Assert.True(a.Lines.Count > 3); sim.BadBoard = l.First(t => t.Name == "FE Selftest").Name; a = Run("FE Selftest"); Assert.Equal(UnitTestState.Failed, a.State); Assert.Contains(a.Lines, q => q.Good == false); Assert.Equal(UnitTestState.Missing, Run("RXTX 2 Selftest").State);
     }
+    [Fact] public void A_calibration_of_the_unit_is_apart_from_the_tests()
+    {
+        var (sim, m) = Open(); var l = m.Unit.Calibrations(); Assert.Contains(l, c => c.Name == "FM Modulation Calibration" && c.Number == 12); Assert.Contains(l, c => c.Name == "Audio Board Calibration" && c.Number == 11); Assert.Contains(l, c => c.Name == "Settle Time Calibration" && c.Number == 25);
+        Assert.DoesNotContain(m.Unit.Tests(), t => t.Name.Contains("Calibration")); Assert.False(sim.Overwritten); /* asking for the list starts nothing */ Assert.True(l.First(c => c.Name.StartsWith("Audio")).Fits(o => o == "B41")); Assert.False(l.First(c => c.Name.StartsWith("L1")).Fits(o => o == "B41"));
+        var r = m.Unit.Calibrate(l.First(c => c.Name == "FM Modulation Calibration")); Assert.Equal(UnitTestState.Passed, r.State); Assert.True(sim.Overwritten); sim.NoTests = true; var (_, old) = Open(); Assert.NotEmpty(old.Unit.Calibrations());
+    }
+    [Fact] public void A_loop_test_gives_both_connectors()
+    {
+        // the unit takes the other connector each time the same test is started: one run showed only RF 1 to RF 4, and never the errors of the other cable
+        var (sim, m) = Open(); sim.Dut = SimDut.Cable; var l = m.Unit.Tests(); foreach (var (name, one, two) in new[] { ("1->4/3->2 RF Loop Path 1", "RF 1 to RF 4", "RF 3 to RF 2"), ("Internal RF Loop Path 1", "RF 1 to RF 1", "RF 2 to RF 2"), ("Internal AuxTx Loop Path 1", "RF 1 to RF 1", "RF 2 to RF 2"), ("Internal AuxTxW LoopPath 1", "RF 1 to RF 1", "RF 2 to RF 2") })
+            for (int again = 0; again < 2; again++) { double last = 0; int most = 0; var r = m.Unit.RunTest(l.First(t => t.Name == name), default, (q, p) => { Assert.True(p >= last - 1e-9); last = p; most = Math.Max(most, q.Lines.Count); }); Assert.Equal(UnitTestState.Passed, r.State); int a = r.Lines.Count(x => x.Name.StartsWith(one + ",")), b = r.Lines.Count(x => x.Name.StartsWith(two + ",")); Assert.True(a >= 10 && a == b, $"{name}: {a} and {b}"); Assert.Equal(2, r.Lines.Count(x => x.Name.EndsWith("all levels") && x.Value.EndsWith("good"))); Assert.StartsWith(one, r.Lines[0].Name); Assert.True(most > a); }
+        sim.BadBoard = "Internal RF Loop Path 1"; var bad = m.Unit.RunTest(l.First(t => t.Name == sim.BadBoard), default); Assert.Equal(UnitTestState.Failed, bad.State); Assert.Contains(bad.Bad, x => x.Name.StartsWith("RF 1")); Assert.Contains(bad.Bad, x => x.Name.StartsWith("RF 2")); Assert.False(sim.Overwritten);
+    }
     [Fact] public void After_a_test_the_receiver_gets_its_signal_again()
     {
         var (sim, m) = Open(); m.Unit.RunTest(m.Unit.Tests().First(t => t.Name == "FE Selftest"), default); Assert.False(sim.Deaf); // the unit itself showed -83 dB for a cable after this test, without any error

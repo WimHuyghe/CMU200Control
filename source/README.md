@@ -40,4 +40,4 @@ The self-test puts back the settings that it found in the unit. The firmware swi
 ## Safety
 
 - The highest input power is in one place: `Cmu200.Core/Instrument/RfLimits.cs`. RF 1 takes 50 W only without the options B95, B96, U99 and B99, otherwise 2 W; without a connection the program shows 2 W.
-- The program never writes in the calibration memory (EEPROM) of the unit. Tests and calibrations of the unit that write there are left out on purpose.
+- The program never writes in the calibration memory (EEPROM) of the unit by itself, and the self-tests that write there are left out on purpose. The calibrations of the menu Maintenance (`UnitCalibration` in `CmuTests.cs`) start only from the window Calibration, after a question. Never start them in a test with a real unit.

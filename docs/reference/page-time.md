@@ -101,7 +101,7 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 
 | Name | What it does |
 |---|---|
-| [Shown part](#ref-follow-live) | Shown part of the time in both plots. The newest spectrum is always at the right; the older ones move to the left and leave the plot at the end of this time.<br>All: the whole memory; the axis becomes longer in steps (10 s, 20 s, 30 s, 1 min …).<br>In gray: about how many spectra that are with the present settings.<br>Choices: All · 2.5 s · 5 s · 10 s · 20 s · 30 s · 1 min · 2 min · 5 min |
+| [Shown part](#ref-follow-live) | Shown part of the time in both plots. The newest spectrum is always at the right; the older ones move to the left and leave the plot at the end of this time. The steps go up to the length of the memory, which is set in the card Memory.<br>All: the whole memory; the axis becomes longer in steps (10 s, 20 s, 30 s, 1 min …).<br>In gray: about how many spectra that are with the present settings.<br>Choices: All · 2.5 s · 5 s · 10 s · 15 s · 20 s … 7.5 min |
 
 #### Right mouse button
 
@@ -156,7 +156,7 @@ All spectra are in memory, so a new quantity also shows the past.
 The part of the time that is shown. The newest value is always at the right side; the older ones move to the left and leave the plots at the end of the time.
 
 - **All** shows everything that is in the memory: the axis becomes longer in steps.
-- A time, for example 1 min, shows only the last part. The gray number is about how many spectra that is, with the present settings.
+- A time, for example 1 min, shows only the last part. The steps go up to the length of the memory. The gray number is about how many spectra that is, with the present settings.
 
 This only chooses what you see. How much is remembered is set under [Memory](#ref-history).
 
@@ -164,8 +164,8 @@ This only chooses what you see. How much is remembered is set under [Memory](#re
 
 | Name | What it does |
 |---|---|
-|   | Shown part of the time in both plots. The newest spectrum is always at the right; the older ones move to the left and leave the plot at the end of this time.<br>All: the whole memory; the axis becomes longer in steps (10 s, 20 s, 30 s, 1 min …).<br>In gray: about how many spectra that are with the present settings.<br>Choices: All · 2.5 s · 5 s · 10 s · 20 s · 30 s · 1 min · 2 min · 5 min |
-|   | Follow live: only the last part of the time is shown and the plot scrolls along<br>Choices: All · 2.5 s · 5 s · 10 s · 1 min · 5 min · 1 h |
+|   | Shown part of the time in both plots. The newest spectrum is always at the right; the older ones move to the left and leave the plot at the end of this time. The steps go up to the length of the memory, which is set in the card Memory.<br>All: the whole memory; the axis becomes longer in steps (10 s, 20 s, 30 s, 1 min …).<br>In gray: about how many spectra that are with the present settings.<br>Choices: All · 2.5 s · 5 s · 10 s · 15 s · 20 s … 7.5 min |
+|   | Follow live: only the last part of the time is shown and the plot scrolls along<br>Choices: All · 2.5 s · 5 s · 10 s · 20 s · 30 s … 24 h |
 
 <a id="ref-history"></a>
 

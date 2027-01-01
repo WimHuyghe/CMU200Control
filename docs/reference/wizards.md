@@ -6,7 +6,7 @@
 
 [Reference](README.md) · [Help](../HELP.md)
 
-[The plot of a wizard](#ref-wizard-plot) · [Check limits](#ref-wizard-limits) · [Filter, cable or attenuator](#ref-wizard-filter) · [Amplifier: gain and compression](#ref-wizard-amplifier) · [Antenna or input match](#ref-wizard-reflection) · [Component](#ref-wizard-impedance) · [Mixer or frequency converter](#ref-wizard-mixer) · [Device with a noise source](#ref-wizard-noise-source) · [Noise figure](#ref-wizard-noise-figure) · [Phase noise](#ref-wizard-phase-noise) · [Intermodulation](#ref-wizard-intermodulation) · [I/Q and IF interface](#ref-wizard-iq)
+[The plot of a wizard](#ref-wizard-plot) · [Check limits](#ref-wizard-limits) · [Filter, cable or attenuator](#ref-wizard-filter) · [Amplifier: gain and compression](#ref-wizard-amplifier) · [Antenna or input match](#ref-wizard-reflection) · [Component](#ref-wizard-impedance) · [Mixer or frequency converter](#ref-wizard-mixer) · [Device with a noise source](#ref-wizard-noise-source) · [Noise figure](#ref-wizard-noise-figure) · [Phase noise](#ref-wizard-phase-noise) · [Oscillator stability](#ref-wizard-stability) · [FM transceiver](#ref-wizard-transceiver) · [FM broadcast receiver](#ref-wizard-fm-receiver) · [Receiver: selectivity and blocking](#ref-wizard-selectivity) · [Intermodulation](#ref-wizard-intermodulation) · [I/Q and IF interface](#ref-wizard-iq)
 
 <a id="ref-wizard-plot"></a>
 
@@ -178,7 +178,7 @@ Measures the gain or loss of anything with an input and an output. First the cab
 #### Good to know
 
 - Filters are made for 50 Ω at both sides. Crystal filters need another impedance (often 1 to 3 kΩ): without the right matching their pass band has waves.
-- Attenuators of 6 or 10 dB at both ends of the device make the result more exact when the match of the device is bad.
+- **Above 1 GHz** the connectors of the unit are not exactly 50 Ω. Together with a device that is not 50 Ω either, this gives waves of some tenths of a dB, and with a filter more. Attenuators of 6 to 10 dB at both ends of the device make them much smaller. They must already be there when the cables are measured.
 - How deep a stop band can be measured depends on the leakage in the unit and between the cables. Measure it once with a load of 50 Ω at both cables instead of the device: what is below that curve cannot be measured. Good cables that do not lie beside each other help.
 
 #### Buttons
@@ -250,6 +250,8 @@ Type its value in the field Attenuator. Its exact loss is measured in the first 
 
 "Level to" must be about 5 dB above the expected compression at the input: P1dB of the output minus the gain. Look in the data sheet of the device how much its input can stand.
 
+With much gain (40 dB or more), also put an attenuator of 20 dB in front of the amplifier. The generator then works at a level where it is more exact, and a wrong setting does less harm.
+
 Switch the supply of the amplifier on before the generator gives a high level, and never use an amplifier without a load. When its output has a DC voltage, put a DC block in between.
 
 #### Buttons
@@ -300,9 +302,28 @@ Needs a directional bridge or coupler. Open and short are the references, the lo
 | Wideband | 10 MHz or the lowest frequency of the bridge, to 2.7 GHz | 401 |
 
 - The load shows how good the bridge is (its directivity). A bridge with 30 dB measures a return loss of 20 dB with an error of about 3 dB.
+- Measure the **load** in the calibration: without it the program does not know where the bridge stops.
 - An antenna radiates the signal of the generator. Keep the level low, 0 dBm or less, and do not do this near a frequency that others need.
 - An antenna also receives: a strong transmitter nearby gives a wrong peak in the curve.
 - Measure at the antenna, or calibrate at the end of the cable. A long cable makes every antenna look good: 3 dB of loss improves the return loss by 6 dB.
+
+#### The result
+
+| Row | Meaning |
+|---|---|
+| Best match | The highest return loss. "At least" means: the bridge cannot see better than this value, the device can be better |
+| Band with VSWR below 1.92 | Where the return loss is above 10 dB |
+| Loss by mismatch | How much of the power does not go into the device |
+| Directivity of the bridge | The lowest value in the measured range, from the load |
+| Directivity of 20 dB or more | The range where a return loss of 10 dB is still right within about 3 dB |
+
+A cheap bridge for 0.1 to 3000 MHz had 44 dB up to 100 MHz, 24 dB or more up to 1 GHz, but only 7 to 20 dB above 1.5 GHz. So look at the directivity before you believe a good match at a high frequency.
+
+| Test | Good result |
+|---|---|
+| Resistor of 33 or 75 Ω | VSWR 1.5 |
+| Load of 50 Ω | The directivity of the bridge |
+| Nothing connected | 0 dB |
 
 #### Buttons
 
@@ -346,6 +367,7 @@ The component is between the two cables (series) or from the line to ground (shu
 
 - The leads of the fixture count too: 1 mm of wire is about 1 nH. For small coils and large capacitors, use a fixture with a ground plane and solder the component directly.
 - Calibrate with the fixture: closed with a short wire for series, empty for shunt.
+- The remark **Certainty** is careful: each connection can be 0.02 dB different from the calibration. A resistor of 1 kΩ in shunt changes the level by only 0.2 dB, so its value is then uncertain. Use the other connection.
 - A quartz needs a low level (−20 dBm or less) and [a wait](page-response.md#ref-response-wait) of 10 ms, or it is measured beside its frequency.
 - Ferrite and ceramic capacitors change with the voltage and the current: here they are measured with a very small signal.
 
@@ -388,6 +410,10 @@ The generator is the input signal, the receiver measures at the output frequency
 | Oscillator to output | 25 to 40 dB lower |
 | Highest input level | 10 dB below the oscillator |
 
+#### Active mixers
+
+An active mixer (with an integrated circuit, such as the AD831) has an amplifier for the oscillator inside. It needs only −10 dBm there, and often has gain instead of loss. Ask for its supply voltage, and measure whether its output has a DC voltage: then put a DC block in between.
+
 #### Example: from 433 MHz to 10.7 MHz
 
 Input 430 to 436 MHz, Oscillator 422.3 MHz, Output: difference. Level −10 dBm. The output is then between 7.7 and 13.7 MHz.
@@ -395,6 +421,8 @@ Input 430 to 436 MHz, Oscillator 422.3 MHz, Output: difference. Level −10 dBm.
 - The second generator gives at most +13 dBm at RF 3 OUT, less when both use the same connector: see [Generator 2](the-generator.md#ref-second-generator).
 - The conversion loss with too little oscillator level is much higher. Check the level at the mixer first, with the page Power.
 - The output can go down to 100 kHz. The receiver is most accurate from 10 MHz; below it the program corrects the level.
+- **Left out** in the result: points where the output is at a multiple of the oscillator frequency. There the oscillator itself arrives, and not the mixed signal.
+- A second sweep looks straight through the mixer: how much of the input signal comes out at its own frequency.
 
 #### Buttons
 
@@ -516,7 +544,15 @@ A normal source has 15 dB ENR. RF 4 IN has a noise figure of about 12 dB, RF 2 a
 
 Shows how clean an oscillator is: noise beside the carrier in dBc/Hz, from 20 Hz to 800 kHz. The phase error, the jitter and the residual FM follow from it.
 
-The unit itself is the limit: at 1 GHz about −92 dBc/Hz at 1 kHz, −105 dBc/Hz at 10 and 100 kHz, and −125 dBc/Hz at 500 kHz (measured on one unit). The second step measures it on yours.
+#### The limit of the CMU 200
+
+The oscillators inside the unit have phase noise too. The gray curve **Limit of the CMU 200** in the plots shows it, for the level of your signal: about −106 dBc/Hz at 10 kHz. It was measured on one unit with a much cleaner source; another one can differ by some dB.
+
+- Your curve well above the gray one: this is your oscillator.
+- Your curve on the gray one: this is the unit. The results then have the sign **≤**: your oscillator is at least as good as this value, and possibly much better.
+- A weak signal raises the limit, because the noise of the input comes in. More level, or RF 4 IN, lowers it; the remark tells when.
+
+The other source, **Generator of the CMU 200**, is only a comparison. It shows the generator and the receiver together, so it is about 3 dB above the limit of the receiver alone.
 
 #### Data sheet, analyzer
 
@@ -535,7 +571,7 @@ The unit itself is the limit: at 1 GHz about −92 dBc/Hz at 1 kHz, −105 dBc/H
 | Cheap PLL module, 1 GHz | −80 to −95 dBc/Hz |
 | Oscillator without PLL (VCO), 1 GHz | −85 to −105 dBc/Hz |
 
-- The level must be steady and strong enough: −20 to 0 dBm at RF 4 IN, +10 dBm at RF 2.
+- The level must be steady and strong enough: −20 to 0 dBm at RF 4 IN, 0 to +20 dBm at RF 2.
 - The oscillator must stay within 500 kHz of the frequency, and must not drift much: let it warm up.
 - Lines in the curve at 50, 100, 150 Hz are hum of the supply. A bump at 1 to 100 kHz is the loop filter of a PLL.
 - Averages: 10 for a fast view, 50 for a smooth curve.
@@ -556,6 +592,245 @@ The unit itself is the limit: at 1 GHz about −92 dBc/Hz at 1 kHz, −105 dBc/H
 | Input | The input where the signal comes in. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
 | Frequency | Range: 1 MHz … 2.7 GHz<br>Frequency of the oscillator, within 500 kHz |
 | Averages | Range: 1 … 200<br>Number of records in each of the three bandwidths. Every record takes about a second. |
+
+<a id="ref-wizard-stability"></a>
+
+### Oscillator stability
+
+Follows the frequency of an oscillator: how far it is from its nominal value, how it warms up and drifts, and how stable it is from 0.1 second to hours. The unit follows the phase of the signal, so it sees a difference of 0.01 Hz within one second.
+
+#### Adjust a 10 MHz reference
+
+1. Give the CMU 200 a good reference: 10 MHz of a GPS receiver at REF IN, and choose the external reference on the page [Connections](connection-and-unit.md#ref-tab-connections). Without it you compare with the oscillator of the unit.
+2. Connect the oscillator to RF 2. A square wave of a few volts needs an attenuator of 10 to 20 dB.
+3. Frequency 10 MHz, press the button Measure. The large number follows the trimmer within a second.
+4. Turn until it is near 0. Close the housing, wait, and look again.
+
+| Oscillator | Usual error | Allan deviation at 1 s |
+|---|---|---|
+| Crystal without control | 10 to 50 ppm | 1·10⁻⁹ to 1·10⁻⁸ |
+| With temperature control (TCXO) | 0.5 to 2 ppm | 1·10⁻⁹ |
+| In an oven (OCXO) | 0.001 to 0.1 ppm | 1·10⁻¹² to 1·10⁻¹¹ |
+| Rubidium | 0.0001 ppm | 1·10⁻¹¹ |
+
+1 ppm is 10 Hz at 10 MHz, 1 ppb is 0.01 Hz.
+
+#### The plots
+
+| Plot | Shows |
+|---|---|
+| Frequency error | The drift and the warming up |
+| Allan deviation | How much the frequency changes from one interval to the next, against the length of the interval. Lower is better |
+| Time error | How far a clock with this oscillator would be wrong |
+
+- **Average over**: smoother points for a long measurement. **Leave out**: the first seconds do not count, for example while it warms up.
+- The result has the reference of the CMU 200 in it. With its own oven oscillator and a cable from the generator to the input, one unit gave 2·10⁻¹⁰ at 10 MHz and 2·10⁻¹² at 1 GHz after 0.5 s: that is the limit of the measurement itself.
+- At a higher frequency the same error is more Hz. So a harmonic of the oscillator, for example 100 MHz of a 10 MHz square wave, is measured more exactly.
+- Let the unit warm up for at least an hour.
+
+#### Buttons
+
+| Name | What it does |
+|---|---|
+| Close | Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it. |
+| Next | Goes to the next step. It is gray until this step has what it needs, for example a finished calibration. |
+| Standard settings | Sets the values of this wizard back to the standard<br>Useful when something was changed that you do not understand any more. Connections and stored curves stay. |
+
+#### Settings
+
+| Name | What it does |
+|---|---|
+| Input | The input where the signal comes in. This unit:<br>RF 1: −40 to +33 dBm. Highest power 2 W (+33 dBm), because of the option B96.<br>RF 2: −54 to +33 dBm. Highest power 2 W (+33 dBm).<br>RF 4 IN: −77 to 0 dBm. Highest power 1 mW (0 dBm). More than +13 dBm (20 mW) destroys it.<br>Choices: RF 1 · RF 2 · RF 4 IN |
+| Frequency | Range: 100 kHz … 2.7 GHz<br>The frequency that the oscillator should have. The real one may be up to 25 kHz away. |
+| Duration | The measurement can be stopped at any time; what was measured until then stays.<br>Choices: 1 minute · 5 minutes · 20 minutes · 1 hour · 4 hours · 12 hours · 24 hours |
+
+<a id="ref-wizard-transceiver"></a>
+
+### FM transceiver
+
+Tests a complete FM radio with one connection to its antenna socket. It needs the option B41.
+
+- **Transmitter**: power, frequency error, microphone level, deviation, limiter, distortion, hum and noise, frequency response.
+- **Receiver**: sensitivity (12 dB SINAD), SINAD of a strong signal, loudspeaker, frequency response and squelch.
+
+#### Connections
+
+| From | To |
+|---|---|
+| Antenna socket of the radio, through an attenuator | RF 2 (or RF 1) |
+| AF OUT | Microphone input |
+| Loudspeaker output | AF IN |
+
+**Never without an attenuator.** A radio of 5 W needs 30 dB that can stand 10 W. The first page calculates how much arrives and stops you when it is too much. Keep the attenuator also for the receiver: the radio can transmit by accident.
+
+A loudspeaker output without ground needs a transformer. Most car radios have such an output: both wires carry the signal.
+
+#### How it goes
+
+1. **Settings**: frequency, channel distance, highest power of the radio, attenuator.
+2. **Transmitter**: press the transmit key, first without sound, then with the tone of the wizard. It looks for the microphone level that gives 60 % of the highest deviation.
+3. **Receiver**: release the key, open the squelch, set the volume to the middle. The unit sends a signal that becomes weaker, until the tone is only 12 dB above noise and distortion. Then it measures the frequency response and the squelch.
+4. **Result**: all values beside the usual ones of a good radio.
+
+#### What is good?
+
+|  | 12.5 kHz channels | 25 kHz channels |
+|---|---|---|
+| Highest deviation | 2.5 kHz | 5 kHz |
+| Test deviation (60 %) | 1.5 kHz | 3 kHz |
+
+These values are the same for both distances:
+
+| Value | Good radio |
+|---|---|
+| Frequency error | Within 5 ppm; new ones within 2.5 ppm |
+| Microphone level | 5 to 100 mV |
+| SINAD of the transmitter and of a strong signal | Above 26 dB (5 %) |
+| Hum and noise | Below −40 dB |
+| Sensitivity, 12 dB SINAD | Below −116 dBm (0.35 µV) |
+
+- **Filter**: 300 Hz to 3 kHz is the voice band. CCITT counts every frequency as the ear hears it. Use the one of the data sheet.
+- **Pre-emphasis**: almost every FM radio transmits high tones with more deviation. Keep it on, unless the radio sends flat audio.
+- Does the deviation not follow the level at AF OUT? Then the sound does not arrive at the microphone input: the wizard tells it.
+
+#### Buttons
+
+| Name | What it does |
+|---|---|
+| Close | Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it. |
+| Next | Goes to the next step. It is gray until this step has what it needs, for example a finished calibration. |
+| Standard settings | Sets the values of this wizard back to the standard<br>Useful when something was changed that you do not understand any more. Connections and stored curves stay. |
+
+#### Settings
+
+| Name | What it does |
+|---|---|
+| Connector | One connector for both directions: the unit receives the transmitter and sends to the receiver through the same cable.<br>Choices: RF 2 (max. 2 W) · RF 1 (max. 2 W) |
+| Transmitter | Range: 1 MHz … 2.7 GHz<br>Frequency of the channel on which the radio transmits |
+| Receives on another frequency | For a radio that works through a repeater |
+| Receiver | Range: 1 MHz … 2.7 GHz<br>Frequency on which the radio receives |
+| Channels | The distance between the channels. The tests use 60 % of the highest deviation.<br>Choices: 25 kHz (deviation up to 5 kHz) · 20 kHz (deviation up to 4 kHz) · 12.5 kHz (deviation up to 2.5 kHz) |
+| Power | Range: −20 … 53 dBm<br>Highest power of the radio. 1 W = 30 dBm, 5 W = 37 dBm, 25 W = 44 dBm, 50 W = 47 dBm. |
+| Attenuator | Range: 0 … 80 dB<br>Between the radio and the unit. It must stand the power of the radio. |
+| Filter | The filter for noise and distortion.<br>300 Hz to 3 kHz: the voice band.<br>CCITT: the telephone filter of ITU-T O.41, that counts every frequency as the ear hears it. Use the one that the data sheet of the radio names.<br>50 Hz to 15 kHz: everything.<br>Choices: 300 Hz to 3 kHz · CCITT (telephone) · 50 Hz to 15 kHz |
+| Microphone up to | Range: 1 mV … 5 V<br>AF OUT never gives more than this to the microphone input. Usual inputs need 5 to 100 mV for the full deviation. |
+| The radio has pre-emphasis (6 dB per octave) | Almost every FM radio transmits high tones with more deviation, and the receiver makes them weaker again. The noise and distortion of the transmitter are then measured behind the same weakening. |
+
+<a id="ref-wizard-fm-receiver"></a>
+
+### FM broadcast receiver
+
+Tests a tuner or a stereo receiver for 87.5 to 108 MHz. It needs the options K14 (FM stereo) and B41 (audio).
+
+#### Connections
+
+| From | To |
+|---|---|
+| RF 3 OUT or RF 2 | Antenna input. Most receivers have 75 Ω: the level is then 0.2 dB lower |
+| Left output (line or headphones) | AF IN |
+| Right output | AUX 1 |
+
+Switch off tone controls, loudness and mono. Choose a channel where no station can be heard, and tune the receiver to it.
+
+#### What it measures
+
+1. **Measure**: the unit sends mono, stereo, only left, only right, and only the pilot tone: output voltage, signal to noise, separation, rest of the pilot tone and distortion. About 25 seconds.
+2. **Frequency response**: tones from 30 Hz to 15 kHz, and the separation from 1 to 15 kHz. About a minute.
+3. **Signal to noise** against the level at the antenna, from −110 to −40 dBm: this gives the sensitivity. About a minute.
+
+#### What is good?
+
+| Value | Good hi-fi receiver |
+|---|---|
+| Signal to noise | Mono above 65 dB, stereo above 60 dB |
+| Separation at 1 kHz | Above 35 dB |
+| Rest of the pilot tone | Below −50 dB |
+| Distortion and noise, mono | Below 0.5 % |
+| Frequency response | Within ±2 dB from 30 Hz to 15 kHz |
+| Sensitivity, 26 dB, mono | Below −98 dBm |
+| Sensitivity, 46 dB, stereo | Below −75 dBm |
+
+- **De-emphasis**: 50 µs in Europe and most countries, 75 µs in America and Korea. The wizard takes it out of the frequency response.
+- **A weighting** counts the noise as the ear hears it: the number is usually some dB better. Data sheets often use it.
+- No separation at all? Then the receiver works in mono: look at its stereo lamp, at the level, and at the button Mono.
+
+#### Buttons
+
+| Name | What it does |
+|---|---|
+| Close | Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it. |
+| Next | Goes to the next step. It is gray until this step has what it needs, for example a finished calibration. |
+| Standard settings | Sets the values of this wizard back to the standard<br>Useful when something was changed that you do not understand any more. Connections and stored curves stay. |
+
+#### Settings
+
+| Name | What it does |
+|---|---|
+| Generator | The output of the generator. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 2 · RF 3 OUT |
+| Frequency | Range: 60 … 120 MHz<br>A free channel, where no station can be heard with the antenna |
+| Level | Range: −130 … 0 dBm<br>Level at the antenna input of the receiver. −47 dBm = 1 mV: a strong station. |
+| Attenuator | Range: 0 … 60 dB<br>Between the generator and the receiver, 0 = none. The level is the one behind it. |
+| Deviation | Range: 1 … 75 kHz<br>Of the sound. Together with the pilot tone (6.75 kHz) it is 74 kHz: the full deviation of a station. |
+| De-emphasis | The receiver makes high tones weaker again that a station made stronger. The generator does not make them stronger, so the wizard takes this out of the frequency response.<br>Choices: 50 µs (Europe, most countries) · 75 µs (America, Korea) · None |
+| Noise with A weighting | Counts the noise as the ear hears it. Without it: 50 Hz to 15 kHz, all equal. |
+
+<a id="ref-wizard-selectivity"></a>
+
+### Receiver: selectivity and blocking
+
+Measures how much stronger than the wanted signal another one may be before it disturbs: beside the channel (selectivity), and 1 to 10 MHz away (blocking). It needs the option B41.
+
+#### Two methods
+
+| Method | How | Where |
+|---|---|---|
+| Two signals | The wanted signal stays on the channel, an unwanted one beside it becomes stronger: as in real life | 350 to 550, 700 to 1100 and 1400 to 2200 MHz; needs generator 2 |
+| One signal | How much stronger a signal beside the channel must be to be heard | Every frequency; also finds the image frequency |
+
+The second generator cannot work together with FM. So with two signals both are without modulation: the wizard looks for the level that makes the noise of the receiver 20 dB lower, adds 3 dB, and raises the unwanted signal until the noise is back.
+
+#### Connections
+
+| From | To |
+|---|---|
+| The generator | Antenna input, through 10 to 20 dB. With a radio that can transmit: an attenuator that stands its power |
+| Loudspeaker output | AF IN |
+
+Open the squelch and set the volume to the middle.
+
+#### What is good?
+
+| Distance | Good mobile radio |
+|---|---|
+| 12.5 kHz | Above 25 dB |
+| 25 kHz | Above 60 dB |
+| Image frequency | Above 60 dB |
+| 1 to 10 MHz (blocking) | Above 80 dB |
+
+- **The limit of the CMU 200** (gray in the plot): its generators have noise beside the carrier too. The unit can measure up to about 50 dB at 25 kHz and 80 dB from 1 MHz. A result with **&gt;** means: the receiver is at least this good.
+- **First IF**: for example 21.4 or 45 MHz. The wizard then also measures at twice this distance: the image frequency.
+
+#### Buttons
+
+| Name | What it does |
+|---|---|
+| Close | Closes the window. The settings are kept. A result of a wizard is gone when you did not keep or save it. |
+| Next | Goes to the next step. It is gray until this step has what it needs, for example a finished calibration. |
+| Standard settings | Sets the values of this wizard back to the standard<br>Useful when something was changed that you do not understand any more. Connections and stored curves stay. |
+
+#### Settings
+
+| Name | What it does |
+|---|---|
+| Generator | The output of the generator. This unit:<br>RF 1: −137 to −27 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 2: −137 to −10 dBm. A signal from outside: at most 2 W (+33 dBm).<br>RF 3 OUT: −90 to +13 dBm. Only an output: never connect a signal here.<br>Choices: RF 1 · RF 2 · RF 3 OUT |
+| Channel | Range: 1 MHz … 2.6 GHz<br>The channel of the receiver |
+| Channels | The distance between the channels. The tests use 60 % of the highest deviation.<br>Choices: 25 kHz (deviation up to 5 kHz) · 20 kHz (deviation up to 4 kHz) · 12.5 kHz (deviation up to 2.5 kHz) |
+| Step | Range: 5 … 200 kHz<br>Distance of the neighbor channels that are measured: 1 to 4 of these steps at both sides |
+| Attenuator | Range: 0 … 80 dB<br>Between the unit and the radio. With a radio that can transmit it must stand its power; with only a receiver 10 to 20 dB is better, the unwanted signal can then be stronger. |
+| Method | Two signals: the wanted one stays on the channel and an unwanted one beside it becomes stronger, as in real life. It needs the second generator.<br>One signal: how much stronger a signal beside the channel must be to be heard. It works at every frequency and also finds the image frequency.<br>Choices: Automatic · Two signals (both generators) · One signal |
+| Quieting | Range: 6 … 40 dB<br>Two signals: the wanted signal makes the noise of the receiver this much lower. 20 dB is usual. |
+| First IF | Range: 0 … 200 MHz<br>One signal: first intermediate frequency of the receiver, for example 21.4 or 45 MHz. The signals at twice this distance (the image) are measured too. Empty or 0 = do not measure. |
+| Filter | The filter for noise and distortion.<br>300 Hz to 3 kHz: the voice band.<br>CCITT: the telephone filter of ITU-T O.41, that counts every frequency as the ear hears it. Use the one that the data sheet of the radio names.<br>50 Hz to 15 kHz: everything.<br>Choices: 300 Hz to 3 kHz · CCITT (telephone) · 50 Hz to 15 kHz |
 
 <a id="ref-wizard-intermodulation"></a>
 

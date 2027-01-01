@@ -6,7 +6,7 @@
 
 [Reference](README.md) · [Help](../HELP.md)
 
-[Power](#ref-tab-power) · [Power meter](#ref-power-settings) · [Kinds of measurement](#ref-power-mode) · [Frequency](#ref-power-frequency) · [Bandwidth](#ref-power-bandwidth) · [Read time](#ref-read-time) · [Averages](#ref-power-averages) · [Power against time](#ref-burst) · [Relative](#ref-relative-power) · [Limits](#ref-power-limits) · [The reading](#ref-power-reading) · [Statistics](#ref-power-statistics)
+[Power](#ref-tab-power) · [Power meter](#ref-power-settings) · [Kinds of measurement](#ref-power-mode) · [Frequency](#ref-power-frequency) · [Bandwidth](#ref-power-bandwidth) · [Reading](#ref-read-time) · [Averages](#ref-power-averages) · [Power against time](#ref-burst) · [Relative](#ref-relative-power) · [Limits](#ref-power-limits) · [The reading](#ref-power-reading) · [Statistics](#ref-power-statistics)
 
 <a id="ref-tab-power"></a>
 
@@ -62,6 +62,7 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 |---|---|
 | Power against time |   |
 | [Power meter](#ref-power-settings) |   |
+| [Statistics](#ref-power-statistics) |   |
 | [Reference and limits](#ref-power-limits) |   |
 
 #### Results
@@ -71,7 +72,7 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 | [Average](#ref-power-statistics) | The average power of all readings since the reset, calculated with watts, not with dB. |
 | [Highest](#ref-power-statistics) | The highest reading since the reset. |
 | [Lowest](#ref-power-statistics) | The lowest reading since the reset. |
-| [Spread](#ref-power-statistics) | Highest minus lowest reading. |
+| [Peak](#ref-power-statistics) | The frequency of the highest point in the visible part. It is calculated between the points, so it is finer than the steps of the sweep. A broad signal with ripple on its top gives its center. |
 | [Standard deviation](#ref-power-statistics) | How much one reading differs from the average, as a rule. The average of n readings is √n times more certain. |
 | [Readings](#ref-power-statistics) | The number of readings since the reset, and the time that they took. |
 
@@ -79,7 +80,7 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 
 | Name | What it does |
 |---|---|
-| [Reset](#ref-power-statistics) | The statistics and the curve start again<br>Use it after a change of the device, so old values are not in the result. |
+| Clear the plot | The curve starts again at time 0. The statistics go on<br>The statistics do not change. |
 | [Keep](stored-curves.md#ref-keep) | Puts the curve in the list<br>Stored curves stay when the measurement goes on, so you can compare before and after a change. They are only in memory: save them as a file to keep them. |
 | Fit all | Scales the axes one time to all data (middle click in the plot). Auto X and Auto Y stay as they are.<br>One time only: the next curve can be outside the plot again when Auto X and Auto Y are off. |
 | [Follow in time](using-the-program-and-the-plots.md#ref-follow-time) | The newest value is always at the right and the time axis scrolls along. The vertical scale is not changed.<br>White: you zoomed or scrolled, so the plot stands still. Click: it goes on, and becomes green. A click on the green icon lets the plot stand still. |
@@ -100,7 +101,7 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 
 | Name | What it does |
 |---|---|
-| [Shown part](page-time.md#ref-follow-live) | Follow live: only the last part of the time is shown and the plot scrolls along<br>Choices: All · 2.5 s · 5 s · 10 s · 1 min · 5 min · 1 h |
+| [Shown part](page-time.md#ref-follow-live) | Follow live: only the last part of the time is shown and the plot scrolls along<br>Choices: All · 2.5 s · 5 s · 10 s · 20 s · 30 s … 24 h |
 
 #### Right mouse button
 
@@ -133,10 +134,11 @@ The same level reads the same again within 0.01 dB (0.03 dB for weak signals). S
 
 | Name | What it does |
 |---|---|
-| [Measure](#ref-power-mode) | Selective: only the signal in the bandwidth around the frequency; largest range.<br>Wideband: everything at the connector together, for example a transmitter; only for strong signals.<br>With frequency counter: also measures the frequency of the signal and its lowest and highest power.<br>Against time: the power in one curve of a burst or pulse, with a trigger.<br>Choices: Selective · Wideband · With frequency · Against time (bursts) |
+| [Measure](#ref-power-mode) | Selective: only the signal in the bandwidth around the frequency; largest range.<br>Wideband: everything at the connector together, for example a transmitter; only for strong signals. It shows the peak power, not the average.<br>With frequency counter: also measures the frequency of the signal and its lowest and highest power.<br>Against time: the power in one curve of a burst or pulse, with a trigger.<br>Choices: Selective · Wideband · With frequency · Against time (bursts) |
 | [Frequency](#ref-power-frequency) | Range: 50 kHz … 2.7 GHz<br>Frequency of the signal |
 | [Bandwidth](#ref-power-bandwidth) | Bandwidth of the filter around the frequency. It must be wider than the signal; narrow means less noise.<br>Choices: 10 Hz · 20 Hz · 50 Hz · 100 Hz · 200 Hz · 500 Hz … 2 MHz |
-| [Read time](#ref-read-time) | Range: 100 µs … 1 s<br>Time over which the power is averaged in one reading |
+| [Reading](#ref-read-time) | Average power: the average over the time below, right for every signal; about 12 readings per second.<br>Momentary: one very short sample, about 100 readings per second. Only for a signal with constant power: with amplitude modulation every reading is another point of the modulation.<br>Choices: Average power · Momentary (fast) |
+| [Averaged over](#ref-read-time) | Range: 100 µs … 1 s<br>Time over which the power is averaged in one reading. It should be longer than one period of the modulation.<br>One curve of the unit is 9.7 ms long at 1 MHz bandwidth and longer at a smaller one; a longer time needs several of them, 80 ms each. With a trigger it is one curve, that starts at the trigger. |
 | [Averages](#ref-power-averages) | Range: 1 … 1000<br>Number of measurements for one reading; the average is of the power |
 | [Trigger](page-signal.md#ref-trigger) | What starts a measurement; with averages every one of them waits for its own trigger. Power against time starts exactly at the trigger. The others do not know a trigger in the unit: the program waits for it and they start about 30 ms later.<br>External: a digital signal (TTL) at the connector AUX 3 at the front.<br>Power: when the signal rises above a level; wideband sees everything at the connector, at the frequency only the signal there.<br>Choices: None: free running · Power, wideband · Power at the frequency · External (AUX 3) |
 | [Length](#ref-burst) | Range: 10 µs … 1 s<br>Length of the curve |
@@ -149,10 +151,12 @@ The same level reads the same again within 0.01 dB (0.03 dB for weak signals). S
 | Kind | Measures | Range |
 |---|---|---|
 | Selective | Only the signal in the bandwidth around the frequency | Down to about −120 dBm at RF 4 IN |
-| Wideband | Everything at the connector together | RF 1: +6 dBm, RF 2: −8 dBm, both up to the highest power of the connector |
+| Wideband | The peak power of everything at the connector together | RF 1: +6 dBm, RF 2: −8 dBm, both up to the highest power of the connector |
 | With frequency | Also the exact frequency (0.1 Hz steps) and the lowest and highest power | As Selective |
 | Power against time | One curve of a burst or pulse | About 60 dB |
 
+- **Wideband shows the peak power**, not the average: with a carrier or FM both are the same. Noise reads 0.6 to 3 dB higher than its average, AM with 100 % up to 6 dB higher than its carrier. Use Selective for the average, with a bandwidth that is wide enough for the signal.
+- The frequency and the bandwidth do nothing with Wideband: they are not shown then.
 - A transmitter with harmonics: Wideband counts them too, Selective does not. A harmonic of −20 dB makes only 0.04 dB difference.
 - "With frequency" uses a filter of at most 1 MHz; the signal must be near the frequency.
 
@@ -168,7 +172,7 @@ For the highest power of every connector of this unit see [Connector of the inpu
 
 | Name | What it does |
 |---|---|
-| Measure | Selective: only the signal in the bandwidth around the frequency; largest range.<br>Wideband: everything at the connector together, for example a transmitter; only for strong signals.<br>With frequency counter: also measures the frequency of the signal and its lowest and highest power.<br>Against time: the power in one curve of a burst or pulse, with a trigger.<br>Choices: Selective · Wideband · With frequency · Against time (bursts) |
+| Measure | Selective: only the signal in the bandwidth around the frequency; largest range.<br>Wideband: everything at the connector together, for example a transmitter; only for strong signals. It shows the peak power, not the average.<br>With frequency counter: also measures the frequency of the signal and its lowest and highest power.<br>Against time: the power in one curve of a burst or pulse, with a trigger.<br>Choices: Selective · Wideband · With frequency · Against time (bursts) |
 
 <a id="ref-power-frequency"></a>
 
@@ -207,22 +211,34 @@ With 1 MHz at RF 2 the noise is about −82 dBm; with 10 kHz it is 20 dB lower. 
 
 <a id="ref-read-time"></a>
 
-### Read time
+### Reading
 
-The power is averaged over this time. For a modulated signal it must be much longer than the slowest modulation.
+| Reading | What it is | Use |
+|---|---|---|
+| Average power | The average over the time below; about 12 readings per second | Every signal |
+| Momentary (fast) | One very short sample; about 100 readings per second | Only a signal with constant power |
 
-| Signal | Read time |
+With amplitude modulation every momentary reading is another point of the modulation: the number then jumps by several dB, although nothing is wrong.
+
+#### Averaged over
+
+This time must be much longer than the slowest modulation.
+
+| Signal | Averaged over |
 |---|---|
 | Carrier | 1 to 10 ms |
 | AM with 1 kHz | 20 ms |
 | AM with speech, or with 50 Hz hum | 200 ms |
 | Pulses that come 217 times in a second | 50 ms or more |
 
+One curve of the unit is 9.7 ms long at 1 MHz bandwidth, and longer at a smaller one. A longer time needs several of them, 80 ms each.
+
 #### Settings
 
 | Name | What it does |
 |---|---|
-| Read time | Range: 100 µs … 1 s<br>Time over which the power is averaged in one reading |
+| Reading | Average power: the average over the time below, right for every signal; about 12 readings per second.<br>Momentary: one very short sample, about 100 readings per second. Only for a signal with constant power: with amplitude modulation every reading is another point of the modulation.<br>Choices: Average power · Momentary (fast) |
+| Averaged over | Range: 100 µs … 1 s<br>Time over which the power is averaged in one reading. It should be longer than one period of the modulation.<br>One curve of the unit is 9.7 ms long at 1 MHz bandwidth and longer at a smaller one; a longer time needs several of them, 80 ms each. With a trigger it is one curve, that starts at the trigger. |
 
 <a id="ref-power-averages"></a>
 
@@ -340,14 +356,24 @@ The highest value that RF 2 can stand is 2 W. For RF 1 it depends on the options
 
 ### Statistics
 
-Average, highest, lowest, spread and standard deviation of all readings since the reset (the curved arrow above the plot).
+Average, highest, lowest, peak and standard deviation at the top.
 
+- **Of** tells which readings count: all since the reset, or the last 10 to 3000.
+- **Reset** starts them again. The curve in the plot stays.
+- The waste bin above the plot clears the curve. The statistics go on.
 - The **average** is made of watts, not of dB.
 - The **standard deviation** tells how much one reading differs from the average, as a rule. The average of 100 readings is 10 times more certain than one reading.
-- A **spread** that becomes larger and larger means drift: look at the curve.
+- A distance between **highest** and **lowest** that becomes larger and larger means drift: look at the curve.
+- With "the last 100" an old value disappears by itself. Use "all since the reset" for a long test.
 
 #### Buttons
 
 | Name | What it does |
 |---|---|
-| Reset | The statistics and the curve start again<br>Use it after a change of the device, so old values are not in the result. |
+| Reset | The statistics start again. The curve in the plot stays; the waste bin above the plot clears that one<br>Press it when the signal is steady, so the settling is not in the statistics. |
+
+#### Settings
+
+| Name | What it does |
+|---|---|
+| Of | Which readings count for the average, highest, lowest, peak and standard deviation at the top<br>Choices: All since the reset · Last 10 readings · Last 30 readings · Last 100 readings · Last 300 readings · Last 1000 readings · Last 3000 readings |

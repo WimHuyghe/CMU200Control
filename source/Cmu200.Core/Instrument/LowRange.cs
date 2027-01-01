@@ -44,7 +44,18 @@ public static class LowRange
     /// receiver is tuned, and not to the one of the signal. The numbers of RF 2 are used for RF 1 too.
     /// </summary>
     /// <param name="level">The level setting ("Max. level") at the connector, so without the external loss.</param>
-    public static double Loss(string connector, double f, double tuned, double level) { if (tuned >= Edge) return 0; var c = Path(connector, tuned, level); return Between(c.F, c.Db, f) + Between(c.Tuned, c.More, tuned); }
+    public static double Loss(string connector, double f, double tuned, double level) { if (tuned >= Edge) return 0; return BuiltIn(connector, f, tuned, level) + (Own.TryGetValue(connector, out var own) ? Between(own.F, own.Db, f) : 0); }
+    /// <summary>The same with only the numbers of the program, without the calibration of the user.</summary>
+    public static double BuiltIn(string connector, double f, double tuned, double level) { if (tuned >= Edge) return 0; var c = Path(connector, tuned, level); return Between(c.F, c.Db, f) + Between(c.Tuned, c.More, tuned); }
+    /// <summary>What the calibration of the user's own unit adds for every input. The numbers above were measured with one unit; another one can differ a little.</summary>
+    public sealed record OwnCurve(double[] F, double[] Db) { public double At(double f) => Between(F, Db, f); }
+    public static IReadOnlyDictionary<string, OwnCurve> Own { get; set; } = new Dictionary<string, OwnCurve>();
+    /// <summary>The frequencies of that calibration.</summary>
+    public static readonly double[] CalPoints = [.1e6, .115e6, .13e6, .15e6, .17e6, .2e6, .25e6, .3e6, .4e6, .5e6, .7e6, 1e6, 1.5e6, 2e6, 3e6, 4e6, 5e6, 6e6, 8e6, 9.8e6];
+    // Measured on 2026-12-30: with the generator at the same connector as the receiver its signal comes in without a cable, 80 to 90 dB above the noise. This is what the corrected receiver reads then, compared with 20 MHz
+    private static readonly double[] LoopF = [.1e6, .13e6, .2e6, .3e6, .5e6, 1e6, 2e6, 3e6, 5e6, 8e6], Loop1 = [.2, .1, -.5, -.6, -.3, -.1, -.1, -.1, 0, 0], Loop2 = [.8, .6, .7, .3, .3, .1, -.1, -.1, .1, .1];
+    /// <summary>The way inside the unit from the generator to the receiver at the same connector, compared with 20 MHz.</summary>
+    public static double Inside(string connector, double f) => f >= Edge ? 0 : Between(LoopF, connector == "RF1" ? Loop1 : Loop2, f);
 
     private static readonly double[] WeakF = [.1e6, .15e6, .2e6, .3e6], WeakDb = [2.4, 1.1, .45, 0];
     /// <summary>So many dB the generator gives less than its setting; nothing from 300 kHz on. Measured on 2026-12-28 at RF 3 OUT with the corrected receiver, within 0.3 dB. The other outputs use the same numbers.</summary>
@@ -76,12 +87,16 @@ public static class LowRange
         }
         Fft.Run(re, im, true); Array.Copy(re, i, n); Array.Copy(im, q, n); return (lost, n - lost);
     }
+    /// <summary>A resolution bandwidth whose filter reaches beyond the edges of a record: the records are put beside each other before the filter.</summary>
+    public static bool Broad(double rbw) => rbw >= 3e5;
+    /// <summary>The range that the records must have for a range: with a wide filter a little more, because it also shows what is beside the range.</summary>
+    public static (double From, double To) Around(double from, double to, double rbw) { double more = Broad(rbw) ? Math.Max(0, 1.3 * rbw - 3.5e5) : 0; return (more > 0 ? Math.Max(Math.Min(from, Lowest), from - more) : from, to + more); }
     /// <summary>The fastest way to measure a range. Another frequency takes 34 ms, every sample 27 µs on the bus.</summary>
     public static Plan For(double from, double to, double rbw)
     {
-        Plan? best = null; foreach (var f in Cmu.Filters.Where(q => q.Kind == "NYQ" && q.Bandwidth < 2.5e6))
+        (from, to) = Around(from, to, rbw); Plan? best = null; foreach (var f in Cmu.Filters.Where(q => q.Kind == "NYQ" && q.Bandwidth < 2.5e6))
         {
-            int w = Window(rbw, f.SampleRate); if (w > MostSamples || f.Bandwidth < 2e6 && rbw > .2 * f.Bandwidth) continue; int records = Math.Max(1, (int)Math.Ceiling((to - from) / (Usable * f.Bandwidth) - 1e-9)), n = Math.Min(MostSamples, Math.Max(w, Math.Clamp(2 * w, 256, 4096)) + 2 * Lost(w)); double t = records * (.034 + 27e-6 * n + n / f.SampleRate); if (best == null || t < best.Seconds) best = new(f, records, n, w, t);
+            int w = Window(rbw, f.SampleRate); if (w > MostSamples || f.Bandwidth < 2e6 && rbw > .2 * f.Bandwidth) continue; int records = Math.Max(1, (int)Math.Ceiling((to - from) / (Usable * f.Bandwidth) - 1e-9)), n = Math.Min(MostSamples, Math.Max(w, Math.Clamp(2 * w, Broad(rbw) ? 512 : 256, 4096)) + 2 * Lost(w)); double t = records * (.034 + 27e-6 * n + n / f.SampleRate); if (best == null || t < best.Seconds) best = new(f, records, n, w, t);
         }
         return best!;
     }

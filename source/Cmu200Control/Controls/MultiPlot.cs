@@ -52,6 +52,8 @@ public sealed class Curve
     public bool Across { get; init; }
     /// <summary>The values that decide the automatic y scale instead of all values of the curve (trend: the readings with the output on).</summary>
     public (double Lo, double Hi)? Scale { get; init; }
+    /// <summary>The curve is drawn this much higher than its values are (a stack of curves). The ruler, the cursors and the export give the values without it.</summary>
+    public double Shift { get; init; }
 }
 
 public sealed record PlotMark(double X, string Text, string Color);
@@ -122,6 +124,8 @@ public sealed class MultiPlot : UserControl, IScalable
     public double LevelD { get; private set; } = double.NaN;
     /// <summary>The quantity (group of curves) whose axis the horizontal cursors belong to; null = not placed yet.</summary>
     public string? LevelGroup { get; private set; }
+    /// <summary>A remark inside the plot, that is also in its pictures and in a report; empty = none.</summary>
+    public string Note { get; set; } = "";
     /// <summary>A line above the curves: why the plot does not show what was asked; empty = none.</summary>
     public string Warning { get => _warnText.Text; set { if (_warnText.Text == value) return; _warnText.Text = value; _warnBox.Visibility = value.Length > 0 ? Visibility.Visible : Visibility.Collapsed; } }
     private readonly TextBlock _warnText = new() { FontSize = 13, TextWrapping = TextWrapping.Wrap, VerticalAlignment = System.Windows.VerticalAlignment.Center };
@@ -308,6 +312,7 @@ public sealed class MultiPlot : UserControl, IScalable
             }
             SetupX(plot, pane == _panes[^1]);
             plot.Axes.SetLimitsX(_x1, _x2);
+            if (Note.Length > 0 && pane == _panes[0]) { var n = plot.Add.Annotation(Note, Alignment.LowerLeft); (n.LabelFontSize, n.LabelBorderWidth, n.LabelShadowColor) = (13, 1, ScottPlot.Colors.Transparent); n.LabelFontColor = ScottPlot.Color.FromHex(dark ? "#E6E6E6" : "#202020"); n.LabelBackgroundColor = ScottPlot.Color.FromHex(dark ? "#26262B" : "#FFFFFF").WithAlpha(.85); n.LabelBorderColor = ScottPlot.Color.FromHex(dark ? "#5A5A62" : "#B8B8C0"); }
             var taken = new List<(double A, double B)>(); double pxPerX = Math.Max(100, ActualWidth - 130) / Math.Max(1e-30, _x2 - _x1);
             foreach (var m in _marks)
             {
@@ -727,7 +732,7 @@ public sealed class MultiPlot : UserControl, IScalable
         _rulerText.Inlines.Add(new Run(XText(rx)) { FontWeight = FontWeights.SemiBold });
         foreach (var c in _curves.Where(c => c.Readout && c.Lo == null))
         {
-            double y = ValueAt(c, rx);
+            double y = ValueAt(c, rx) - c.Shift;
             if (double.IsNaN(y)) continue;
             _rulerText.Inlines.Add(new LineBreak());
             _rulerText.Inlines.Add(new Run("● ") { Foreground = BrushOf(c.Color) });
@@ -802,7 +807,7 @@ public sealed class MultiPlot : UserControl, IScalable
     /// <summary>Values at both cursors, differences and slope for every curve.</summary>
     public List<CursorRow> CursorRows() => [.. _curves.Where(c => c.Readout && c.Lo == null).Select(c =>
     {
-        double a = ValueAt(c, CursorA), b = ValueAt(c, CursorB), dx = CursorB - CursorA;
+        double a = ValueAt(c, CursorA) - c.Shift, b = ValueAt(c, CursorB) - c.Shift, dx = CursorB - CursorA;
         return new CursorRow(c.Name, c.Color, c.Unit, a, b, dx == 0 ? double.NaN : (b - a) / (DateX ? dx * 86400 : dx));
     })];
 
@@ -838,7 +843,7 @@ public sealed class MultiPlot : UserControl, IScalable
         if (double.IsNaN(CursorA) || double.IsNaN(CursorB))
         {
             bool isA = !double.IsNaN(CursorA); double at = isA ? CursorA : CursorB; _cursorText.Inlines.Add(new Run($"{(isA ? "A" : "B")} {XText(at)}") { FontWeight = FontWeights.SemiBold });
-            foreach (var c in _curves.Where(c => c.Readout && c.Lo == null).Select(c => (C: c, Y: ValueAt(c, at))).Where(c => double.IsFinite(c.Y)).Take(12)) { _cursorText.Inlines.Add(new LineBreak()); _cursorText.Inlines.Add(new Run("● ") { Foreground = BrushOf(c.C.Color) }); _cursorText.Inlines.Add(new Run($"{Short(c.C.Name)}  {Eng.Format(c.Y, c.C.Unit, 4)}")); }
+            foreach (var c in _curves.Where(c => c.Readout && c.Lo == null).Select(c => (C: c, Y: ValueAt(c, at) - c.Shift)).Where(c => double.IsFinite(c.Y)).Take(12)) { _cursorText.Inlines.Add(new LineBreak()); _cursorText.Inlines.Add(new Run("● ") { Foreground = BrushOf(c.C.Color) }); _cursorText.Inlines.Add(new Run($"{Short(c.C.Name)}  {Eng.Format(c.Y, c.C.Unit, 4)}")); }
             return;
         }
         string dx = DateX ? Eng.Span(Math.Abs(CursorB - CursorA)) : Eng.Format(CursorB - CursorA, XUnit, 4);

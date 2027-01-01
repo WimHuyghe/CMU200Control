@@ -34,13 +34,14 @@ public sealed partial class MainWindow
     private (string Name, string Key)[] Parts() => _work.Job switch { Job.Signal => [.. _views4.Distinct().Select(v => (SignalBox.NameOf(v), "of " + v))], Job.Spectrum => [.. new[] { ("Statistics", "of statistics"), ("Persistence", "of persistence"), ("Peaks", "of peaks") }.Where(q => !double.IsNaN(_speed.Time(q.Item2)))], _ => [] };
     private void ShowPace()
     {
-        double now = Now; if (!Running || !double.IsNaN(Progress) || _work.Job == Job.Response) { if (_rate.Text.Length > 0) { _rate.Text = ""; _rate.ToolTip = null; } _paceAt = 0; return; }
+        // a spectrum of several parts tells its progress all the time: the text must stay then, otherwise it flickers
+        double now = Now; if (!Running || !double.IsNaN(Progress) && _work.Job is not (Job.Spectrum or Job.Signal) || _work.Job == Job.Response) { if (_rate.Text.Length > 0) { RateCleared++; _rate.Text = ""; _rate.ToolTip = null; } _paceAt = 0; return; }
         double r = _speed.Rate(now); if (double.IsNaN(r) || now - _paceAt < 1000) return; _paceAt = now; bool signal = _work.Job == Job.Signal; string wait = signal && Ui.OnlySignals && Data.Skipped > 0 ? $"Waiting for a signal: {Data.Skipped} records without one" : ""; double room = ((_rate.Parent as FrameworkElement)?.ActualWidth ?? 0) * .66; var parts = Parts();
         foreach (string s in PaceText.Versions(_speed, now, parts, wait)) { _rate.Text = s; _rate.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); if (_rate.DesiredSize.Width <= room) break; }
         _rate.ToolTip = signal ? PaceText.Tip(_speed, now, _views4) : parts.Length > 0 ? PaceText.Tip(_speed, now, _work.Setup.Sweep) : null;
     }
     /// <summary>The text of the rate, for the self test.</summary>
-    public string RateText => _rate.Text; public string RateTip => _rate.ToolTip as string ?? ""; public Pace Speed => _speed;
+    public string RateText => _rate.Text; public int RateCleared { get; private set; } public string RateTip => _rate.ToolTip as string ?? ""; public Pace Speed => _speed;
 }
 
 /// <summary>The words for the rate and the times.</summary>

@@ -10,6 +10,7 @@ using System.Windows.Shapes;
 using Cmu200.App.Controls;
 using Cmu200.App.Infrastructure;
 using Cmu200.App.Model;
+using Cmu200.App.Pages;
 using Cmu200.Core.Comm;
 using Cmu200.Core.Instrument;
 using Cmu200.Core.Measure;
@@ -66,7 +67,9 @@ public sealed class UnitCard : SideCard
 public sealed class InputCard : SideCard
 {
     private Fields _f = null!; private TextBlock _state = null!, _range = null!; private PowerNote _limit = null!; /// <summary>The level setting of the last measurement.</summary>
-    private string Now => W.Connected && W.InputNow is { } n && !double.IsNaN(n.Level) ? $"{Units.F(n.Level, "0.#")} dBm" : ""; private ValueBox _manual = null!; private FrameworkElement _row = null!; private ComboBox _con = null!;
+    private string Now => W.Connected && W.InputNow is { } n && !double.IsNaN(n.Level) ? $"{Units.F(n.Level, "0.#")} dBm" : ""; private ValueBox _manual = null!; private FrameworkElement _row = null!; private ComboBox _con = null!; private Grid _levels = null!; /// <summary>The wideband power meter has one fixed range: it does not use the level setting.</summary>
+    private bool Wide => W.Page is PowerPage && !Ui.PowerBurst && Ui.Power.Mode == PowerMode.Wideband; /// <summary>The settings of the level are visible (tests).</summary>
+    public bool HasLevels => _levels.IsVisible;
     public static readonly (RxAttenuation, string)[] Attenuations = [(RxAttenuation.LowNoise, "Low noise"), (RxAttenuation.Normal, "Normal"), (RxAttenuation.LowDistortion, "Low distortion")];
     public InputCard(MainWindow w) : base(w, "\uE896", "input") => Rebuild();
     protected override FrameworkElement Make()
@@ -75,12 +78,12 @@ public sealed class InputCard : SideCard
         var auto = _f.List(() => [(true, "Automatic", Now), (false, "Fixed", "")], () => Ui.Input.AutoLevel, v => { Ui.Input.AutoLevel = v; if (!v && W.InputNow is { } n && !double.IsNaN(n.Level)) Ui.Input.Level = n.Level; }, "Automatic: the program chooses the lowest level setting without overload, so the noise is as low as possible.\nFixed: your own value, for a signal that comes and goes.", "input level"); _manual = _f.Value("dBm", () => Ui.Input.Level, v => Ui.Input.Level = v, -130, 90, "The highest level that is expected at the connector, behind the external loss. Too low: overload, and the levels are wrong. Too high: more noise.\nThe power meters and the I/Q recorder cannot use the lowest values; they then take the lowest one that they have.", "input level", 5, 86, () => { var q = W.Info?.Connectors.Find(c => c.IsInput && c.Name == Ui.Input.Connector); return (-100 + Ui.Input.Loss, (q?.Hi ?? 33) + Ui.Input.Loss); }, () => { var q = W.Info?.Connectors.Find(c => c.IsInput && c.Name == Ui.Input.Connector); double most = RfLimits.Highest(Ui.Input.Connector, W.Info) + Ui.Input.Loss, hi = (q?.Hi ?? 33) + Ui.Input.Loss; return Eng.RangeText(-100 + Ui.Input.Loss, Math.Min(most, hi), "dBm") + $" at {Ui.Input.Connector}" + (hi > most + .1 ? $"; up to {Eng.Bound(hi, "dBm")} only for short peaks, with an average below {Eng.Bound(most, "dBm")}" : ""); }); _row = Dialogs.Beside(auto, _manual);
         var att = _f.Combo(Attenuations, () => Ui.Input.Attenuation, v => Ui.Input.Attenuation = v, "Low noise: 10 dB less noise, for weak signals.\nLow distortion: 10 dB more room before the receiver makes its own harmonics and intermodulation.", "input attenuation"); var loss = _f.Value("dB", () => Ui.Input.Loss, v => Ui.Input.Loss = v, -50, 90, "Loss of an attenuator or cable before the input: all levels are corrected for it. For a loss that depends on the frequency use Calibration, External loss.", "external loss", 5);
         _state = new TextBlock { FontSize = 12.5, FontWeight = FontWeights.SemiBold }; _range = UiKit.Colored("", "TextSecondary", 12.5); var line = new DockPanel { Margin = new Thickness(0, 6, 0, 0) }; DockPanel.SetDock(_state, Dock.Right); _state.Margin = new Thickness(8, 0, 0, 0); _state.VerticalAlignment = VerticalAlignment.Top; line.Children.Add(_state); line.Children.Add(_range); _limit = new();
-        return UiBuild.Card("Input", UiBuild.Stack(UiBuild.Rows(("Connector", _con)), new Border { Child = _limit, Margin = new Thickness(0, 0, 0, 4) }, UiBuild.Rows(("Highest level", _row), ("Attenuator", att), ("External loss", loss)), line), "\uE896").Help("input");
+        _levels = UiBuild.Rows(("Highest level", _row), ("Attenuator", att)); return UiBuild.Card("Input", UiBuild.Stack(UiBuild.Rows(("Connector", _con)), new Border { Child = _limit, Margin = new Thickness(0, 0, 0, 4) }, _levels, UiBuild.Rows(("External loss", loss)), line), "\uE896").Help("input");
     }
     public override void Refresh()
     {
-        _f.Refresh(); _manual.Visibility = Ui.Input.AutoLevel ? Visibility.Collapsed : Visibility.Visible; var n = W.InputNow; bool over = n?.State.HasFlag(InputState.Overload) == true, on = W.Connected && n != null; bool much = W.TooMuch; over |= much; _state.Text = !on ? "" : much ? "Too much power" : over ? "Overload" : "Level OK"; _state.SetResourceReference(TextBlock.ForegroundProperty, over ? "ErrorBrush" : "OnBrush");
-        bool rear = Ui.Input.RxPath is not (IqPath.Bypass or IqPath.BypassWithOutput); _range.Text = rear ? $"The signal comes from the rear: {Routing.Name(Routing.Receiver, Ui.Input.RxPath)} (page Connections)." : RfConnectors.Measured(W.Info, Ui.Input.Connector); _limit.Text = rear ? "" : RfConnectors.Highest(W.Info, Ui.Input.Connector); _range.SetResourceReference(TextBlock.ForegroundProperty, rear ? "WarningBrush" : "TextSecondary"); Mini(Ui.Input.Connector, !on ? "TextDimmed" : over ? "ErrorBrush" : "OnBrush", $"Input {Ui.Input.Connector}: {(on ? over ? "overload" : "set to " + Now : "nothing measured yet")}");
+        _f.Refresh(); _levels.Visibility = Wide ? Visibility.Collapsed : Visibility.Visible; _manual.Visibility = Ui.Input.AutoLevel ? Visibility.Collapsed : Visibility.Visible; var n = W.InputNow; bool over = n?.State.HasFlag(InputState.Overload) == true, on = W.Connected && n != null; bool much = W.TooMuch; over |= much; _state.Text = !on ? "" : much ? "Too much power" : over ? "Overload" : "Level OK"; _state.SetResourceReference(TextBlock.ForegroundProperty, over ? "ErrorBrush" : "OnBrush");
+        bool rear = Ui.Input.RxPath is not (IqPath.Bypass or IqPath.BypassWithOutput); _range.Text = rear ? $"The signal comes from the rear: {Routing.Name(Routing.Receiver, Ui.Input.RxPath)} (page Connections)." : Wide ? "The wideband power meter has one fixed range: no level setting." : RfConnectors.Measured(W.Info, Ui.Input.Connector); _limit.Text = rear ? "" : RfConnectors.Highest(W.Info, Ui.Input.Connector); _range.SetResourceReference(TextBlock.ForegroundProperty, rear ? "WarningBrush" : "TextSecondary"); Mini(Ui.Input.Connector, !on ? "TextDimmed" : over ? "ErrorBrush" : "OnBrush", $"Input {Ui.Input.Connector}: {(on ? over ? "overload" : "set to " + Now : "nothing measured yet")}");
     }
 }
 

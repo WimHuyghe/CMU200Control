@@ -194,7 +194,7 @@ public static class PlotTools
     public static string Csv(MultiPlot p)
     {
         var h = new List<string>(); var c = new List<IReadOnlyList<double>>(); double[]? x = null; double? t0 = null; if (p.Curves.Count == 0) return "";
-        foreach (var k in p.Curves.Where(k => k.Lo == null && !k.Across)) { if (x == null || !ReferenceEquals(x, k.X)) { x = k.X; if (p.DateX) { t0 ??= p.Curves.Where(q => q.X.Length > 0).Min(q => q.X[0]); h.Add($"Seconds since {DateTime.FromOADate(t0.Value):yyyy-MM-dd HH:mm:ss.fff}"); c.Add([.. k.X.Select(v => Math.Round((v - t0.Value) * 86400, 4))]); } else { h.Add(p.XUnit.Length > 0 ? $"{p.XTitle} ({p.XUnit})" : p.XTitle); c.Add(k.X); } } h.Add(k.Unit.Length > 0 ? $"{k.Name} ({k.Unit})" : k.Name); c.Add(k.Y); }
+        foreach (var k in p.Curves.Where(k => k.Lo == null && !k.Across)) { if (x == null || !ReferenceEquals(x, k.X)) { x = k.X; if (p.DateX) { t0 ??= p.Curves.Where(q => q.X.Length > 0).Min(q => q.X[0]); h.Add($"Seconds since {DateTime.FromOADate(t0.Value):yyyy-MM-dd HH:mm:ss.fff}"); c.Add([.. k.X.Select(v => Math.Round((v - t0.Value) * 86400, 4))]); } else { h.Add(p.XUnit.Length > 0 ? $"{p.XTitle} ({p.XUnit})" : p.XTitle); c.Add(k.X); } } h.Add(k.Unit.Length > 0 ? $"{k.Name} ({k.Unit})" : k.Name); c.Add(k.Shift == 0 ? k.Y : [.. k.Y.Select(v => v - k.Shift)]); }
         return Columns(h, c);
     }
 

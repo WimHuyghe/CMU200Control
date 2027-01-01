@@ -52,7 +52,10 @@ public enum PowerMode { Selective, Wideband, Tracking }
 /// <summary>The power meter.</summary>
 public sealed class PowerSettings
 {
-    public PowerMode Mode { get; set; } public double Frequency { get; set; } = 1e9; public double Bandwidth { get; set; } = 1e6; public double ReadTime { get; set; } = .05; public int Averages { get; set; } = 1; /// <summary>0 = numbers in time, 1 = power against time inside a burst.</summary>
+    public PowerMode Mode { get; set; } public double Frequency { get; set; } = 1e9; public double Bandwidth { get; set; } = 1e6; public double ReadTime { get; set; } = .05; public int Averages { get; set; } = 1; /// <summary>One momentary value instead of the average over a time: ten times faster, and right for a signal with constant power.</summary>
+    public bool Momentary { get; set; } /// <summary>The power is averaged over this time.</summary>
+    public double AverageTime { get; set; } = .01; /// <summary>The average needs a curve of the power against time, and those have a bandwidth of at least 1 kHz.</summary>
+    public bool Averaging => Mode == PowerMode.Selective && !Momentary && Bandwidth >= 1e3;
     public double PulseSpan { get; set; } = 1e-3; public double PulseDelay { get; set; } = -1e-4; public double PulseBandwidth { get; set; } = 1e6; public TriggerSettings Trigger { get; set; } = new(); public PowerSettings Copy() { var p = (PowerSettings)MemberwiseClone(); p.Trigger = Trigger.Copy(); return p; }
 }
 public sealed record PowerReading(DateTime Time, double Dbm, double Min, double Max, double Frequency, double Level, InputState State);
@@ -71,9 +74,13 @@ public enum ResponseJob { Transmission, Reflection, LevelSweep }
 /// <summary>The frequency response analyzer: the generator steps and the selective power meter follows.</summary>
 public sealed class ResponseSettings
 {
+    /// <summary>The device sends signals of its own, such as the oscillator of a mixer: the automatic level looks for them first. Only for this measurement, not stored.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool OwnSignals { get; set; }
     /// <summary>The first frequency of a response. Below 10 MHz the program corrects the levels of the receiver and the generator (<see cref="LowRange"/>).</summary>
     public const double Lowest = LowRange.Lowest;
-    public ResponseJob Job { get; set; } public double Start { get; set; } = 100e6; public double Stop { get; set; } = 2.2e9; public int Points { get; set; } = 201; public bool Log { get; set; } public double Level { get; set; } = -10; public double Bandwidth { get; set; } = 1e5; public double DwellMs { get; set; } public int Averages { get; set; } = 1; public bool AutoRange { get; set; } = true;
+    public ResponseJob Job { get; set; } public double Start { get; set; } = 100e6; public double Stop { get; set; } = 2.2e9; public int Points { get; set; } = 201; public bool Log { get; set; } public double Level { get; set; } = -10; public double Bandwidth { get; set; } = 1e5; /// <summary>Wait after every step.</summary>
+    public double DwellMs { get; set; } /// <summary>Extra wait before the first point, when the generator was just switched on or got another level.</summary>
+    public double InitialMs { get; set; } public int Averages { get; set; } = 1; public bool AutoRange { get; set; } = true;
     /// <summary>The receiver measures at Factor × generator frequency + Offset (a negative result is mirrored).</summary>
     public double Factor { get; set; } = 1; public double Offset { get; set; }
     // several levels: a family of curves; or the level sweep at one frequency
@@ -90,7 +97,8 @@ public sealed class ResponseData { public required double[] X; public required d
 public sealed class MeasureSetup
 {
     public InputSettings Input = new(); public SweepSettings Sweep = new(); public PowerSettings Power = new(); public SignalSettings Signal = new(); public ResponseSettings Response = new(); public GeneratorSettings Generator = new(); public AudioSettings Audio = new(); public Correction[] Corrections = []; /// <summary>Error of the reference oscillator in parts per million: all frequencies are corrected for it.</summary>
-    public double Ppm; public double IOffset, QOffset; /// <summary>Another setup with the same settings objects.</summary>
+    public double Ppm; public double IOffset, QOffset; /// <summary>The automatic level of a spectrum stays this many dB further above the signal than it needs to, so that the receiver makes less harmonics itself.</summary>
+    public double Reserve; /// <summary>Another setup with the same settings objects.</summary>
     public MeasureSetup Copy() => (MeasureSetup)MemberwiseClone();
     /// <summary>Loss between the connector and the measuring point according to the tables.</summary>
     public double Loss(bool input, string connector, double f) { double s = 0; foreach (var c in Corrections) if (c.For(input, connector)) s += c.At(f); return s; }

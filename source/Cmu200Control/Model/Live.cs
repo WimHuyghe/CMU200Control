@@ -52,7 +52,7 @@ public sealed class SignalResult
     private static bool DigitalView(SignalView v) => v is SignalView.Symbols or SignalView.Eye or SignalView.EyeQ or SignalView.Bits or SignalView.Digital;
     /// <summary>The digital modulation, or the reason why there is none.</summary>
     public (DigitalResult? Result, string Problem) Digital => Get("digital", () => { try { var (r, p) = Core.Dsp.Digital.Analyze(Part, _u.Digital.Copy()); if (r != null) _ = r.PathI; return new Found(r, p); } catch (Exception e) { Infrastructure.Log.Error($"Digital modulation: {e.Message}"); return new Found(null, "This record could not be analyzed."); } }).V; public bool DigitalDone => _done.TryGetValue("digital", out var o) && o.IsValueCreated;
-    public IqSpectrum Spectrum => Get("spectrum", () => IqAnalysis.Spectrum(Part, Math.Min(_u.FftSize, Part.Length), _u.FftWindow));
+    public IqSpectrum Spectrum => Get("spectrum", () => IqAnalysis.Spectrum(Part, Points(2), _u.FftWindow));
     public double[] Time => Get("time", () => IqAnalysis.Time(Whole)); public double[] Level => Get("level", () => IqAnalysis.Level(Whole)); public double Average => Get("average", () => new Box(IqAnalysis.Average(Part))).V; public double Peak => Get("peak", () => new Box(IqAnalysis.Level(Part).Max())).V; public double Offset => Get("offset", () => new Box(IqAnalysis.CarrierOffset(Part))).V;
     public Demodulated Demod(IqAnalysis.Kind k) => Get("demod" + k, () => IqAnalysis.Demodulate(Part, k, Math.Min(_u.AudioLimit, Part.SampleRate / 2.2)));
     public double[] PartTime => Get("ptime", () => { var t = IqAnalysis.Time(Part); for (int i = 0; i < t.Length; i++) t[i] += From; return t; });
@@ -62,9 +62,13 @@ public sealed class SignalResult
     public (double[] I, double[] Q) Turned => Get("turned", () => new Pair(Turn())).V;
     private (double[], double[]) Turn() { var r = Part; if (!_u.CenterCarrier) return (r.I, r.Q); return Fast.Turn(r.I, r.Q, -2 * Math.PI * Offset / r.SampleRate); }
     /// <summary>The level against time and frequency; null = the record is too short for this number of FFT points.</summary>
-    public SignalPicture? Gram => Get("gram", () => new Picture(SignalPictures.Spectrogram(Part, Math.Min(_u.FftSize, Part.Length), _u.FftWindow))).V;
+    /// <summary>The FFT points that are used: at most this part of the samples, as a power of two.</summary>
+    private int Points(int part) { int n = 32; while (2 * n <= Math.Min(_u.FftSize, Part.Length / part)) n *= 2; return n; }
+    /// <summary>A spectrogram needs at least eight parts of the record beside each other. With more FFT points every line of the picture would have nearly one level over the whole time: noise becomes bright and black lines.</summary>
+    public int GramPoints => Points(8);
+    public SignalPicture? Gram => Get("gram", () => new Picture(SignalPictures.Spectrogram(Part, GramPoints, _u.FftWindow))).V;
     /// <summary>How often the signal is at each place in the plane of I and Q.</summary>
-    public SignalPicture? Plane => Get("plane", () => { var (i, q) = Turned; double m = 0; for (int k = 0; k < i.Length; k++) m = Math.Max(m, Math.Max(Math.Abs(i[k]), Math.Abs(q[k]))); if (!(m > 0)) return new Picture(null); double e = Math.Pow(10, Math.Floor(Math.Log10(m))); return new Picture(SignalPictures.Vector(i, q, Math.Ceiling(m * 1.1 / e * 5) / 5 * e)); }).V;
+    public SignalPicture? Plane => Get("plane", () => { var (i, q) = Turned; double m = 0; for (int k = 0; k < i.Length; k++) m = Math.Max(m, i[k] * i[k] + q[k] * q[k]); /* the amplitude, not I or Q alone: the phase is another one in every record, and the range would jump with it */ m = Math.Sqrt(m); if (!(m > 0)) return new Picture(null); double e = Math.Pow(10, Math.Floor(Math.Log10(m))); return new Picture(SignalPictures.Vector(i, q, Math.Ceiling(m * 1.1 / e * 5) / 5 * e)); }).V;
     /// <summary>What kind of signal this is, with its values.</summary>
     public SignalReport Report => Get("report", () => SignalAnalysis.Analyze(Part, _u.Known));
     public List<Pulse> Pulses => Get("pulses", () => IqAnalysis.Pulses(Time, Level));
@@ -188,15 +192,17 @@ public sealed class Live(UiState ui)
     {
         // the user changed something while it was calculated: once more
         var d = n.Data; if (n.With != SignalResult.Settings(Ui)) n = new(d, Ui); if (!all && !n.Report.Present) { Skipped++; if (Signal is not { } was || was.Data.Record.Center == d.Record.Center && was.Data.Record.SampleRate == d.Record.SampleRate) return false; Signal = null; ClearSignal(); return true; }
-        Skipped = 0; if (Ui.SignalMemory > 0) Memory.Add(new(n), Ui.SignalMemory); if (!show) return true; Memory.Chosen = null; Signal = n; if (Records.Count > 0 && (Records[^1].SampleRate != d.Record.SampleRate || Records[^1].Center != d.Record.Center)) Records.Clear(); Records.Add(d.Record); if (Records.Count > 40) Records.RemoveAt(0); Ccdf = null; return true;
+        Skipped = 0; if (Ui.SignalMemory > 0) Memory.Add(new(n), Ui.SignalMemory); if (!show) return true; Memory.Chosen = null; Signal = n; if (Records.Count > 0 && (Records[^1].SampleRate != d.Record.SampleRate || Records[^1].Center != d.Record.Center)) Records.Clear(); Records.Add(d.Record); while (Records.Count > Math.Max(1, Ui.PeakRecords)) Records.RemoveAt(0); Ccdf = null; return true;
     }
     /// <summary>The records of the page Signal of the last seconds.</summary>
     public SignalMemory Memory { get; } = new();
     /// <summary>A record of the memory again, with the records before it for the distribution: everything is as it was at that moment, with the present settings of the analysis.</summary>
     public void ShowKept(int i)
     {
-        var l = Memory.All; if (l.Count == 0) return; i = Math.Clamp(i, 0, l.Count - 1); var k = l[i]; Memory.Chosen = i == l.Count - 1 ? null : k; Signal = new(k.Data, Ui); int a = i; while (a > 0 && i - a < 39 && l[a - 1].Like(k)) a--; IqRecord[] now = [.. l.GetRange(a, i - a + 1).Select(q => q.Record)]; Records.Clear(); Records.AddRange(now); Ccdf = null;
+        var l = Memory.All; if (l.Count == 0) return; i = Math.Clamp(i, 0, l.Count - 1); var k = l[i]; Memory.Chosen = i == l.Count - 1 ? null : k; Signal = new(k.Data, Ui); int a = i; while (a > 0 && i - a < Ui.PeakRecords - 1 && l[a - 1].Like(k)) a--; IqRecord[] now = [.. l.GetRange(a, i - a + 1).Select(q => q.Record)]; Records.Clear(); Records.AddRange(now); Ccdf = null;
     }
+    /// <summary>Another number of records counts for the peak above the average.</summary>
+    public void CountRecords() { int i = Memory.Chosen is { } k ? Memory.All.IndexOf(k) : Memory.All.Count - 1; if (i >= 0) ShowKept(i); }
     public CcdfResult? GetCcdf() => Records.Count == 0 ? null : Ccdf ??= IqAnalysis.Ccdf(Records);
     public void AgainSignal() { if (Signal != null) Signal = new(Signal.Data, Ui); }
     public void ClearSignal() { Records.Clear(); Ccdf = null; }

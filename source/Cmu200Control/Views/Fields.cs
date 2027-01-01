@@ -37,10 +37,10 @@ public sealed class Fields(Action? changed = null)
     {
         if (o is not ComboBox { IsDropDownOpen: false } c || e.Handled) return; e.Handled = true; DependencyObject? p = VisualTreeHelper.GetParent(c); while (p != null && p is not UIElement) p = VisualTreeHelper.GetParent(p); (p as UIElement)?.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = UIElement.MouseWheelEvent, Source = c });
     }));
-    /// <summary>Low lines, so that a list of 20 fits without a scroll bar. When there is one, the lines end 2 px beside it.</summary>
+    /// <summary>Low lines without space between them, so that a click always hits one and a list of 20 fits without a scroll bar. When there is one, the lines end 2 px beside it.</summary>
     public static ComboBox Compact(ComboBox c)
     {
-        var s = new Style(typeof(ComboBoxItem), Application.Current.TryFindResource(typeof(ComboBoxItem)) as Style); s.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(10, 3, 8, 4))); s.Setters.Add(new Setter(FrameworkElement.MinHeightProperty, 0.0)); s.Setters.Add(new Setter(FrameworkElement.MarginProperty, new Thickness(4, 1, 4, 1))); c.ItemContainerStyle = s;
+        var s = new Style(typeof(ComboBoxItem), Application.Current.TryFindResource(typeof(ComboBoxItem)) as Style); s.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(10, 4, 8, 5))); s.Setters.Add(new Setter(FrameworkElement.MinHeightProperty, 0.0)); s.Setters.Add(new Setter(FrameworkElement.MarginProperty, new Thickness(4, 0, 4, 0))); c.ItemContainerStyle = s;
         c.DropDownOpened += (_, _) => c.Dispatcher.BeginInvoke(() => { if (c.Template?.FindName("PART_Popup", c) is not System.Windows.Controls.Primitives.Popup { Child: { } child }) return; ScrollViewer? Find(DependencyObject o) { for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) { var q = VisualTreeHelper.GetChild(o, i); if (q is ScrollViewer v || (v = Find(q)!) != null) return v; } return null; } if (Find(child) is { Content: FrameworkElement e } sv) e.Margin = new Thickness(0, 0, sv.ComputedVerticalScrollBarVisibility == Visibility.Visible ? ListGap : 0, 0); }, System.Windows.Threading.DispatcherPriority.Loaded); return c;
     }
     private const double ListGap = 4;
@@ -56,7 +56,7 @@ public sealed class Fields(Action? changed = null)
     {
         List<(T Value, string Text, string More)> l = []; bool own = false; var c = new ComboBox { MinHeight = 28, ItemTemplate = LineTemplate(), HorizontalContentAlignment = HorizontalAlignment.Stretch, MaxDropDownHeight = 640 }; Compact(c); if (tip.Length > 0) c.ToolTip = tip; if (help.Length > 0) c.Help(help);
         void Now() { if (c.IsDropDownOpen) return; own = true; try { var n = items(); if (!n.SequenceEqual(l)) { l = n; c.Items.Clear(); foreach (var (_, t, m) in l) c.Items.Add(new Line(t, m)); } int i = l.FindIndex(q => EqualityComparer<T>.Default.Equals(q.Value, get())); if (c.SelectedIndex != i) c.SelectedIndex = i; } finally { own = false; } }
-        Now(); c.SelectionChanged += (_, _) => { if (own || _busy || c.SelectedIndex < 0) return; var v = l[c.SelectedIndex].Value; if (!EqualityComparer<T>.Default.Equals(v, get())) Set(() => set(v)); }; c.DropDownClosed += (_, _) => Now(); _all.Add(Now); return c;
+        Now(); c.SelectionChanged += (_, _) => { if (own || _busy || c.SelectedIndex < 0) return; var v = l[c.SelectedIndex].Value; if (!EqualityComparer<T>.Default.Equals(v, get())) Set(() => set(v)); }; c.DropDownClosed += (_, _) => Now(); _all.Add(Now); _also.Add(Now); /* the choices can depend on another field of the same card */ return c;
     }
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ComboBox, Func<bool>> Changed = [];
     /// <summary>The user typed something in this list that is not applied yet.</summary>

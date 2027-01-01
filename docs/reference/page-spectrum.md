@@ -175,7 +175,7 @@ The spectrum analyzer in the unit starts at 10 MHz, but its receiver works down 
 
 #### How accurate?
 
-The maker does not specify this range. The receiver becomes less sensitive to low frequencies: 0.5 dB at 5 MHz, 1.7 dB at 1 MHz, 3 dB at 200 kHz, 5.5 dB at 100 kHz. The program corrects this with values that were measured on one unit, at RF 2 and RF 4 IN; RF 1 uses those of RF 2. There the result was within about 0.5 dB. Another unit can differ more, mostly below 500 kHz.
+The maker does not specify this range. The receiver becomes less sensitive to low frequencies: 0.5 dB at 5 MHz, 1.7 dB at 1 MHz, 3 dB at 200 kHz, 5.5 dB at 100 kHz. The program corrects this with values that were measured on one unit, at RF 2 and RF 4 IN; RF 1 uses those of RF 2. There the result was within about 0.5 dB. Another unit can differ more, mostly below 500 kHz: measure yours once in the window [Calibration](measuring.md#ref-calibration), tab Below 10 MHz. It takes 10 seconds and needs no cables.
 
 #### Good to know
 
@@ -708,12 +708,32 @@ The rule of Carson for FM: 2 × (deviation + highest tone).
 
 ### Harmonics
 
-Measures the strongest signal and its harmonics one by one with a narrow span, so also weak ones are found. The total distortion is the sum of all harmonics against the signal.
+The strongest signal and its harmonics, with their level, in dBc and in per cent. The table follows every new spectrum.
 
-- **Measure**: the button is green while it measures, with the time that is left below it. A click stops it.
+- **Measure**: measures the signal and its harmonics once more, one by one with a narrow span: also the ones outside the span and under the noise. The button is green while it measures, with the time that is left below it. A click stops it.
 - **Up to number**: 5 is usual. The highest frequency is 2.7 GHz: for 900 MHz only the harmonics 2 and 3 can be measured.
-- **Show in the spectrum**: an orange arrow at the signal and at every harmonic, with its level; H2 is the second harmonic. An arrow can be below the noise of the curve, because each harmonic is measured with a much narrower filter.
+- **Show in the spectrum**: an orange arrow at the signal and at every harmonic, on the curve, with its level; H2 is the second harmonic. A harmonic that does not stand above the noise has no arrow.
+- **14 dB reserve at the input**: while this table is open, the automatic level stays 14 dB above the signal. The receiver then makes less harmonics itself, but the noise is higher.
 - **Fit the span**: makes the signal and all its measured harmonics visible.
+
+#### THD or THD + N?
+
+The last rows of the table keep the two apart:
+
+| Row | What is in it |
+|---|---|
+| THD: harmonics only | The sum of the harmonics that stand above the noise |
+| Other lines, together | Lines in the span that are not a harmonic |
+| Noise, together | All noise in the span, also that of the receiver: it becomes more with a wider span |
+| THD + N: all of these | Everything except the signal itself |
+
+THD belongs to the device. THD + N also depends on the span and on the noise of the unit, so always give the span with it.
+
+| Against the signal | Distortion |
+|---|---|
+| −20 dBc | 10 % |
+| −40 dBc | 1 % |
+| −60 dBc | 0.1 % |
 
 #### What is good?
 
@@ -728,9 +748,10 @@ Measures the strongest signal and its harmonics one by one with a narrow span, s
 
 The data sheet allows harmonics of its own at −30 dB at RF 1 and RF 2, and −20 dB at RF 4 IN. So:
 
-1. Choose [Low distortion](measuring.md#ref-input-attenuation) at the input.
-2. Measure, put 10 dB more in front of the input, and measure again. Real harmonics keep their distance to the signal; when they become relatively weaker, the receiver made them.
-3. For very clean signals, put a filter in front that takes away the signal itself.
+1. Keep "14 dB reserve at the input" on, or choose [Low distortion](measuring.md#ref-input-attenuation).
+2. Press Measure: with the automatic level each harmonic is measured with two level settings. When it changes, the receiver makes a part of it itself, and the table tells it.
+3. Or measure, put 10 dB more in front of the input, and measure again. Real harmonics keep their distance to the signal; when they become relatively weaker, the receiver made them.
+4. For very clean signals, put a filter in front that takes away the signal itself.
 
 Remember the highest power of the input before you connect a transmitter: see [Connector of the input](measuring.md#ref-input-connector).
 
@@ -738,15 +759,16 @@ Remember the highest power of the input before you connect a transmitter: see [C
 
 | Name | What it does |
 |---|---|
-| Measure | Measures the strongest signal of the spectrum and its harmonics, each with a narrow span. A click while it measures: stops it. |
-| Fit the span | Sets the span so that the signal and all its measured harmonics are visible<br>Leaves a little room at both sides. |
+| Measure | The table and the arrows follow every spectrum. This button measures the strongest signal and its harmonics once more, each by itself with a narrow span: also the ones outside the span and under the noise. With the automatic level each harmonic is measured with two level settings; when it changes, the receiver makes a part of it itself. A click while it measures: stops it. |
+| Fit the span | Sets the span so that the signal and its harmonics are visible<br>Leaves a little room at both sides. |
 
 #### Settings
 
 | Name | What it does |
 |---|---|
 | Up to number | Range: 2 … 20<br>Highest harmonic; above 2.7 GHz nothing can be measured |
-| Show in the spectrum | An orange arrow in the plot at the signal and at every measured harmonic, with its level: H2 is the second harmonic. Only the ones inside the span are visible.<br>Click again to take them away. |
+| Show in the spectrum | An orange arrow in the plot at the signal and at every harmonic, on the curve, with its level: H2 is the second harmonic. A harmonic that does not stand above the noise has no arrow.<br>Click again to take them away. |
+| 14 dB reserve at the input | While this table is open, the automatic level stays 14 dB above the signal instead of just above it. The receiver makes less harmonics itself then; the noise is higher.<br>Without automatic level at the input this does nothing. |
 
 <a id="ref-limits"></a>
 

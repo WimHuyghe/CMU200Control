@@ -6,7 +6,7 @@
 
 [Reference](README.md) · [Help](../HELP.md)
 
-[Generator (generator 1)](#ref-generator) · [Start or stop the generator (F4)](#ref-generator-on) · [Output of the generator](#ref-generator-output) · [Frequency](#ref-generator-frequency) · [Level](#ref-generator-level) · [Start or stop generator 2 (Shift + F4)](#ref-generator2-on) · [Page Generator 1](#ref-tab-generator) · [Page Generator 2](#ref-tab-generator2) · [Modulation](#ref-modulation) · [FM stereo](#ref-stereo) · [Frequency hopping](#ref-hopping) · [Pulse modulation](#ref-pulse-modulation) · [Signal quality](#ref-signal-quality) · [Generator 2](#ref-second-generator) · [Two tones](#ref-two-tones) · [List: steps through frequencies by itself](#ref-list-mode) · [I/Q and IF interface (option B17)](#ref-iq-interface) · [Clock at REF OUT 2](#ref-clock-output)
+[Generator (generator 1)](#ref-generator) · [Start or stop the generator (F4)](#ref-generator-on) · [Output of the generator](#ref-generator-output) · [Frequency](#ref-generator-frequency) · [Level](#ref-generator-level) · [Start or stop generator 2 (Shift + F4)](#ref-generator2-on) · [Page Generator 1](#ref-tab-generator) · [Page Generator 2](#ref-tab-generator2) · [Modulation](#ref-modulation) · [FM stereo](#ref-stereo) · [FM from AUX 1, live](#ref-live-fm) · [Frequency hopping](#ref-hopping) · [Pulse modulation](#ref-pulse-modulation) · [Signal quality](#ref-signal-quality) · [Generator 2](#ref-second-generator) · [Two tones](#ref-two-tones) · [List: steps through frequencies by itself](#ref-list-mode) · [I/Q and IF interface (option B17)](#ref-iq-interface) · [Clock at REF OUT 2](#ref-clock-output)
 
 <a id="ref-generator"></a>
 
@@ -247,6 +247,7 @@ The internal modulation of the generator, for example to test a receiver.
 | SSB | One line beside the carrier | −300 to +300 kHz |
 | FM | The frequency follows the tone | Tone 1 Hz to 50 kHz, up to about 539 kHz deviation |
 | FM stereo | Complete signal with pilot tone, option K14 | See [FM stereo](#ref-stereo) |
+| FM from AUX 1 | Your own sound: a microphone, a PC or a player, option K29 | See [FM from AUX 1, live](#ref-live-fm) |
 
 The data sheet guarantees FM from 10 to 440 kHz deviation with a tone of 100 Hz to 50 kHz: less than 5 % error and 2 % distortion.
 
@@ -273,7 +274,7 @@ After a change the unit needs about a quarter of a second. With AM the highest l
 
 | Name | What it does |
 |---|---|
-| Kind | The internal modulation of the generator<br>Choices: None (CW) · AM · DSB: two sidebands, no carrier · SSB: one sideband · FM · FM stereo (option K14) |
+| Kind | The internal modulation of the generator<br>Choices: None (CW) · AM · DSB: two sidebands, no carrier · SSB: one sideband · FM · FM stereo (option K14) · FM from AUX 1 (option K29) |
 | Offset | Range: −300 … 300 kHz<br>Distance of the line from the carrier frequency: −300 to +300 kHz, minus is the lower sideband |
 | Mod. frequency | Range: 0 … 300 kHz<br>Modulation frequency, 0 to 300 kHz |
 | Depth | Range: 0 … 100 %<br>Modulation depth of AM |
@@ -311,6 +312,41 @@ Pilot and tone together must stay below 75 kHz: that is the limit of a broadcast
 | Audio frequency | Range: 1 … 15 kHz<br>1 to 15 kHz |
 | Audio deviation | Range: 0 … 100 kHz<br>Deviation by the tone; together with the pilot 75 kHz is the limit of a broadcast transmitter |
 | Tone in | Choices: Both channels (mono) · Left · Right |
+
+<a id="ref-live-fm"></a>
+
+### FM from AUX 1, live
+
+The sound at the connector **AUX 1** modulates generator 1: a microphone with an amplifier, the line output of a PC, or a music player. So you hear in a receiver what you say or play. It needs the option K29 (AMPS).
+
+#### How to use it
+
+1. Connect the sound to AUX 1 (not AF IN). The program does not hear it, so set its level yourself.
+2. Modulation: FM from AUX 1. Type the deviation that you want; the text below tells the voltage that gives it.
+3. Start the generator.
+
+| Voltage at AUX 1 | Peak deviation |
+|---|---|
+| 0.05 V | 1.4 kHz |
+| 0.1 V | 2.8 kHz |
+| 0.18 V | 5 kHz |
+| 0.7 V | 19.8 kHz: the most |
+
+- The voltages are r.m.s. values of a sine wave. Above 0.7 V the tops are cut off.
+- From 100 Hz to about 4 kHz: enough for speech, not for music in good quality.
+- Distortion and noise are about 0.5 % (measured on one unit: SINAD 44 to 50 dB).
+
+#### Not possible together
+
+Generator 2, hopping, pulses and the list do not work with it. AF OUT is silent, and the page Audio cannot measure AUX 1 meanwhile. AF IN works: connect the loudspeaker output of the receiver there to measure it.
+
+Do you want to measure a receiver? A steady tone is better for that: choose FM, or use the [wizard FM transceiver](wizards.md#ref-wizard-transceiver).
+
+#### Settings
+
+| Name | What it does |
+|---|---|
+| Deviation ± | Range: 100 Hz … 19.8 kHz<br>The peak deviation that you want. The program cannot set it: it tells the voltage at AUX 1 that gives it. |
 
 <a id="ref-hopping"></a>
 
@@ -483,6 +519,8 @@ Click on a frequency or a level in the table and type the new value. When the li
 
 A click on the number of a step only selects it, for the plus and for the garbage can.
 
+The plot is at the right of the table. The two buttons above it hide the settings of the list or the table, so there is more room for the plot; drag the space between them for other sizes.
+
 #### Direction
 
 | Direction | The list | 11 steps from 100 to 200 MHz |
@@ -515,6 +553,8 @@ For a step that is longer than 100 ms, put the same frequency in the list severa
 
 | Name | What it does |
 |---|---|
+| Show the settings of the list | Without them there is more room for the table and the plot. |
+| Show the table with the steps | Without it there is more room for the plot. |
 | Fill the list | Replaces the list by these steps<br>The present list is replaced. |
 | Add a step after the selected one | The new step gets the values of the selected one; its frequency opens at once, so you can type the new one. Without a selection it comes at the end. |
 | Remove the selected step (Delete) | Click on a row first. The other steps move up. |

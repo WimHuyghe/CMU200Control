@@ -30,6 +30,8 @@ public sealed record DeviceResult(DeviceKind Kind, bool Chosen, double Edge)
     public double Ripple { get; init; } = double.NaN; /// <summary>Lowest point below the reference; of a notch its depth.</summary>
     public double Attenuation { get; init; } = double.NaN; public double Bandwidth60 { get; init; } = double.NaN; /// <summary>Gain at the known frequency.</summary>
     public double AtKnown { get; init; } = double.NaN; public double Mean { get; init; } = double.NaN; /// <summary>Slope in dB per GHz.</summary>
+    /// <summary>An amplifier with a dip in its range: the part on the other side of the dip where the gain is above the edge again; null = none.</summary>
+    public (double From, double To)? AgainBelow { get; init; } public (double From, double To)? AgainAbove { get; init; }
     public double Slope { get; init; } = double.NaN; public double Noise { get; init; } public int Points { get; init; } public IReadOnlyList<PassBand> Others { get; init; } = []; public IReadOnlyList<Check> Checks { get; init; } = []; public Certainty Certainty { get; init; }
     /// <summary>Low-pass and high-pass: how steep the curve falls beyond the edge, in dB per octave, between the two levels (dB below the pass band).</summary>
     public double Steepness { get; init; } = double.NaN; public double SteepFrom { get; init; } = double.NaN; public double SteepTo { get; init; } = double.NaN; /// <summary>The points are too far apart: the real slope can be steeper.</summary>
@@ -48,9 +50,8 @@ public static class DeviceAnalysis
     public static DeviceResult? Analyze(double[] freq, double[] gain, DeviceKnown k)
     {
         var ok = Enumerable.Range(0, Math.Min(freq.Length, gain.Length)).Where(i => !double.IsNaN(gain[i]) && !double.IsInfinity(gain[i])).ToArray(); int n = ok.Length; if (n < 5) return null; double[] x = [.. ok.Select(i => freq[i])], y = [.. ok.Select(i => gain[i])]; double edge = Math.Clamp(k.Edge, .1, 40), f0 = k.Frequency; bool inside = f0 >= x[0] && f0 <= x[^1];
-        // noise of the points: from the second differences, so a slope does not count
-        var dd = Enumerable.Range(1, n - 2).Select(i => Math.Abs(y[i - 1] - 2 * y[i] + y[i + 1])).Order().ToArray(); double noise = dd[dd.Length / 2] / .6745 / Math.Sqrt(6); int top = SpectrumAnalysis.MaxIndex(y), seed = inside ? Near(x, y, f0, k.Bandwidth, 1) : top; var guess = Guess(x, y, seed, inside ? f0 : 0, k.Bandwidth); var kind = k.Kind == DeviceKind.Automatic ? guess : k.Kind; var checks = new List<Check>(); double min = y.Min();
-        var r = new DeviceResult(kind, k.Kind != DeviceKind.Automatic, edge) { Noise = noise, Mean = y.Average(), AtKnown = inside ? SpectrumAnalysis.Interpolate(x, y, f0) : double.NaN };
+        int top = SpectrumAnalysis.MaxIndex(y), seed = inside ? Near(x, y, f0, k.Bandwidth, 1) : top; var guess = Guess(x, y, seed, inside ? f0 : 0, k.Bandwidth); var kind = k.Kind == DeviceKind.Automatic ? guess : k.Kind; var checks = new List<Check>(); double min = y.Min();
+        var r = new DeviceResult(kind, k.Kind != DeviceKind.Automatic, edge) { Mean = y.Average(), AtKnown = inside ? SpectrumAnalysis.Interpolate(x, y, f0) : double.NaN };
         double mx = x.Average(), sxy = 0, sxx = 0; for (int i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - r.Mean); sxx += (x[i] - mx) * (x[i] - mx); } r = r with { Slope = sxx > 0 ? sxy / sxx * 1e9 : double.NaN };
         switch (kind)
         {
@@ -69,10 +70,11 @@ public static class DeviceAnalysis
             default:
             {
                 var (a, b, m) = Region(y, seed, edge); double lim = y[m] - edge, lo = a > 0 ? Cross(x, y, a, a - 1, lim) : double.NaN, hi = b < n - 1 ? Cross(x, y, b, b + 1, lim) : double.NaN; var (a6, b6, _) = Region(y, m, 60); double w60 = a6 > 0 && b6 < n - 1 ? Cross(x, y, b6, b6 + 1, y[m] - 60) - Cross(x, y, a6, a6 - 1, y[m] - 60) : double.NaN;
-                r = r with { Reference = y[m], ReferenceAt = x[m], Low = lo, High = hi, Center = Math.Sqrt(lo * hi), Points = b - a + 1, Attenuation = y[m] - min, Bandwidth60 = w60, Ripple = Ripple(x, y, double.IsNaN(lo) ? x[0] : lo, double.IsNaN(hi) ? x[^1] : hi, a > 0, b < n - 1) }; if (seed == top || y[top] - y[m] < 3) r = r with { Others = ResponseAnalysis.Filter(x, y).Others };
+                r = r with { Reference = y[m], ReferenceAt = x[m], Low = lo, High = hi, Center = Math.Sqrt(lo * hi), Points = b - a + 1, Attenuation = y[m] - min, Bandwidth60 = w60, Ripple = Ripple(x, y, double.IsNaN(lo) ? x[0] : lo, double.IsNaN(hi) ? x[^1] : hi, a > 0, b < n - 1) }; if (kind == DeviceKind.Amplifier) r = r with { AgainBelow = Again(x, y, a, -1, lim, edge), AgainAbove = Again(x, y, b, 1, lim, edge) }; if (seed == top || y[top] - y[m] < 3) r = r with { Others = ResponseAnalysis.Filter(x, y).Others };
                 break;
             }
         }
+        double noise = Noise(y, kind == DeviceKind.Flat ? double.NegativeInfinity : r.Reference - Math.Max(12, edge + 6)); r = r with { Noise = noise };
         // ------------------------------------------------------------ does it agree?
         int bad = 0; void C(bool good, string text, int weight = 1) { checks.Add(new(good, text)); if (!good) bad += weight; }
         if (r.Chosen && guess != kind && !(kind == DeviceKind.Amplifier && r.Reference > 0) && !(kind == DeviceKind.BandPass && guess == DeviceKind.Amplifier) && !(kind == DeviceKind.Flat && y[top] - min < 6)) C(false, $"The curve looks more like: {Name(guess).ToLowerInvariant()}", 2); else if (r.Chosen) C(true, "The shape of the curve agrees with the chosen kind");
@@ -92,6 +94,11 @@ public static class DeviceAnalysis
         return r with { Checks = checks, Certainty = bad == 0 ? Certainty.High : bad == 1 ? Certainty.Medium : Certainty.Low };
     }
 
+    /// <summary>How much the points vary, from the second differences, so a slope does not count. Only the points above a level: far below the pass band the curve of a filter goes up and down by itself. 0 = too few points to tell.</summary>
+    private static double Noise(double[] y, double above)
+    {
+        var dd = Enumerable.Range(1, y.Length - 2).Where(i => y[i - 1] >= above && y[i] >= above && y[i + 1] >= above).Select(i => Math.Abs(y[i - 1] - 2 * y[i] + y[i + 1])).Order().ToArray(); return dd.Length < 8 && dd.Length < y.Length - 2 ? 0 : dd[dd.Length / 2] / .6745 / Math.Sqrt(6);
+    }
     /// <summary>What the curve looks like, near the frequency <paramref name="f0"/> (0 = everywhere).</summary>
     private static DeviceKind Guess(double[] x, double[] y, int seed, double f0, double bw)
     {
@@ -117,6 +124,12 @@ public static class DeviceAnalysis
     private static int Dip(double[] y) { int d = 0; for (int i = 1; i < y.Length; i++) if (y[i] < y[d]) d = i; return d; }
     /// <summary>The range around a point that is not more than <paramref name="edge"/> dB below its highest point. One single low point does not end it.</summary>
     private static (int A, int B, int Top) Region(double[] y, int m, double edge) { int n = y.Length, a, b; while (true) { double lim = y[m] - edge; a = b = m; while (a > 0 && (y[a - 1] >= lim || a > 1 && y[a - 2] >= lim)) a--; while (b < n - 1 && (y[b + 1] >= lim || b < n - 2 && y[b + 2] >= lim)) b++; int t = m; for (int i = a; i <= b; i++) if (y[i] > y[t]) t = i; if (t == m) break; m = t; } while (a < m && y[a] < y[m] - edge) a++; while (b > m && y[b] < y[m] - edge) b--; return (a, b, m); }
+    /// <summary>Behind a dip that is not deeper than the edge once more: the range where the curve is at least half a dB above the limit again.</summary>
+    private static (double, double)? Again(double[] x, double[] y, int last, int step, double lim, double edge)
+    {
+        bool In(int i) => i >= 0 && i < y.Length; int j = last + step; while (In(j) && y[j] < lim) { if (y[j] < lim - edge) return null; j += step; } if (!In(j)) return null; int k = j; double peak = y[j]; while (In(k + step) && y[k + step] >= lim) peak = Math.Max(peak, y[k += step]); if (k == j || peak < lim + .5) return null;
+        double p = Cross(x, y, j, j - step, lim), q = In(k + step) ? Cross(x, y, k, k + step, lim) : x[k]; return (Math.Min(p, q), Math.Max(p, q));
+    }
     private static double Cross(double[] x, double[] y, int i, int j, double lim) => y[j] == y[i] ? x[i] : x[i] + (lim - y[i]) / (y[j] - y[i]) * (x[j] - x[i]);
     private static double Ripple(double[] x, double[] y, double lo, double hi, bool cutLow, bool cutHigh) { double w = hi - lo; if (cutLow) lo += .1 * w; if (cutHigh) hi -= .1 * w; var p = Enumerable.Range(0, x.Length).Where(i => x[i] >= lo && x[i] <= hi).Select(i => y[i]).ToArray(); return p.Length < 2 ? double.NaN : p.Max() - p.Min(); }
     /// <summary>Largest difference (peak to peak, dB) from a smooth loss a + b·√f + c·f: how a cable or an attenuator behaves.</summary>

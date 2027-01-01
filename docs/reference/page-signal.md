@@ -6,7 +6,7 @@
 
 [Reference](README.md) · [Help](../HELP.md)
 
-[Signal](#ref-tab-signal) · [Signal record](#ref-signal-settings) · [Center](#ref-signal-center) · [Bandwidth of the record](#ref-signal-filter) · [Samples](#ref-signal-samples) · [Memory of the records](#ref-signal-memory) · [Remove the frequency offset](#ref-signal-offset) · [Analysis of a signal](#ref-signal-analysis) · [Digital modulation](#ref-digital-modulation) · [Part and resolution](#ref-signal-part) · [Demodulation](#ref-demodulation) · [Views](#ref-signal-view) · [Trigger](#ref-trigger) · [Power](#ref-tile-signal-power) · [Peak](#ref-tile-papr) · [Carrier](#ref-tile-carrier)
+[Signal](#ref-tab-signal) · [Signal record](#ref-signal-settings) · [Center](#ref-signal-center) · [Bandwidth of the record](#ref-signal-filter) · [Samples](#ref-signal-samples) · [Memory of the records](#ref-signal-memory) · [Remove the frequency offset](#ref-signal-offset) · [Analysis of a signal](#ref-signal-analysis) · [Digital modulation](#ref-digital-modulation) · [Part and resolution](#ref-signal-part) · [Demodulation](#ref-demodulation) · [Sound](#ref-sound) · [Views](#ref-signal-view) · [Trigger](#ref-trigger) · [Power](#ref-tile-signal-power) · [Peak](#ref-tile-papr) · [Carrier](#ref-tile-carrier)
 
 <a id="ref-tab-signal"></a>
 
@@ -36,6 +36,8 @@ Every record stays in the memory for some time: press Stop and look back in the 
 | Data, for example QPSK | 2 to 10 × the symbol rate | 8192 | Constellation, Eye diagram, Digital results, Bits |
 | GSM pulse | 500 kHz | 8192 | Level, Phase, Spectrum |
 | Weak line beside a carrier | 50 kHz | 32768 | Spectrum with the window Blackman-Harris |
+
+To hear what is in the signal: the card [Sound](#ref-sound) plays the demodulated record on the loudspeaker of the PC.
 
 This page does not need the option B17: it uses the I/Q recorder of the receiver, which every unit has.
 
@@ -81,6 +83,8 @@ Every space between two boxes with a plot can be dragged for other sizes, on all
 | [Signal record](#ref-signal-settings) |   |
 | [Memory](#ref-signal-memory) |   |
 | [Analysis](#ref-signal-part) |   |
+| [Sound](#ref-sound) |   |
+| [Statistics](#ref-tile-papr) |   |
 | [Digital modulation](#ref-digital-modulation) |   |
 
 #### Results
@@ -360,7 +364,7 @@ For FSK and OOK the constellation shows the frequency or the level of each symbo
 #### Settings
 
 - **Kind**: Automatic takes the simplest one that fits. Choose it when you know it.
-- **Symbol rate**: empty = the program finds it. Type it for short records and weak signals.
+- **Symbol rate**: empty = the program finds it. Type it for short records and weak signals: 9600, 100k or 1.2M.
 - **Filter**: many systems with PSK and QAM use a root raised cosine filter in the transmitter and in the receiver. With the right roll-off (0.2 to 0.5) the points become small.
 - **Turned by**: nobody can see which way up a constellation is. Turn it until known bits, for example a sync word, are right.
 - **Bits from**: leaves bits out at the start, so the bytes are at their right place.
@@ -394,7 +398,7 @@ For FSK and OOK the constellation shows the frequency or the level of each symbo
 | Name | What it does |
 |---|---|
 | Kind | The digital modulation. Automatic: the program tries them all and takes the simplest one that fits.<br>The bandwidth of the record must be 2 to 10 times the symbol rate, with some hundreds of symbols in the record.<br>Choices: Automatic · On-off keying (OOK) · 2-FSK, GFSK, MSK · 4-FSK · BPSK · QPSK · π/4-DQPSK · 8-PSK · 16-QAM · 64-QAM |
-| Symbol rate | Range: 0 … 4000000 Bd<br>Symbols per second. Empty or 0 = the program finds it in the signal. Type it when the rate is known: then short records and weak signals work too. |
+| Symbol rate | Range: 0 … 4 MBd<br>Symbols per second. Empty or 0 = the program finds it in the signal. Type it when the rate is known: then short records and weak signals work too. |
 | Filter | The filter of the receiver. Most systems with PSK and QAM share a raised cosine filter between transmitter and receiver: with the right roll-off the points of the constellation are small.<br>Choices: Automatic · None · Root raised cosine |
 | Turned by | Nobody can see in a constellation which way up it is: turn it until the known bits (for example a sync word) are right. With differential coding this makes no difference.<br>Choices: 0° |
 | Bits from | Range: 0 … 4096<br>So many bits are left out at the start of the table, to get the bytes at their right place |
@@ -406,7 +410,7 @@ For FSK and OOK the constellation shows the frequency or the level of each symbo
 ### Part and resolution
 
 - **From, to**: only this part of the record is analyzed, for example one pulse. Right click in a plot: "Analyze from here" and "Analyze up to here". The button at the top of the card takes the whole record again.
-- **FFT points**: more points give a finer resolution of the spectrum, but coarser steps in time for the spectrogram.
+- **FFT points**: more points give a finer resolution of the spectrum, but fewer parts to average. At most half of the samples of the record. The spectrogram uses at most an eighth of them, so that it has steps in time.
 - **FFT window**: how the ends of the record are treated.
 
 | Window | Good for | Price |
@@ -433,7 +437,7 @@ For FSK and OOK the constellation shows the frequency or the level of each symbo
 | [Only records with a signal](#ref-signal-analysis) | For a transmitter that is on the air only now and then: Run leaves out the records without a signal, so the last one with a signal stays visible.<br>Single shows every record. |
 | From | Range: 0 … 10 s<br>Start of the part of the record that is analyzed |
 | To | Range: 0 … 10 s<br>End of the part that is analyzed; 0 = the end of the record |
-| FFT points | More points: finer resolution of the spectrum, but coarser steps in time for the spectrogram<br>Choices: 256 · 512 · 1024 · 2048 · 4096 · 8192 · 16384 · 32768 |
+| FFT points | More points: finer resolution of the spectrum, but fewer parts to average. At most half of the samples of the record.<br>The spectrogram uses at most an eighth of the samples, so that it has steps in time.<br>Choices: 128 · 256 · 512 · 1024 · 2048 |
 | FFT window | Blackman-Harris for weak signals beside strong ones, flat top for the exact level of a line, rectangular for the best resolution<br>Choices: Hann · Blackman-Harris · Flat top · Kaiser · None |
 | [Audio up to](#ref-demodulation) | Range: 100 Hz … 2 MHz<br>Low-pass filter behind the demodulator |
 | [Audio from](#ref-demodulation) | The demodulator for the view Audio spectrum and for SINAD and distortion<br>Choices: AM · FM · PM |
@@ -463,6 +467,51 @@ A filter that is too low also makes the deviation and the distortion too small: 
 |---|---|
 | Audio up to | Range: 100 Hz … 2 MHz<br>Low-pass filter behind the demodulator |
 | Audio from | The demodulator for the view Audio spectrum and for SINAD and distortion<br>Choices: AM · FM · PM |
+
+<a id="ref-sound"></a>
+
+### Sound
+
+Plays what is in the record on the loudspeaker of the PC: the AM, FM or PM, as chosen at "Audio from", behind the filter "Audio up to" (see [Demodulation](#ref-demodulation)).
+
+| Play | What you hear |
+|---|---|
+| This record, repeated | The newest record again and again: a steady tone, hum or noise sounds as it is. While the unit measures, the sound follows |
+| The kept records | All records of the [memory](#ref-signal-memory) with this frequency and bandwidth, one after the other |
+
+#### Settings for speech
+
+| Setting | Value |
+|---|---|
+| Bandwidth | 50 kHz |
+| Samples | 32768: one record is then 0.16 s long |
+| Audio up to | 3 kHz |
+| Memory | 1 min |
+
+- **Speech is chopped**, because the unit measures nothing while it sends a record to the PC. It is enough to recognize a station or a voice. To listen, a receiver is better.
+- A record must be at least 10 ms long for a sound.
+- The loudest part always has the same level, so a small deviation is as loud as a large one. The volume only changes how loud the PC plays it.
+- The disk saves the sound as a WAV file (48 kHz, 16 bit). One record is repeated until it is three seconds long.
+
+#### Use it for
+
+- Is it speech, a tone, data or hum? The ear knows it at once.
+- A broadcast station: bandwidth 300 kHz, FM, audio up to 15 kHz.
+- Noise of a switching power supply on a carrier.
+
+#### Buttons
+
+| Name | What it does |
+|---|---|
+| Play | Plays the modulation of the record on the loudspeaker of the PC: AM, FM or PM, as chosen at "Audio from", with the filter "Audio up to"<br>Click again, or press the space bar, to pause. The marker line shows where it is. |
+| Save the sound as a WAV file (48 kHz, 16 bit) |   |
+
+#### Settings
+
+| Name | What it does |
+|---|---|
+| Play | This record, repeated: a steady tone or noise sounds as it is. While the unit measures, the sound follows the newest record.<br>The kept records: all records of the memory with this frequency and bandwidth, one after the other. Speech is chopped, because the unit measures nothing while it sends a record to the PC.<br>Choices: This record, repeated · The kept records |
+| Volume | Range: 0 … 100 %<br>0 to 100 %. The loudest part of the sound always has the same level, so a small deviation is as loud as a large one. |
 
 <a id="ref-signal-view"></a>
 
@@ -586,6 +635,26 @@ The highest power against the average.
 | Noise, Wi-Fi, LTE | 8 to 12 dB |
 
 An amplifier needs this room, or it cuts the peaks off and disturbs the channels beside it.
+
+#### Of how many records?
+
+A rare peak needs many records. In the card Statistics, **Peak of** chooses how many count for this number and for the view with the distribution of the levels (CCDF): only this record, or the last 10 to 400. The gray text tells how many there are now.
+
+- **Reset**: the peak starts again with the next record.
+- Another frequency or bandwidth starts again too.
+- The other results at the top are those of one record: the one that is shown.
+
+#### Buttons
+
+| Name | What it does |
+|---|---|
+| Reset | The peak starts again with the next record<br>Use it after a change of the device, so old values are not in the result. |
+
+#### Settings
+
+| Name | What it does |
+|---|---|
+| Peak of | How many records count for the peak above the average at the top, and for the view with the distribution of the levels (CCDF). A rare peak needs many records. Another frequency or bandwidth starts again.<br>The other results at the top are those of one record: the one that is shown.<br>Choices: This record · Last 10 records · Last 40 records · Last 100 records · Last 200 records · Last 400 records |
 
 <a id="ref-tile-carrier"></a>
 

@@ -84,6 +84,8 @@ public sealed class NoiseFloor
     /// <summary>Serial number of the unit that measured it; empty = from an older version.</summary>
     public string Unit { get; set; } = ""; public string Connector { get; set; } = "RF2"; public RxAttenuation Attenuation { get; set; } public double Level { get; set; } public double Rbw { get; set; } public Detector Detector { get; set; } public DateTime Time { get; set; } /// <summary>Loss of cables and attenuators that was in use, in the middle of the range: the levels contain it.</summary>
     public double Loss { get; set; } public double[] X { get; set; } = []; public double[] Y { get; set; } = []; }
+/// <summary>The calibration of an input below 10 MHz for one unit: so many dB are added to the numbers of the program.</summary>
+public sealed class LowCal { public string Unit { get; set; } = ""; public string Connector { get; set; } = "RF2"; public string How { get; set; } = ""; public DateTime Time { get; set; } public double[] F { get; set; } = []; public double[] Db { get; set; } = []; }
 /// <summary>A calculation with two curves; "live" is the present measurement.</summary>
 public sealed class MathCurve { public string Name { get; set; } = "Math"; public string A { get; set; } = "live"; public string B { get; set; } = ""; public int Op { get; set; } public double Offset { get; set; } public string Color { get; set; } = "#E879F9"; public bool Visible { get; set; } = true; }
 /// <summary>Calibration of the frequency response: what was received without the device under test.</summary>
@@ -109,7 +111,7 @@ public sealed class ResponseCal
     /// <summary>The reference in dB at a frequency, for a level: interpolated between the two nearest levels, outside of them the nearest one. NaN = this frequency was not calibrated.</summary>
     public double At(double f, double level = double.NaN)
     {
-        if (X.Length == 0 || f < X[0] * .9999 || f > X[^1] * 1.0001) return double.NaN; double c = Math.Clamp(f, X[0], X[^1]); double V(double[] y) => Core.Dsp.SpectrumAnalysis.Interpolate(X, y, c); if (Others.Count == 0 || double.IsNaN(level)) return V(Y);
+        if (X.Length == 0 || f < X[0] * .9999 || f > X[^1] * 1.0001) return double.NaN; double c = Math.Clamp(f, X[0], X[^1]); double V(double[] y) => Core.Dsp.ResponseAnalysis.Between(X, y, c); if (Others.Count == 0 || double.IsNaN(level)) return V(Y);
         double lo = double.NegativeInfinity, hi = double.PositiveInfinity, a = double.NaN, b = double.NaN; foreach (var (l, y) in Others.Select(o => (o.Level, o.Y)).Append((Level, Y))) { double v = V(y); if (double.IsNaN(v)) continue; if (l <= level && l > lo) (lo, a) = (l, v); if (l >= level && l < hi) (hi, b) = (l, v); } return double.IsNaN(a) ? b : double.IsNaN(b) || hi == lo ? a : a + (b - a) * (level - lo) / (hi - lo);
     }
 }
@@ -124,6 +126,9 @@ public sealed class UiState
     public bool ExternalReference { get; set; } public double ReferenceHz { get; set; } = 10e6;
     // ------------------------------------------------------------ measuring
     public InputSettings Input { get; set; } = new(); public SweepSettings Sweep { get; set; } = new(); public PowerSettings Power { get; set; } = new(); public SignalSettings Signal { get; set; } = new(); public ResponseSettings Response { get; set; } = new(); public GeneratorSettings Generator { get; set; } = new(); public AudioSettings Audio { get; set; } = new();
+    public List<LowCal> LowCals { get; set; } = []; public bool UseLowCals { get; set; } = true;
+    /// <summary>The receiver uses the calibrations below 10 MHz that were made with the unit that is connected.</summary>
+    public void UseLow() { var d = new Dictionary<string, LowRange.OwnCurve>(); if (UseLowCals) foreach (var c in LowCals) if (c.Unit == ThisUnit.Serial && c.F.Length > 1 && c.F.Length == c.Db.Length) d[c.Connector] = new(c.F, c.Db); LowRange.Own = d; }
     public List<Correction> Corrections { get; set; } = []; public double Ppm { get; set; } public DateTime PpmTime { get; set; } public double IOffset { get; set; } public double QOffset { get; set; } public DateTime IqTime { get; set; } public List<NoiseFloor> Floors { get; set; } = []; public List<NoiseFloor> NoiseSources { get; set; } = []; public bool SubtractNoise { get; set; } public List<ResponseCal> ResponseCals { get; set; } = []; public bool UseResponseCal { get; set; } = true; /// <summary>The response is calibrated at every level of the measurement.</summary>
     public bool CalLevels { get; set; }
     // ------------------------------------------------------------ window
@@ -132,9 +137,12 @@ public sealed class UiState
     /// <summary>The panel with the settings is open; otherwise it is a narrow strip.</summary>
     public bool LeftOpen { get; set; } = true; public bool ListOpen { get; set; } = true; public bool Results { get; set; } = true; /// <summary>Page Time: the share of the upper plot in the height, and of the waterfall in the width. Wizards: the share of the plot in the height of a result, and of the settings in its width.</summary>
     public double TimeRows { get; set; } = .5; public double TimeColumns { get; set; } = .5; /// <summary>Movable borders of the other pages: the shares of the first part, and the height of the large number on the page Power.</summary>
-    public double SignalRows { get; set; } = .5; public double SignalColumns { get; set; } = .5; public double ListRows { get; set; } = .55; public double LossColumns { get; set; } = .5; public double ReferenceRows { get; set; } = .36; public double PowerHeight { get; set; } = 142; /// <summary>Page Response: the results come from the part of the curve that the plot shows, in place of the whole curve.</summary>
+    /// <summary>The calibrations of the maintenance menu that this program started.</summary>
+    public List<UnitCal> UnitCals { get; set; } = [];
+    public double SignalRows { get; set; } = .5; public double SignalColumns { get; set; } = .5; public double ListColumns { get; set; } = .4; public bool ListSettings { get; set; } = true; public bool ListTable { get; set; } = true; public double LossColumns { get; set; } = .5; public double ReferenceRows { get; set; } = .36; public double PowerHeight { get; set; } = 142; /// <summary>Page Response: the results come from the part of the curve that the plot shows, in place of the whole curve.</summary>
     public bool AnalyzeVisible { get; set; } /// <summary>Sizes of the boxes in the wizards: plot above results, options beside them, connection beside the plot.</summary>
-    public double WizardRows { get; set; } = .62; public double WizardColumns { get; set; } = .22; public double WizardConnect { get; set; } = .42; public double LowerHeight { get; set; } = 230; public bool LowerOpen { get; set; } = true;
+    public double WizardRows { get; set; } = .62; public double WizardColumns { get; set; } = .22; /// <summary>The card Sound of the page Signal: all records of the memory instead of one, and the volume in percent.</summary>
+    public bool SoundAll { get; set; } public double SoundVolume { get; set; } = 50; public double WizardConnect { get; set; } = .42; public double LowerHeight { get; set; } = 230; public bool LowerOpen { get; set; } = true;
     public Dictionary<string, LegendSetting> Legends { get; set; } = []; /// <summary>The windows of the plots that were taken out: left, top, width, height, 1 = maximized.</summary>
     public Dictionary<string, double[]> Plots { get; set; } = []; public Dictionary<string, AxisPin> Pins { get; set; } = []; public bool Grid { get; set; } = true; public LevelUnit Unit { get; set; }
     // ------------------------------------------------------------ spectrum
@@ -143,7 +151,8 @@ public sealed class UiState
     public int PeakCount { get; set; } = 20; public SpectrumView View { get; set; } public List<Marker> Markers { get; set; } = []; /// <summary>The markers in the plot have their values beside their name.</summary>
     public bool MarkerValues { get; set; } = true; public List<LimitLine> Limits { get; set; } = []; public List<MathCurve> Maths { get; set; } = [];
     public bool ChannelAuto { get; set; } = true; public double ChannelCenter { get; set; } = 1e9; public double ChannelWidth { get; set; } = 200e3; public double ChannelSpacing { get; set; } = 200e3; public int ChannelsBeside { get; set; } = 2; public double OccupiedPercent { get; set; } = 99; public double OccupiedDown { get; set; } = 26; public int HarmonicCount { get; set; } = 5; /// <summary>The measured harmonics have an arrow in the spectrum.</summary>
-    public bool ShowHarmonics { get; set; } = true; /// <summary>The tables of frequency ranges with limits, and which one is chosen.</summary>
+    public bool ShowHarmonics { get; set; } = true; /// <summary>While the table of the harmonics is open the automatic level stays 14 dB above the signal.</summary>
+    public bool HarmonicReserve { get; set; } = true; /// <summary>The tables of frequency ranges with limits, and which one is chosen.</summary>
     /// <summary>What was wrong in the stored settings, for a message to the user.</summary>
     [JsonIgnore] public string? Repaired { get; private set; }
     public List<RangeTable> RangeTables { get; set; } = RangeTable.Examples(); public int RangeChosen { get; set; } public bool RangeLogX { get; set; } public double RangeRows { get; set; } = .3; public double RangeRows2 { get; set; } = .66; [JsonIgnore] public RangeTable RangeNow => RangeTables[Math.Clamp(RangeChosen, 0, RangeTables.Count - 1)];
@@ -165,7 +174,9 @@ public sealed class UiState
     public IqAnalysis.Kind AudioKind { get; set; } = IqAnalysis.Kind.Fm; public DigitalSettings Digital { get; set; } = new(); /// <summary>What the four plots showed before the digital views; empty = nothing to put back.</summary>
     public SignalView[] ViewsBefore { get; set; } = []; public Dictionary<string, bool> SignalOptions { get; set; } = [];
     // ------------------------------------------------------------ power
-    public bool PowerBurst { get; set; } public bool Relative { get; set; } public double ReferenceDbm { get; set; } public double PowerUpper { get; set; } = double.NaN; public double PowerLower { get; set; } = double.NaN; /// <summary>The limits as they were when they were switched off.</summary>
+    /// <summary>The statistics of the power are made of the last so many readings; 0 = of all since the reset.</summary>
+    public int PowerLast { get; set; } /// <summary>The peak to average ratio on the page Signal is made of the last so many records.</summary>
+    public int PeakRecords { get; set; } = 40; public bool PowerBurst { get; set; } public bool Relative { get; set; } public double ReferenceDbm { get; set; } public double PowerUpper { get; set; } = double.NaN; public double PowerLower { get; set; } = double.NaN; /// <summary>The limits as they were when they were switched off.</summary>
     public double PowerUpperWas { get; set; } = double.NaN; public double PowerLowerWas { get; set; } = double.NaN; public bool PowerFrequencyTrend { get; set; }
     // ------------------------------------------------------------ audio
     /// <summary>The last unit had the option B41, so the page Audio is there before the connection is made.</summary>
@@ -174,7 +185,8 @@ public sealed class UiState
     public bool IqMissing { get; set; } public AudioUnit AudioUnit { get; set; } public AudioShow AudioShow { get; set; } public AudioShow AudioSweepShow { get; set; } = AudioShow.Gain; public bool AudioDistortion { get; set; } = true;
     // ------------------------------------------------------------ response
     public ResponseShow Show { get; set; } public double FixtureOhm { get; set; } = 50; public bool Fit { get; set; } /// <summary>What the plot showed before a button of the tab Component changed it; null = nothing to put back.</summary>
-    public ResponseShow? ShowBefore { get; set; } public bool FitBefore { get; set; } public int FitModel { get; set; } = -1; public int ResponseSmooth { get; set; } = 1; /// <summary>What the page Response shows of its sweeps, and how many of them the statistics are made of (0 = all since the reset).</summary>
+    public ResponseShow? ShowBefore { get; set; } public bool FitBefore { get; set; } public int FitModel { get; set; } = -1; public int ResponseSmooth { get; set; } = 1; /// <summary>Several levels: every next one is drawn this many dB higher; 0 = off.</summary>
+    public double ResponseStack { get; set; } /// <summary>What the page Response shows of its sweeps, and how many of them the statistics are made of (0 = all since the reset).</summary>
     public bool ResponseNow { get; set; } = true; public bool ResponseMin { get; set; } public bool ResponseMax { get; set; } public bool ResponseMean { get; set; } public bool ResponseBand { get; set; } public bool ResponsePersistence { get; set; } public int ResponseAverages { get; set; } /// <summary>The kinds of calibration ("thru", "open" …) whose own curve is in the plot of the page Response.</summary>
     public List<string> CalShown { get; set; } = [];
     // ------------------------------------------------------------ wizards
@@ -204,7 +216,7 @@ public sealed class UiState
 
     /// <summary>A copy of the settings for the measuring thread.</summary>
     /// <summary>A copy of the settings for the measuring thread. The triggers are only for the measurements of the pages (<paramref name="page"/>): a wizard or a calibration must not wait for one.</summary>
-    public MeasureSetup Setup(bool page = false) { var s = Copy_(); if (!page) (s.Sweep.Trigger, s.Power.Trigger, s.Signal.Trigger, s.Response.Trigger) = (new(), new(), new(), new()); return s; }
+    public MeasureSetup Setup(bool page = false) { var s = Copy_(); if (page && View == SpectrumView.Harmonics && HarmonicReserve) s.Reserve = Meters.Clean - 2; if (!page) (s.Sweep.Trigger, s.Power.Trigger, s.Signal.Trigger, s.Response.Trigger) = (new(), new(), new(), new()); return s; }
     private MeasureSetup Copy_() => new() { Input = Input.Copy(), Sweep = Sweep.Copy(), Power = Power.Copy(), Signal = Signal.Copy(), Response = Response.Copy(), Generator = Generator.Copy(), Audio = Audio.Copy(), Corrections = [.. Corrections], Ppm = Ppm, IOffset = IOffset, QOffset = QOffset };
 
     public static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() }, NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals };
@@ -247,5 +259,7 @@ public static class TraceStore
     public static void Save(string path, List<Trace> l) { string t = path + ".tmp"; File.WriteAllText(t, JsonSerializer.Serialize(l, new JsonSerializerOptions(UiState.Json) { WriteIndented = false })); File.Move(t, path, true); }
 }
 
+/// <summary>A calibration of the maintenance menu of a unit, started by this program.</summary>
+public sealed class UnitCal { public string Unit { get; set; } = ""; public string Name { get; set; } = ""; public DateTime Time { get; set; } public bool Good { get; set; } public string Remark { get; set; } = ""; }
 /// <summary>What was chosen for the last PDF report.</summary>
-public sealed class ReportChoices { public string Title { get; set; } = ""; public string Notes { get; set; } = ""; public bool Settings { get; set; } = true; public bool Unit { get; set; } = true; public bool Open { get; set; } = true; public bool Letter { get; set; } = !System.Globalization.RegionInfo.CurrentRegion.IsMetric; }
+public sealed class ReportChoices { public string Title { get; set; } = ""; public string Notes { get; set; } = ""; public bool Settings { get; set; } = true; public bool Unit { get; set; } = true; public bool GoodValues { get; set; } = true; public bool Open { get; set; } = true; public bool Letter { get; set; } = !System.Globalization.RegionInfo.CurrentRegion.IsMetric; }

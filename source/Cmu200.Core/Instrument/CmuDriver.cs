@@ -150,10 +150,10 @@ public sealed partial class Cmu : IDisposable
     /// <summary>True when a generator or an audio output is on.</summary>
     public bool OutputsOn => Running("RFG:TX") || Info.HasAux && Running("RFG:AUXT") || Info.HasList && Running("RFG:GLIS") || _af != null && (AudioRunning(0) || AudioRunning(1));
     /// <summary>The end of a connection: stops the measurements and leaves the rest as it is. As soon as the unit goes to local, its firmware switches off all generators and audio outputs (measured). So the front panel only gets free when all outputs are off; otherwise the unit stays in remote, also after the program has ended.</summary>
-    public void Leave() { try { Abort(); if (OutputsOn) return; } catch (Exception e) when (e is GpibException or CmuException) { } Local(); }
+    public void Leave() { try { StopLive(); Abort(); if (OutputsOn) return; } catch (Exception e) when (e is GpibException or CmuException) { } Local(); }
     public static readonly string[] Measurements = ["RFAN", "NPOW", "WPOW", "POW", "SPEC", "IQR"];
     public void Abort() { foreach (var m in Measurements) W("ABOR:" + m); AbortAudio(); }
-    public void Dispose() { (_base, _rf, _af) = (null, null, null); _adapter.Dispose(); }
+    public void Dispose() { (_base, _rf, _af, _fm) = (null, null, null, null); _adapter.Dispose(); }
 
     // ------------------------------------------------------------------ settings of the whole function group
     /// <summary>All settings of the function group that can be put back, in the order in which they must be sent.</summary>
@@ -175,7 +175,7 @@ public sealed partial class Cmu : IDisposable
     public bool Running(string generator) => Q($"FETC:{generator}:STAT?").StartsWith("RUN");
     public void Restore(Dictionary<string, string> s)
     {
-        Abort(); W("ABOR:RFG:GLIS"); W("ABOR:RFG:TX"); if (Info.HasAux) W("ABOR:RFG:AUXT"); foreach (string k in Keys) if (s.TryGetValue(k, out var v)) W($"{k} {(k == "SOUR:RFG:BAND" && v == "F300" ? "F300khz" : k == "SOUR:RFG:BAND" && v == "F30" ? "F30Khz" : v)}");
+        StopLive(); Abort(); W("ABOR:RFG:GLIS"); W("ABOR:RFG:TX"); if (Info.HasAux) W("ABOR:RFG:AUXT"); foreach (string k in Keys) if (s.TryGetValue(k, out var v)) W($"{k} {(k == "SOUR:RFG:BAND" && v == "F300" ? "F300khz" : k == "SOUR:RFG:BAND" && v == "F30" ? "F30Khz" : v)}");
         if (s.GetValueOrDefault("*LIST") == "ON") W("RFG:GLIS:DEF ON"); if (s.GetValueOrDefault("*TX") == "ON") W("INIT:RFG:TX"); if (s.GetValueOrDefault("*AUX") == "ON") W("INIT:RFG:AUXT"); RestoreAudio(s); Forget(); Error();
     }
 
@@ -297,8 +297,23 @@ public sealed partial class Cmu : IDisposable
     public static readonly IqFilter[] Filters = [new("NYQ", "F50K", 50e3, 200e3), new("NYQ", "F100k", 100e3, 400e3), new("NYQ", "F200k", 200e3, 1e6), new("NYQ", "F300k", 285.714e3, 2e6), new("NYQ", "F500k", 500e3, 2e6), new("NYQ", "F1M", 1e6, 2e6), new("NYQ", "F2M", 2e6, 4e6), new("NYQ", "F3M", 3e6, 10e6), new("NYQ", "F5M", 5e6, 10e6),
         new("GAUS", "F50K", 50e3, 400e3), new("GAUS", "F100k", 100e3, 800e3), new("GAUS", "F200k", 200e3, 2e6), new("GAUS", "F300k", 300e3, 4e6), new("GAUS", "F500k", 500e3, 4e6), new("GAUS", "F1M", 1e6, 4e6)];
     public IEnumerable<IqFilter> UsableFilters => Filters.Where(f => f.Bandwidth < 2.5e6 || Info.Has("U65"));
+    private (double Center, string Filter, string Level) _lastIq;
+    /// <summary>
+    /// The unit applies new settings when a record starts, and does not always wait until they are there (measured on 2026-12-31): with a narrow filter that was just selected, the first 10 ms still have the old level or
+    /// frequency, and after the step from below 10 MHz to above it the first record has an error of some kHz. Waiting before the record does not help; a short record that is thrown away does.
+    /// </summary>
+    private bool Unsettled(double center, IqFilter f)
+    {
+        var now = (center, f.Text, string.Join(' ', new[] { "LEV:MAX", "LEV:ATT", "INP" }.Select(k => _sent.GetValueOrDefault(k)))); var was = _lastIq; _lastIq = now; if (was.Filter == null) return true; bool filter = was.Filter != now.Text;
+        return filter && f.Bandwidth < 1.5e5 && (was.Level != now.Item3 || was.Center != center) || was.Center < LowRange.Edge && center >= LowRange.Edge;
+    }
     /// <returns>null = there was no trigger within about one second.</returns>
     public IqRecord? Record(double center, IqFilter f, int samples, int delay)
+    {
+        if (Unsettled(center, f)) { string? trigger = _sent.GetValueOrDefault("TRIG:SOUR"); if (trigger != null) Put("TRIG:SOUR", "IMM"); try { One(center, f, 64, 0); } finally { if (trigger != null) Put("TRIG:SOUR", trigger); } }
+        return One(center, f, samples, delay);
+    }
+    private IqRecord? One(double center, IqFilter f, int samples, int delay)
     {
         Put("RFAN:FREQ", center); Put("CONF:IQR:CONT:RMOD", "IQ"); Put("CONF:IQR:CONT:LFOR", "VOLT"); Put("CONF:IQR:CONT:FILT", f.Kind); Put(f.Kind == "NYQ" ? "CONF:IQR:CONT:NFIL" : "CONF:IQR:CONT:GFIL", f.Code); if (_sent.GetValueOrDefault("*IQF") != f.Text) { _sent["*IQF"] = f.Text; Check("I/Q recorder"); } Put("CONF:IQR:CONT:CLEN", samples); Put("CONF:IQR:CONT:TDEL", delay); int time = 12000 + samples / 8; double[] i = new double[samples], q = new double[samples];
         if (_adapter.Binary)
@@ -323,7 +338,7 @@ public sealed partial class Cmu : IDisposable
     /// <summary>The generator needs about 0.25 s after a change of the modulation before the signal is right.</summary>
     public void Modulate(GeneratorSettings g)
     {
-        string m = g.Modulation switch { Modulation.Ssb => "SSB", Modulation.Am => "AM", Modulation.Dsb => "DSB", Modulation.Fm => "FM", Modulation.FmStereo => "FMST", _ => "OFF" }; bool change = Put("SOUR:RFG:MOD", m); if (change) Forget("SOUR:RFG:TX:LEV", "SOUR:RFG:MOD:");
+        string m = g.Modulation switch { Modulation.Ssb => "SSB", Modulation.Am => "AM", Modulation.Dsb => "DSB", Modulation.Fm => "FM", Modulation.FmStereo => "FMST", _ => "OFF" }; bool change = Put("SOUR:RFG:MOD", m); /* with live FM another function group makes the signal */ if (change) Forget("SOUR:RFG:TX:LEV", "SOUR:RFG:MOD:");
         switch (g.Modulation)
         {
             case Modulation.Ssb: change |= Put("SOUR:RFG:MOD:AM:IND", 100); change |= Put("SOUR:RFG:MOD:SSB:FREQ", g.ModFrequency); break;

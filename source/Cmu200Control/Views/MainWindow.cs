@@ -157,7 +157,7 @@ public sealed partial class MainWindow : Window
     {
         if (Engine.State is LinkState.On or LinkState.Lost) return true; if (Engine.State == LinkState.Connecting) return false; SimDutChanged(); try
         {
-            var i = await Engine.Connect(Ui.Connection); ThisUnit.Serial = i.Serial; Ui.ExternalReference = i.ReferenceExternal; Ui.ReferenceHz = i.ReferenceFrequency; var app = Ui.Setup(); Ui.Generator = await Engine.Run(m => m.ReadGenerator(Ui.Generator, app)); Ui.Audio = await Engine.Run(m => m.ReadAudio(Ui.Audio)); Ui.AudioKnown = i.HasAudio; Ui.SecondKnown = i.HasAux; Ui.IqMissing = !i.HasIq; SaveSoon(); /* with RS-232 also that the unit has another speed now */ if (i.AudioProblem.Length > 0) Say(i.AudioProblem, true); await Engine.Run(m => m.Unit.ShowDisplay(Ui.ShowDisplay)); FitToUnit(); Changed(); RefreshAll(); Say($"Connected: {i.Model} {i.Serial}, firmware {i.Firmware}{(Engine.IsSimulator ? " (simulator)" : "")}. The settings of the generator were read from the unit."); return true;
+            var i = await Engine.Connect(Ui.Connection); ThisUnit.Serial = i.Serial; Ui.UseLow(); Ui.ExternalReference = i.ReferenceExternal; Ui.ReferenceHz = i.ReferenceFrequency; var app = Ui.Setup(); Ui.Generator = await Engine.Run(m => m.ReadGenerator(Ui.Generator, app)); Ui.Audio = await Engine.Run(m => m.ReadAudio(Ui.Audio)); Ui.AudioKnown = i.HasAudio; Ui.SecondKnown = i.HasAux; Ui.IqMissing = !i.HasIq; SaveSoon(); /* with RS-232 also that the unit has another speed now */ if (i.AudioProblem.Length > 0) Say(i.AudioProblem, true); await Engine.Run(m => m.Unit.ShowDisplay(Ui.ShowDisplay)); FitToUnit(); Changed(); RefreshAll(); Say($"Connected: {i.Model} {i.Serial}, firmware {i.Firmware}{(Engine.IsSimulator ? " (simulator)" : "")}. The settings of the generator were read from the unit."); return true;
         }
         catch (CmuException e) { Warn(this, "The CMU 200 could not be connected.\n\n" + e.Message); return false; }
     }
@@ -206,17 +206,19 @@ public sealed partial class MainWindow : Window
     /// <summary>The button at the top left: Run, or Stop as long as something is measured that can be stopped. It stays green: red looked like a fault.</summary>
     private void RunLook() { bool on = _running || _activity != null; _run.IsChecked = on; _run.Content = on ? "Stop" : "Run"; _run.Tag = on ? "\uE71A" : "\uE768"; _run.ToolTip = on ? "Stops the measurement (F5 or Esc)" : "Measures continuously what the open page shows (F5)"; _run.IsEnabled = Connected || on; _single.IsEnabled = Connected && _activity == null; }
     public ToggleButton RunButton => _run; private void RunOrStop() { if (_activity is { } a) { a.Stop(); RunLook(); } else Run(!_running); }
+    /// <summary>The time of the last spectrum in seconds; NaN = not known yet with these settings. It decides whether the progress is shown: the estimate of the time that is left changes too much for that.</summary>
+    private double _each = double.NaN; public int ProgressShown { get; private set; }
     private void SetProgress(double done, double left, string text = "")
     {
         if (double.IsNaN(done) || double.IsNaN(Progress) || done < Progress - .3) _progressFrom = _clock.ElapsedMilliseconds; (Progress, TimeLeft) = (done, left); if (double.IsNaN(done)) { _prog.Visibility = Visibility.Collapsed; return; } bool busy = _activity != null;
-        double spent = (_clock.ElapsedMilliseconds - _progressFrom) / 1e3; if (double.IsNaN(left) && done > .02) TimeLeft = left = spent / done * (1 - done); if (!busy && (!Running || !(spent + left > 1.5))) { if (!Running) _prog.Visibility = Visibility.Collapsed; return; } _progBar.Visibility = Visibility.Visible; _progBar.Value = done; _progWhat.Text = text.Length > 0 ? text : _job switch { Job.Response => "Frequency response", _ => "Sweep" }; bool known = !(double.IsNaN(left) || busy && spent < 1); string time = known ? Eng.Duration(Math.Ceiling(left)) : "", full = $"{100 * done:0} %{(known ? $"   •   {time} left" : "")}"; _progText.Text = _prog.ActualWidth is > 0 and < 150 && known ? time : full; _prog.ToolTip = $"{_progWhat.Text}: {full}"; _prog.Visibility = Visibility.Visible;
+        double spent = (_clock.ElapsedMilliseconds - _progressFrom) / 1e3; if (double.IsNaN(left) && done > .02) TimeLeft = left = spent / done * (1 - done); if (!busy && (!Running || !(_work.Job != Job.Spectrum ? spent + left > 1.5 : double.IsNaN(_each) ? spent > .7 && spent + left > 2.5 : _each > 2))) { if (!Running) _prog.Visibility = Visibility.Collapsed; return; } _progBar.Visibility = Visibility.Visible; _progBar.Value = done; _progWhat.Text = text.Length > 0 ? text : _job switch { Job.Response => "Frequency response", _ => "Sweep" }; bool known = !(double.IsNaN(left) || busy && spent < 1); string time = known ? Eng.Duration(Math.Ceiling(left)) : "", full = $"{100 * done:0} %{(known ? $"   •   {time} left" : "")}"; _progText.Text = _prog.ActualWidth is > 0 and < 150 && known ? time : full; _prog.ToolTip = $"{_progWhat.Text}: {full}"; if (_prog.Visibility != Visibility.Visible) ProgressShown++; _prog.Visibility = Visibility.Visible;
     }
     public void Run(bool on)
     {
         if (on && (!Connected || _activity != null)) { RunLook(); return; } _once = _one = false; SetRun(on); if (on) TakeWork(); bool swept = _work.Job == Job.Response; Engine.Loop(on ? Step : null); if (!on && swept) ApplyGenerator(); if (!on) AfterAudio(_work); RefreshCards(); Touch();
     }
     public void Single() { if (!Connected || _activity != null) return; if (Running) Run(false); TakeWork(); _once = _one = true; SetRun(true); Engine.Loop(Step); }
-    private void TakeWork() { _work = new(_job, Ui.Setup(true), Ui.PowerBurst); _speed.Reset(); }
+    private void TakeWork() { _work = new(_job, Ui.Setup(true), Ui.PowerBurst); _each = double.NaN; _speed.Reset(); }
     /// <summary>A setting of the measurement was changed: the next step uses it, a long sweep starts again.</summary>
     public void Changed() { TakeWork(); if (Running) Engine.Interrupt(); SaveSoon(); Touch(); RefreshCards(); }
     private void Step(Meters m, CancellationToken stop)
@@ -298,7 +300,7 @@ public sealed partial class MainWindow : Window
             switch (o)
             {
                 case Waits q: if (!Running || _activity != null) break; _waits = true; Progress = 0; _progBar.Value = 0; _progWhat.Text = q.What; _progWhat.ToolTip = null; _progText.Text = ""; _progBar.Visibility = Visibility.Collapsed; _prog.Visibility = Visibility.Visible; continue;
-                case Timed { Data: var d } q: Data.Add(d); Note(d.Level, d.State, Highest(d)); Came(); Took(q.Unit); SetProgress(double.NaN, double.NaN); break;
+                case Timed { Data: var d } q: Data.Add(d); Note(d.Level, d.State, Highest(d)); Came(); Took(q.Unit); _each = q.Unit / 1e3; if (_once || !(_each > 2) || !Running) SetProgress(double.NaN, double.NaN); else _progressFrom = _clock.ElapsedMilliseconds; /* the next spectrum also takes long: the bar stays, otherwise it would flicker */ break;
                 case SweepProgress q: if (!Running) break; if (q.Y != null) Data.Add(q); SetProgress(q.Done, q.Left, q.Stage.Length > 0 ? q.Stage : q.Parts > 1 ? $"Sweep {q.Part} of {q.Parts}" : "Sweep"); any |= q.Y != null; continue;
                 case Prepared q: var d0 = q.Data; Note(d0.Level, d0.State, Mean(d0.Record)); Came(); _speed.Took("unit", q.Unit, _cameAt); if (q.Result.IsCompletedSuccessfully) Took(q.Result.Result); if (!Data.Add(q.Result.IsCompletedSuccessfully ? q.Result.Result : new SignalResult(d0, Ui), _one || !Ui.OnlySignals, Running || Data.Memory.Chosen == null)) continue; break;
                 case PowerReading d: Data.Add(d); Note(d.Level, d.State, AtInput(d.Dbm, Ui.Power.Frequency)); Came(); break;
@@ -364,7 +366,7 @@ public sealed partial class MainWindow : Window
     /// <summary>Gives the unit the settings of the generator.</summary>
     public async void ApplyGenerator()
     {
-        TakeWork(); SaveSoon(); GeneratorLook(); GeneratorCard.Refresh(); Generator2Card.Refresh(); InputCard.Refresh(); foreach (var v in _views) if (v is GeneratorPage or Generator2Page) v.Refresh(); Touch(); if (!Connected) return; _genWant++; if (_genBusy) return; _genBusy = true; try { while (_genDone != _genWant) { _genDone = _genWant; var s = Ui.Setup(); await Engine.Run(m => m.Generate(s)); } } catch (CmuException e) { _genDone = _genWant; Say(e.Message, true); } finally { _genBusy = false; }
+        TakeWork(); SaveSoon(); GeneratorLook(); GeneratorCard.Refresh(); Generator2Card.Refresh(); InputCard.Refresh(); OutputsCard.Refresh(); foreach (var v in _views) if (v is GeneratorPage or Generator2Page) v.Refresh(); Touch(); if (!Connected) return; _genWant++; if (_genBusy) return; _genBusy = true; try { while (_genDone != _genWant) { _genDone = _genWant; var s = Ui.Setup(); await Engine.Run(m => m.Generate(s)); } } catch (CmuException e) { _genDone = _genWant; Say(e.Message, true); } finally { _genBusy = false; }
     }
     // ================================================================== audio outputs
     private bool _afBusy, _followNew; private int _afWant, _afDone; private long _followAt;

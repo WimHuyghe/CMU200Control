@@ -37,7 +37,7 @@ public sealed partial class Cmu
     /// <summary>Stops the audio measurements. The outputs stay on, unless <paramref name="outputs"/> is given.</summary>
     private void AbortAudio(bool outputs = false)
     {
-        if (_af == null) return; if (_afMeasured) for (int n = 0; n < 2; n++) { WA("ABOR:AFAN:" + Circuit[n]); WA("ABOR:MULT:" + Channel[n]); WA("ABOR:THD:" + Channel[n]); } _afMeasured = false; if (outputs) for (int n = 0; n < 2; n++) { WA("ABOR:AFG:" + Circuit[n]); _toneOn[n] = false; }
+        if (_af == null) return; if (_afMeasured) for (int n = 0; n < 2; n++) { WA("ABOR:AFAN:" + Circuit[n]); WA("ABOR:MULT:" + Channel[n]); WA("ABOR:THD:" + Channel[n]); } _afMeasured = false; LiveAgain(); if (outputs) for (int n = 0; n < 2; n++) { WA("ABOR:AFG:" + Circuit[n]); _toneOn[n] = false; }
     }
     public bool AudioRunning(int n) => QA($"FETC:AFG:{Circuit[n]}:STAT?").StartsWith("RUN");
     /// <summary>What an output of the unit is set to now.</summary>
@@ -50,7 +50,7 @@ public sealed partial class Cmu
     public bool AudioOut(int n, bool on, bool dc, double hz, double volts)
     {
         string k = $"SOUR:AFG:{Circuit[n]}:", mode = dc ? "DC" : "AC"; if (!on && _toneOn[n] != false) { WA("ABOR:AFG:" + Circuit[n]); _toneOn[n] = false; } if (_sent.GetValueOrDefault("A:" + k + "SMOD") != mode) { PutA(k + "LEV", 0); PutA(k + "SMOD", mode); }
-        bool change = false; if (!dc) change |= PutA(k + "FREQ", Math.Clamp(hz, AudioLow, AudioHigh)); change |= PutA(k + "LEV", Math.Round(Math.Clamp(volts, 0, AudioMaxVolts), 6)); if (change && Error() is { } e) throw new CmuException($"{(n == 0 ? "AF OUT" : "AUX 2")}: {e}"); if (on && _toneOn[n] != true) { WA("INIT:AFG:" + Circuit[n]); _toneOn[n] = change = true; } return on && change;
+        bool change = false; if (!dc) change |= PutA(k + "FREQ", Math.Clamp(hz, AudioLow, AudioHigh)); change |= PutA(k + "LEV", Math.Round(Math.Clamp(volts, 0, AudioMaxVolts), 6)); if (change && Error() is { } e) throw new CmuException($"{(n == 0 ? "AF OUT" : "AUX 2")}: {e}"); if (on && _toneOn[n] != true) { WA("INIT:AFG:" + Circuit[n]); _toneOn[n] = change = true; } if (change) LiveAgain(); return on && change;
     }
     private void Filter(string key, AudioInput s) { var f = AudioFilters.Of(s.Filter); if (s.Dc && !f.WithDc) f = AudioFilters.Of(17); PutA(key + (s.Dc ? "BPAS:DCC" : "BPAS:ACC"), $"BP{f.Number:00}"); PutA(key + "WEIG", s.Weighting); }
     /// <summary>The settings of an analyzer. <paramref name="tone"/> is taken away for the distortion.</summary>
@@ -58,21 +58,23 @@ public sealed partial class Cmu
     {
         string k = $"CONF:AFAN:{Circuit[n]}:", l = $"SENS:AFL:{Circuit[n]}:"; if (!s.AutoLevel) PutA(l + "MAX", s.Level); PutA(l + "MODE", s.AutoLevel ? "AUT" : "MAN"); PutA(k + "CONT:REP", "SING,NONE,NONE"); PutA(k + "CONT:COUP", s.Dc ? "DC" : "AC"); Filter(k + "FILT:", s); PutA(k + "CONT:DIST", Math.Clamp(tone, 20, 21000)); PutA(k + "FILT:VBP:CFR", Math.Clamp(center, 20, 21000)); PutA(k + "FILT:VBP:BWID", Math.Clamp(width, 10, 1000)); PutA(k + "MTR", known ? $"EXPF,{N(Math.Clamp(tone, 20, 20000))}" : $"LOWF,{N(Math.Clamp(s.Lowest, 10, 20000))}" /* the unit refuses more than 20 kHz here */);
     }
+    /// <summary>AUX 1 modulates the generator: a measurement there would take the sound away from it.</summary>
+    private static AudioValues Taken => new(double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN); private void NotTaken(int n) { if (n == 1 && LiveOn) throw new CmuException("AUX 1 modulates the generator now (FM from AUX 1). Stop generator 1 to measure here."); }
     /// <summary>One reading. Firmware 5.21 gives eight values, without the total harmonic distortion that the manual names as the ninth; without a signal its frequency makes no sense.</summary>
     public AudioValues ReadAudio(int n)
     {
-        _afMeasured = true; var v = Numbers(QA($"READ:AFAN:{Circuit[n]}?", 12000)); if (v.Length < 8) { Check("Audio analyzer"); throw new CmuException("The audio analyzer gave no values."); } return new(v[0], v[1], v[2], v[3], v[4], v[5], v[6] >= 8 ? v[6] : double.NaN, v[7], v.Length > 8 ? v[8] : double.NaN);
+        if (n == 1 && LiveOn) return Taken; _afMeasured = true; var v = Numbers(QA($"READ:AFAN:{Circuit[n]}?", 12000)); if (v.Length < 8) { Check("Audio analyzer"); throw new CmuException("The audio analyzer gave no values."); } return new(v[0], v[1], v[2], v[3], v[4], v[5], v[6] >= 8 ? v[6] : double.NaN, v[7], v.Length > 8 ? v[8] : double.NaN);
     }
     /// <summary>Up to 20 tones at the same time: the levels in dB from 1 V, so that it is known whether anything arrives. The single tone of this output is switched off by it.</summary>
     public double[] ReadTones(int n, AudioChannel c)
     {
-        string k = $"CONF:MULT:{Channel[n]}:"; bool change = false; PutA(k + "CONT:REP", "SING,NONE,NONE"); PutA(k + "COUP", c.In.Dc ? "DC" : "AC"); Filter(k + "FILT:", c.In); change |= PutA(k + "AFGL", c.Lead); change |= PutA(k + "RLEV", 1); change |= PutA(k + "RMOD", "RLEV"); change |= PutA(k + "TDEF:MODE", c.SameLevel ? "TLEV" : "SEP"); if (c.SameLevel) change |= PutA(k + "TDEF:TLEV", c.TotalLevel);
+        NotTaken(n); string k = $"CONF:MULT:{Channel[n]}:"; bool change = false; PutA(k + "CONT:REP", "SING,NONE,NONE"); PutA(k + "COUP", c.In.Dc ? "DC" : "AC"); Filter(k + "FILT:", c.In); change |= PutA(k + "AFGL", c.Lead); change |= PutA(k + "RLEV", 1); change |= PutA(k + "RMOD", "RLEV"); change |= PutA(k + "TDEF:MODE", c.SameLevel ? "TLEV" : "SEP"); if (c.SameLevel) change |= PutA(k + "TDEF:TLEV", c.TotalLevel);
         for (int i = 0; i < 20; i++) { var t = c.Tones[i]; change |= PutA($"{k}TDEF:TONE{i + 1}", $"{N(t.Frequency)},{N(t.Level)},{(t.On ? "ON" : "OFF")}"); } if (change && Error() is { } e) throw new CmuException("Multitone: " + e); _afMeasured = true; _toneOn[n] = false; var v = Numbers(QA($"READ:ARR:MULT:{Channel[n]}?", 12000)); if (v.Length < 20) { Check("Multitone"); throw new CmuException("The multitone measurement gave no values."); } for (int i = 0; i < 20; i++) if (!c.Tones[i].On) v[i] = double.NaN; return v;
     }
     /// <summary>The harmonics 2 to 9 of a tone in dB from the tone, and the total distortion in dB. The unit only gives these ratios, also when no tone arrives: measure the tone first.</summary>
     public (double[] Db, double Thd) ReadHarmonics(int n, AudioChannel c)
     {
-        string k = $"CONF:THD:{Channel[n]}:"; bool change = false; PutA(k + "CONT:REP", "SING,NONE,NONE"); PutA(k + "COUP", c.In.Dc ? "DC" : "AC"); Filter(k + "FILT:", c.In); change |= PutA(k + "TDEF", $"{N(c.HarmonicFrequency)},{N(c.HarmonicLevel)}"); for (int i = 0; i < 8; i++) change |= PutA($"{k}HARM{i + 2}", c.Harmonics[i] ? "ON" : "OFF"); if (change && Error() is { } e) throw new CmuException("Harmonics: " + e);
+        NotTaken(n); string k = $"CONF:THD:{Channel[n]}:"; bool change = false; PutA(k + "CONT:REP", "SING,NONE,NONE"); PutA(k + "COUP", c.In.Dc ? "DC" : "AC"); Filter(k + "FILT:", c.In); change |= PutA(k + "TDEF", $"{N(c.HarmonicFrequency)},{N(c.HarmonicLevel)}"); for (int i = 0; i < 8; i++) change |= PutA($"{k}HARM{i + 2}", c.Harmonics[i] ? "ON" : "OFF"); if (change && Error() is { } e) throw new CmuException("Harmonics: " + e);
         _afMeasured = true; _toneOn[n] = false; var v = Numbers(QA($"READ:ARR:THD:{Channel[n]}?", 12000)); if (v.Length < 8) { Check("Harmonics"); throw new CmuException("The distortion measurement gave no values."); } for (int i = 0; i < 8; i++) if (!c.Harmonics[i]) v[i] = double.NaN; return (v[..8], D(QA($"FETC:THD:{Channel[n]}:THD?").Split(',')[0]));
     }
 }

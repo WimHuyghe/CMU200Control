@@ -22,6 +22,21 @@ public enum FixtureKind { Series, Shunt }
 /// <summary>Calculations on frequency responses (dB against Hz) and level sweeps.</summary>
 public static class ResponseAnalysis
 {
+    /// <summary>The level of the unit has a step at these frequencies: up to there one value, just above it another one, 1.4 to 1.6 dB apart (measured from RF 3 OUT to RF 2).</summary>
+    public static readonly double[] Steps = [1.2e9, 2.2e9];
+    /// <summary>A reference between its points. Where the unit has a step between two points, each side gets its own value; a straight line would be up to 1.5 dB wrong there.</summary>
+    public static double Between(double[] x, double[] y, double f)
+    {
+        double v = SpectrumAnalysis.Interpolate(x, y, f); int i = double.IsNaN(v) ? 0 : SpectrumAnalysis.Index(x, f); if (i <= 0 || i >= x.Length || x[i] == f) return v; double at = Steps.FirstOrDefault(q => x[i - 1] <= q && q < x[i]); if (at == 0) return v;
+        double Slope(int a) => a >= 1 && a < x.Length ? (y[a] - y[a - 1]) / (x[a] - x[a - 1]) : double.NaN; var near = new[] { Slope(i - 1), Slope(i + 1) }.Where(q => !double.IsNaN(q)).ToArray(); if (near.Length == 0) return v; double slope = near.Average(), step = y[i] - y[i - 1] - slope * (x[i] - x[i - 1]);
+        return double.IsNaN(step) || Math.Abs(step) < .5 ? v : y[i - 1] + slope * (f - x[i - 1]) + (f > at ? step : 0);
+    }
+    /// <summary>Single points of a reference that are different from both of their neighbors, while these agree with each other. A direct connection does not do that, so they are measured again. Empty when there are many: then it is noise.</summary>
+    public static int[] Odd(double[] y) { var l = Enumerable.Range(1, Math.Max(0, y.Length - 2)).Where(i => Math.Abs(y[i - 1] - y[i + 1]) < .25 && Math.Abs(y[i] - (y[i - 1] + y[i + 1]) / 2) > .25).ToArray(); return l.Length > Math.Max(3, y.Length / 20) ? [] : l; }
+    /// <summary>Takes the second value of an odd point when it fits better between its neighbors; a point that really is different keeps its value. Returns how many points changed.</summary>
+    public static int Mend(double[] y, int[] odd, double[] again) { int n = 0; for (int k = 0; k < Math.Min(odd.Length, again.Length); k++) { int i = odd[k]; double m = (y[i - 1] + y[i + 1]) / 2; if (Math.Abs(again[k] - m) < Math.Abs(y[i] - m) - .1) { y[i] = again[k]; n++; } } return n; }
+    /// <summary>Behind a mixer: the receiver is so close to the oscillator, or to one of its first harmonics, that it reads this instead of the signal.</summary>
+    public static bool OnOscillator(double receiver, double oscillator, double bandwidth) { if (!(oscillator > 0)) return false; double n = Math.Round(receiver / oscillator); return n is >= 1 and <= 10 && Math.Abs(receiver - n * oscillator) <= 3 * bandwidth + 2e-5 * receiver; }
     /// <summary>
     /// The largest difference in dB between two curves of the same connection (level against the generator) that were measured at two generator levels; 0 = they belong together. They do not when several points differ more
     /// than 2 dB: then something else was connected. Points with very little signal do not count, because there the noise makes the difference, and
@@ -66,6 +81,15 @@ public static class ResponseAnalysis
     // ------------------------------------------------------------------ reflection
     public static double Vswr(double returnLoss) { double g = Math.Min(.99999, Math.Pow(10, -Math.Max(0, returnLoss) / 20)); return (1 + g) / (1 - g); }
     public static double MismatchLoss(double returnLoss) { double g = Math.Pow(10, -Math.Max(0, returnLoss) / 10); return g >= .999999 ? 60 : -10 * Math.Log10(1 - g); }
+    /// <summary>The best match in a curve of the return loss and the band around it, as far as the bridge can tell. Where a return loss is not at least 6 dB below the directivity, the error of the bridge can cancel the reflection of the device:
+    /// only the lowest possible value is certain there, so that value counts. <paramref name="directivity"/> is NaN where it is not known.</summary>
+    public static MatchResult? Match(double[] loss, double[] directivity, double limit)
+    {
+        int n = loss.Length, b = -1; double most = double.NegativeInfinity; bool least = false; for (int i = 0; i < n; i++) { if (double.IsNaN(loss[i])) continue; bool sure = !(loss[i] > directivity[i] - 6); double v = sure ? loss[i] : -20 * Math.Log10(Math.Pow(10, -loss[i] / 20) + Math.Pow(10, -directivity[i] / 20)); if (v > most) (most, b, least) = (v, i, !sure); } if (b < 0) return null;
+        int lo = b, hi = b; while (lo > 0 && loss[lo - 1] >= limit) lo--; while (hi < n - 1 && loss[hi + 1] >= limit) hi++; bool Poor(int i) => i >= 0 && i < n && directivity[i] < limit + 6;
+        int from = -1, to = -1; for (int i = 0; i < n; i++) { if (!(directivity[i] >= 20)) continue; int j = i; while (j < n - 1 && directivity[j + 1] >= 20) j++; if (from < 0 || j - i > to - from) (from, to) = (i, j); i = j; }
+        return new(b, most, least, most >= limit, lo, hi, Poor(lo - 1), Poor(hi + 1), from, to);
+    }
     /// <summary>Largest error of a return loss measurement in dB when the bridge has this directivity.</summary>
     public static double DirectivityError(double returnLoss, double directivity) => 20 * Math.Log10(1 + Math.Pow(10, (returnLoss - directivity) / 20));
 
@@ -104,7 +128,16 @@ public sealed class CircuitModel(string name, string drawing, string[] names, st
     private static double[] Grid(double a, double b, int n) => [.. Enumerable.Range(0, n).Select(i => a * Math.Pow(b / a, (double)i / (n - 1)))];
     private static IEnumerable<double[]> Resonances(double[] f, double[] m) { int hi = SpectrumAnalysis.MaxIndex(m), lo = 0; for (int i = 1; i < m.Length; i++) if (m[i] < m[lo]) lo = i; foreach (int k in new[] { hi, lo }) foreach (double x in Grid(1, 1e5, 7)) foreach (double r in Grid(.1, 1e5, 5)) yield return [r, x / (W * f[k]), 1 / (W * f[k] * x)]; }
 
-    public sealed record Result(CircuitModel Model, double[] P, double[] Error, double Rms) { public Cx Z(double f) => Model.Z(P, f); }
+    public sealed record Result(CircuitModel Model, double[] P, double[] Error, double Rms)
+    {
+        public Cx Z(double f) => Model.Z(P, f); /// <summary>Connections that were opened and closed again never have exactly the same loss (measured with a cable: up to 0.02 dB).</summary>
+        public const double Connections = .02;
+        /// <summary>The uncertainty with that of the connections: without it a piece of wire would be "87 mΩ ± 5 %".</summary>
+        public Result Honest(double[] f, double[] db, FixtureKind k)
+        {
+            Result?[] l = [.. new[] { -Connections, Connections }.AsParallel().AsOrdered().Select(d => Model.Fit(f, [.. db.Select(v => v + d)], k))]; return this with { Error = [.. Error.Select((e, i) => { double w = l.Max(r => r == null ? 0 : Math.Abs(r.P[i] - P[i])); return double.IsNaN(e) ? e : Math.Sqrt(e * e + w * w); })] };
+        }
+    }
     /// <summary>Finds the parameters that give the measured loss (dB) with the smallest squared error; a parameter keeps its sign (it is fitted as a logarithm).</summary>
     public Result? Fit(double[] f, double[] db, FixtureKind k)
     {
@@ -124,3 +157,8 @@ public sealed class CircuitModel(string name, string drawing, string[] names, st
     }
     private static double[][]? Invert(double[][] a) { int n = a.Length; if (n == 0) return null; var m = a.Select((v, i) => v.Concat(Enumerable.Range(0, n).Select(j => i == j ? 1.0 : 0)).ToArray()).ToArray(); for (int i = 0; i < n; i++) { int p = i; for (int k = i + 1; k < n; k++) if (Math.Abs(m[k][i]) > Math.Abs(m[p][i])) p = k; if (Math.Abs(m[p][i]) < 1e-300) return null; (m[i], m[p]) = (m[p], m[i]); double d = m[i][i]; for (int j = 0; j < 2 * n; j++) m[i][j] /= d; for (int k = 0; k < n; k++) if (k != i) { double q = m[k][i]; if (q != 0) for (int j = 0; j < 2 * n; j++) m[k][j] -= q * m[i][j]; } } return [.. m.Select(v => v[n..])]; }
 }
+/// <summary>The best match in a curve.</summary>
+/// <param name="Best">Index of the best point.</param><param name="Value">Its return loss in dB.</param><param name="AtLeast">The match is as good as the bridge can show: the real value is this one or better.</param><param name="Reaches">The best point reaches the limit.</param>
+/// <param name="Low">First point of the band around it.</param><param name="High">Last point of the band.</param><param name="PoorBelow">The bridge, not the device, can be the reason that the band ends at its lower side.</param><param name="PoorAbove">The same for the upper side.</param>
+/// <param name="From">First point of the widest range where the directivity is at least 20 dB; −1 = nowhere, or not known.</param><param name="To">Last point of that range.</param>
+public sealed record MatchResult(int Best, double Value, bool AtLeast, bool Reaches, int Low, int High, bool PoorBelow, bool PoorAbove, int From, int To);

@@ -19,7 +19,7 @@
     <AssemblyName>Cmu200Control</AssemblyName>
     <!-- calculations with loops are compiled at full speed the first time: the first records are not slower than the others -->
     <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
-    <Version>1.15.0</Version>
+    <Version>1.17.0</Version>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <Product>CMU 200 Control</Product>
     <Description>Spectrum analyzer, power meter, signal generator and frequency response analyzer with the R&amp;S CMU 200</Description>

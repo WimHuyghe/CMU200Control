@@ -59,7 +59,7 @@ public sealed class OutputsCard : SideCard
     }
     public override void Refresh()
     {
-        _f.Refresh(); bool any = false; var tip = new List<string>(); for (int n = 0; n < 2; n++) { var o = Ui.Audio.Ch[n].Out; string t = !o.On ? "" : o.Source == AudioSource.Follow ? Following.Now(W, o) : Routing.Output(o); any |= o.On; _now[n].Text = t; _now[n].Visibility = t.Length > 0 ? Visibility.Visible : Visibility.Collapsed; _now[n].SetResourceReference(TextBlock.ForegroundProperty, o is { On: true, Source: AudioSource.Follow } && double.IsNaN(W.Followed(o)) ? "WarningBrush" : "TextSecondary"); tip.Add($"{AudioPage.OutNames[n]}: {(o.On ? t : "off")}"); }
+        _f.Refresh(); bool any = false; var tip = new List<string>(); for (int n = 0; n < 2; n++) { var o = Ui.Audio.Ch[n].Out; bool silent = n == 0 && o.On && Ui.Generator is { On: true, IsLive: true }; string t = !o.On ? "" : silent ? "Silent while generator 1 makes FM from AUX 1" : o.Source == AudioSource.Follow ? Following.Now(W, o) : Routing.Output(o); any |= o.On; _now[n].Text = t; _now[n].Visibility = t.Length > 0 ? Visibility.Visible : Visibility.Collapsed; _now[n].SetResourceReference(TextBlock.ForegroundProperty, silent || o is { On: true, Source: AudioSource.Follow } && double.IsNaN(W.Followed(o)) ? "WarningBrush" : "TextSecondary"); tip.Add($"{AudioPage.OutNames[n]}: {(o.On ? t : "off")}"); }
         Mini("AF", any && W.Connected ? "OnBrush" : "TextDimmed", "Audio outputs\n" + string.Join("\n", tip));
     }
 }

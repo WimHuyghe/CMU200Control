@@ -13,18 +13,20 @@ namespace Cmu200.App.Controls;
 /// The persistence behind the curves of a plot: the color tells how often a level occurs. It is drawn as one smooth picture; levels that hardly ever occur fade into the background instead of ending at a hard edge.
 /// </summary>
 /// <param name="map">Gives the picture for the smallest detail (in dB) that the screen can show.</param><param name="offset">Difference between the unit of the axis and dBm.</param>
-internal sealed class DensityLayer(Func<double, PersistenceMap?> map, string colors, double offset) : IPlottable
+/// <summary>The last picture of a persistence, so that it is made only once.</summary>
+internal sealed class DensityPicture { public PersistenceMap? Made; public string With = ""; public SKImage? Image; }
+internal sealed class DensityLayer(Func<double, PersistenceMap?> map, string colors, double offset, DensityPicture? keep = null) : IPlottable
 {
     public bool IsVisible { get; set; } = true; public IAxes Axes { get; set; } = new Axes(); public IEnumerable<LegendItem> LegendItems => []; public AxisLimits GetAxisLimits() => AxisLimits.NoLimits;
-    private static PersistenceMap? _made; private static string _with = ""; private static SKImage? _image;
+    private static readonly DensityPicture Common = new(); private readonly DensityPicture _k = keep ?? Common;
 
     public void Render(RenderPack rp)
     {
         double dot = 1 / Math.Max(1e-9, Math.Abs(Axes.GetPixelY(1) - Axes.GetPixelY(0))), least = Math.Pow(1.25, Math.Ceiling(Math.Log(Math.Max(1e-3, .9 * dot * rp.Plot.ScaleFactor), 1.25))); if (map(least) is not { } m) return;
-        if (!ReferenceEquals(m, _made) || _with != colors || _image == null) { _image?.Dispose(); (_image, _made, _with) = (Picture(m, colors), m, colors); }
+        if (!ReferenceEquals(m, _k.Made) || _k.With != colors || _k.Image == null) { _k.Image?.Dispose(); (_k.Image, _k.Made, _k.With) = (Picture(m, colors), m, colors); }
         float x0 = Axes.GetPixelX(m.X - m.Pitch / 2), x1 = Axes.GetPixelX(m.X + (m.Columns - .5) * m.Pitch), y0 = Axes.GetPixelY(m.Bottom + offset - m.Step / 2), y1 = Axes.GetPixelY(m.Bottom + offset + (m.Rows - .5) * m.Step); if (!(x1 > x0) || !(y0 > y1)) return;
         bool smaller = m.Columns > 1.5 * (x1 - x0) || m.Rows > 1.5 * (y0 - y1); rp.Canvas.Save(); rp.Canvas.ClipRect(new SKRect(rp.DataRect.Left, rp.DataRect.Top, rp.DataRect.Right, rp.DataRect.Bottom)); using var paint = new SKPaint();
-        rp.Canvas.DrawImage(_image, new SKRect(0, 0, m.Columns, m.Rows), new SKRect(x0, y1, x1, y0), smaller ? new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear) : new SKSamplingOptions(SKFilterMode.Linear), paint); rp.Canvas.Restore();
+        rp.Canvas.DrawImage(_k.Image, new SKRect(0, 0, m.Columns, m.Rows), new SKRect(x0, y1, x1, y0), smaller ? new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear) : new SKSamplingOptions(SKFilterMode.Linear), paint); rp.Canvas.Restore();
     }
     /// <summary>The colors, with the highest level in the first row. The lowest part of the scale becomes transparent.</summary>
     private static SKImage Picture(PersistenceMap m, string colors)

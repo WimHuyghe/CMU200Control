@@ -18,7 +18,7 @@ public sealed record ReportValues(IReadOnlyList<(string Caption, string Value, s
 /// <summary>A plot. It is drawn with lines and texts, or as a picture when it has very many points. <paramref name="Height"/>: part of the width.</summary>
 public sealed record ReportPlot(string Title, string Sub, Action<SKCanvas, float, float> Draw, bool AsPicture = false, double Height = .56, double Width = 1) : ReportItem;
 /// <summary>A table. The colors are those of the rows, the marks a color in front of a row; both can be left out.</summary>
-public sealed record ReportTable(string Title, IReadOnlyList<string> Head, IReadOnlyList<string[]> Rows, IReadOnlyList<string>? Colors = null, IReadOnlyList<string>? Marks = null) : ReportItem;
+public sealed record ReportTable(string Title, IReadOnlyList<string> Head, IReadOnlyList<string[]> Rows, IReadOnlyList<string>? Colors = null, IReadOnlyList<string>? Marks = null, int Most = ReportPdf.MostRows) : ReportItem;
 /// <summary>Settings: groups with a name and lines with a value, in columns beside each other.</summary>
 public sealed record ReportSettings(IReadOnlyList<(string Group, IReadOnlyList<(string Name, string Value)> Lines)> Groups) : ReportItem;
 
@@ -105,7 +105,7 @@ public sealed class ReportPdf : IDisposable
     private static float[] Share(float[] want, float room) { float sum = want.Sum(); if (sum <= room) return want; float lo = 0, hi = want.Max(); for (int k = 0; k < 40; k++) { float m = (lo + hi) / 2; if (want.Sum(v => Math.Min(v, m)) > room) hi = m; else lo = m; } return [.. want.Select(v => Math.Min(v, lo))]; }
     private void Table(ReportTable t)
     {
-        if (t.Head.Count == 0 || t.Rows.Count == 0) return; float size = t.Head.Count > 8 ? 7 : 8, step = size + 3.2f, pad = 7, off = t.Marks != null && t.Marks.Any(m => m.Length > 0) ? 10 : 0; using var f = new SKFont(Normal, size); using var b = new SKFont(Bold, size); using var shade = new SKPaint { Color = Shade }; using var line = new SKPaint { Color = Line, StrokeWidth = .5f }; int n = t.Head.Count; var rows = t.Rows.Take(MostRows).ToList();
+        if (t.Head.Count == 0 || t.Rows.Count == 0) return; float size = t.Head.Count > 8 ? 7 : 8, step = size + 3.2f, pad = 7, off = t.Marks != null && t.Marks.Any(m => m.Length > 0) ? 10 : 0; using var f = new SKFont(Normal, size); using var b = new SKFont(Bold, size); using var shade = new SKPaint { Color = Shade }; using var line = new SKPaint { Color = Line, StrokeWidth = .5f }; int n = t.Head.Count; var rows = t.Rows.Take(t.Most).ToList();
         var width = Share([.. Enumerable.Range(0, n).Select(c => pad + 1 + Math.Max(t.Head[c].Split('\n').Max(s => Long(s, b)), rows.Max(r => c < r.Length ? r[c].Split('\n').Max(s => Long(s, f)) : 0)))], Width - off - 4); float x0 = Left + 4 + off; float High(List<string>[] cells) => cells.Max(c => c.Count) * step + 3;
         void Line_(List<string>[] cells, SKFont font, SKColor color) { float x = x0; for (int c = 0; c < cells.Length; c++) { for (int k = 0; k < cells[c].Count; k++) Text(cells[c][k], x, _y + size + 1 + k * step, font, color); x += width[c]; } }
         List<string>[] head = [.. t.Head.Select((s, c) => Wrap(s, b, width[c] - pad))]; void Head_() { float h = High(head); _c.DrawRect(Left, _y, Width, h, shade); Line_(head, b, Ink); _y += h; } Caption(t.Title, "", High(head) + 3 * step); Head_();
@@ -113,7 +113,7 @@ public sealed class ReportPdf : IDisposable
         {
             List<string>[] cells = [.. Enumerable.Range(0, n).Select(c => Wrap(c < rows[r].Length ? rows[r][c] : "", f, width[c] - pad))]; float h = High(cells); if (_y + h > End) { New(); Head_(); } if (off > 0 && t.Marks![r].Length > 0) { using var m = new SKPaint { Color = Of(t.Marks[r], Gray), IsAntialias = true }; _c.DrawRoundRect(Left + 3, _y + 2.5f, 6, size - 1, 1.5f, 1.5f, m); } Line_(cells, f, t.Colors != null && r < t.Colors.Count ? Of(t.Colors[r], Ink) : Ink); _y += h; _c.DrawLine(Left, _y, _w - Left, _y, line);
         }
-        if (t.Rows.Count > MostRows) { _y += 11; Text($"and {t.Rows.Count - MostRows} more rows: the CSV file of the program has them all", Left, _y, f, Gray); } _y += 12;
+        if (t.Rows.Count > t.Most) { _y += 11; Text($"and {t.Rows.Count - t.Most} more rows: the CSV file of the program has them all", Left, _y, f, Gray); } _y += 12;
     }
     private void Settings(ReportSettings s)
     {

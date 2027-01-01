@@ -33,16 +33,19 @@ Makes a general RF laboratory of the Rohde &amp; Schwarz CMU 200: spectrum analy
   - [Save and play](#recordings)
 - [Signal](#signal)
   - [Look back at the records](#records)
+  - [Listen to a record](#sound)
   - [Analysis: tell what you know](#analysis)
   - [Digital modulation](#digital)
 - [Power](#power)
   - [Trigger](#trigger)
 - [Response](#response)
+  - [Several levels in one plot](#levels)
   - [Does it drift? Several sweeps together](#sweeps)
   - [Is the calibration good?](#direct)
 - [Audio](#audio)
   - [What the audio outputs can give](#afout)
 - [Generator](#generator)
+  - [Your own sound on the air: FM from AUX 1](#livefm)
   - [Generator 2](#generator2)
 - [Unit](#unit)
   - [Which functions need an option](#options)
@@ -55,6 +58,8 @@ Makes a general RF laboratory of the Rohde &amp; Schwarz CMU 200: spectrum analy
   - [Example: a filter](#filterw)
   - [A device with a noise source](#noise)
   - [Amplifier: gain and phase in one moment](#ampm)
+  - [Radios: transceiver, broadcast receiver, selectivity](#radio)
+  - [Oscillators: phase noise and stability](#osc)
   - [More examples](#others)
 - [Examples, step by step](#examples)
   - [Test a handheld radio (5 W, 145 MHz)](#ex-radio)
@@ -72,11 +77,14 @@ Makes a general RF laboratory of the Rohde &amp; Schwarz CMU 200: spectrum analy
   - [Sensitivity of an FM receiver (option B41)](#ex-receiver)
   - [An audio amplifier (option B41)](#ex-audio)
 - [Calibration](#cal)
+  - [Below 10 MHz, for your own unit](#callow)
+  - [Calibrations in the unit](#calunit)
 - [Stored curves and setups](#curves)
 - [PDF report](#report)
 - [Reference: every box, button and menu](#reference)
 - [Data sheet summary](#data)
   - [Measured on one unit](#measured)
+  - [Checked with real devices](#devices)
 - [Problems and solutions](#trouble)
 - [Keys](#keys)
 - [Do you like this application?](#donation)
@@ -279,7 +287,7 @@ The spectrum analyzer in the unit starts at 10 MHz, but its receiver works down 
 
 ![The mains side of a power supply from 150 kHz to 30 MHz, with the limits of class B](img/27_low.png)
 
-- The maker does not specify this range. The correction was measured on one unit: there the levels were within about 0.5 dB. Your unit can differ more, mostly below 500 kHz.
+- The maker does not specify this range. The correction was measured on one unit: there the levels were within about 0.5 dB. Your unit can differ more, mostly below 500 kHz: measure it once, in 10 seconds and without cables, in the window [Calibration](#callow).
 - There is **no filter in front of the receiver**: a strong station can disturb the others. Use an attenuator or a filter, and [Check the lines](#clean).
 - 100 kHz to 10 MHz takes about 0.3 s with a resolution of 30 kHz, and 1.4 s with 1 kHz. Above 10 MHz nothing is slower than before.
 - Up to 30 MHz the list Resolution also has **9 kHz**, the filter for conducted emission.
@@ -322,7 +330,7 @@ The color shows how often each level occurs, like the intensity grading of an os
 | Peaks | The highest peaks with their distance to the highest one; **At most** sets how many, 1 to 200. In the plot the texts are vertical, so peaks beside each other all have one. A broad signal with ripple on its top, such as FM, is one peak at its center as long as the ripple is smaller than **Above valleys** (12 to 15 dB for FM). The remark tells which lines the receiver may have made itself; **Check the lines** finds out, see [below](#clean). |
 | Channel power | The power in a channel, and in the channels beside it. |
 | Bandwidth | The band with 99 % of the power, and the width at −26 dB. |
-| Harmonics | Measures each harmonic with a narrow span; gives the total distortion. While it measures the button is green, with the time that is left. A check mark shows the results in the spectrum with orange arrows. |
+| Harmonics | Every harmonic in dBc and in per cent, in every spectrum, and apart from each other **THD** (only the harmonics) and **THD + N** (with the other lines and the noise). **Measure** also finds weak harmonics, each with a narrow span. A check mark shows them in the spectrum with orange arrows. |
 | Limits | Upper or lower lines: typed, from a stored curve, or from a table with a mask or EMI limits, see [below](#limitlines). The tile shows Pass or FAIL. A second click on a line in the table selects nothing. |
 
 | Channel power | Harmonics |
@@ -447,6 +455,15 @@ Results can pass too fast to read. The last records stay in the memory, normally
 - You can still change the views, the analysis and the filters: they are calculated again for this record.
 - The transfer over GPIB sets the speed: about 13 records per second with 2048 samples, 4 with 8192 and 1 with 32768. The list **Samples** shows it.
 
+<a id="sound"></a>
+
+### Listen to a record
+
+The card **Sound** plays the AM, FM or PM of a record on the loudspeaker of the PC: this record repeated, or all kept records one after the other. So you hear at once whether it is speech, a tone, data or hum. The disk saves it as a WAV file.
+
+> [!NOTE]
+> Speech is chopped, because the unit measures nothing while it sends a record to the PC. For speech: bandwidth 50 kHz, 32768 samples, Audio up to 3 kHz.
+
 <a id="analysis"></a>
 
 ### Analysis: tell what you know
@@ -490,9 +507,13 @@ A power meter with a large number, statistics, limits and a curve in time. The l
 | Measurement | Range at RF 2 | Use |
 |---|---|---|
 | Selective | about −90 to +33 dBm | One signal between others; largest range |
-| Wideband | −8 to +33 dBm | Everything at the connector, for transmitters |
+| Wideband | −8 to +33 dBm | The peak power of everything at the connector, for transmitters |
 | With frequency | as Selective | Frequency with a resolution of 0.1 Hz, lowest and highest power |
 | Power against time | as Selective | Bursts and pulses. With RF power as the trigger the curve starts at the edge |
+
+- **Reading**: Average power is right for every signal. Momentary is faster, but only for a signal with constant power: with AM every reading is another point of the modulation.
+- **Wideband** shows the peak power. With noise it reads 0.6 to 3 dB more than the average, with AM of 100 % up to 6 dB more than the carrier.
+- **Statistics**: choose which readings count, all since the reset or the last 10 to 3000. **Reset** starts them again; the waste bin above the plot only clears the curve.
 
 RF 1 measures up to 2 W, or up to 50 W when the unit has none of the options B95, B96 and U99. RF 4 IN measures from about −120 dBm to 0 dBm. The program shows the highest power of your unit at every choice of a connector.
 
@@ -532,6 +553,16 @@ Generator 1 steps through the frequencies and the receiver follows: 20 to 25 poi
 
 **Values of a component:** open the tab **Component** under the plot and press **Series** (the component is in the line) or **Shunt** (from the line to ground). The plot changes to the impedance with the fit, and goes back when you leave this tab. The button that is used is blue; the other one changes over.
 
+<a id="levels"></a>
+
+### Several levels in one plot
+
+Tick **Several levels** to measure the curve at every level from the first to the last one. As long as the curves fall on each other, the device is linear. With **Stack** every next curve is drawn some dB higher, so you can see each of them; a note in the plot tells it. The ruler, the results and the export keep the real values.
+
+![An amplifier at several levels, every curve drawn higher than the one before](img/28_stack.png)
+
+**Wait initial** gives a device time to settle when the generator was just switched on or got another level; **Wait per step** is for crystals and narrow filters.
+
 <a id="sweeps"></a>
 
 ### Does it drift? Several sweeps together
@@ -559,6 +590,10 @@ After a calibration with **Direct** a window shows the measured curve, with the 
 ![The result of a direct calibration with a bad cable](img/d_direct_bad.png)
 
 **Accept** uses the curve from now on. **Reject** stores nothing, and the earlier calibration stays in use: check the connectors or take another cable, and press Direct again.
+
+A single odd point of a calibration is measured again by itself; the log tells how many there were.
+
+**Waves in the curve above 1 GHz** come from connectors that are not exactly 50 Ω. Put attenuators of 6 to 10 dB at both ends of the device, and keep them there when you press Direct.
 
 > [!NOTE]
 > The CMU 200 measures only the level, not the phase. The impedance and the kind of component follow from the shape of the curve. Series is best for more than 100 Ω, shunt for less than 25 Ω.
@@ -633,12 +668,19 @@ With the option B95 or B96 the unit has two generators. Each one has its own but
 | Double, single sideband | Tone up to 300 kHz, ±300 kHz |
 | FM | Deviation up to 539 kHz, tone 1 Hz to 50 kHz |
 | FM stereo (K14) | Left, right, both or opposite; pilot 19 kHz, tone 1 to 15 kHz |
+| FM from AUX 1 (K29) | Your own sound, live: 28 kHz deviation per volt, at most 0.7 V, 100 Hz to 4 kHz. See [below](#livefm) |
 | Hopping, pulses | Two frequencies, or on and off, 577 µs each |
 | List (K47) | Up to 500 steps of 0.5 to 100 ms, from a table or a CSV file |
 | Vector modulator (B17) | Your own I/Q signals of ±0.5 V |
 | Clock | 40 MHz divided by a whole number, at REF OUT 2 |
 
-**List**: click on a frequency or a level in the table to change it. Enter goes to the next step, Tab to the next field, Esc cancels.
+**List**: click on a frequency or a level in the table to change it. Enter goes to the next step, Tab to the next field, Esc cancels. The two buttons above the plot hide the settings or the table, so the plot gets more room.
+
+<a id="livefm"></a>
+
+### Your own sound on the air: FM from AUX 1
+
+With the option K29 a microphone with an amplifier, a PC or a music player at the connector **AUX 1** modulates generator 1. Choose the modulation **FM from AUX 1** and type the deviation: the text below it tells the voltage that gives it, for example 0.18 V for 5 kHz. Generator 2, hopping, pulses, the list and AF OUT do not work at the same time.
 
 The ranges are read from your unit when it connects; the table shows those of a unit with firmware 5.21.
 
@@ -670,14 +712,15 @@ What was read from the unit: model, firmware, options, and all settings it had a
 
 ### Which functions need an option
 
-The page Unit tells which options are built in. The functions of B17 and B41, and generator 2, are not shown when the unit does not have the option.
+The page Unit tells which options are built in. Every list there can be searched, and the selected lines copied (Ctrl+C). The functions of B17 and B41, and generator 2, are not shown when the unit does not have the option.
 
 | Option | Needed for |
 |---|---|
 | **B17**: I/Q and IF interface | The choices **Receiver** and **Generator** under "I/Q and IF connectors" on the page [Connections](#connections): vector modulator for your own I/Q signals, I/Q and IF outputs of the receiver, own IF filter<br>The connectors I/Q CH 1, IF 3 RX CH 1 and IF 3 TX CH 1 at the rear<br>The wizard I/Q and IF interface<br>The self-test of this board |
-| **B41**: audio | The page Audio, the card Audio outputs, the connectors AF IN, AF OUT, AUX 1 and AUX 2 |
-| **B95** or **B96**: second generator | Generator 2, two tones, the wizard Intermodulation |
-| **K14** | FM stereo |
+| **B41**: audio | The page Audio, the card Audio outputs, the connectors AF IN, AF OUT, AUX 1 and AUX 2<br>The wizards FM transceiver, FM broadcast receiver, Selectivity and blocking |
+| **B95** or **B96**: second generator | Generator 2, two tones, the wizard Intermodulation, the method with two signals of the wizard Selectivity |
+| **K14** | FM stereo, the wizard FM broadcast receiver |
+| **K29** | FM from AUX 1 |
 | **K47** | The list of the generator |
 | **U65** | 3 and 5 MHz bandwidth on the page Signal |
 
@@ -712,7 +755,11 @@ The unit can test its own hardware. Press **Self-tests** on the page Unit, mark 
 > [!WARNING]
 > **Take antennas off first.** The tests with loops give weak signals at the RF connectors.
 
-The audio part has no test of its own in the unit. This program can test it with a cable from AF OUT to AF IN, or from AUX 2 to AUX 1. Tests and calibrations that write in the memory of the unit are left out.
+The audio part has no test of its own in the unit. This program can test it with a cable from AF OUT to AF IN, or from AUX 2 to AUX 1. The program tells which cables a test needs before it starts.
+
+The button with the sheet makes a **PDF report**: an overview, and the measured and allowed values of the tests that failed, that passed, or both.
+
+Tests that write in the memory of the unit are left out. Its own calibrations are in the window [Calibration](#calunit).
 
 <a id="connections"></a>
 
@@ -755,7 +802,7 @@ SPEECH works only in tests of mobile phones. DATA 1 and DATA 2 are reserved by t
 
 ## Wizards
 
-In the reference: [limits](reference/wizards.md#ref-wizard-limits) · [filter](reference/wizards.md#ref-wizard-filter) · [amplifier](reference/wizards.md#ref-wizard-amplifier) · [antenna](reference/wizards.md#ref-wizard-reflection) · [component](reference/wizards.md#ref-wizard-impedance) · [mixer](reference/wizards.md#ref-wizard-mixer) · [noise figure](reference/wizards.md#ref-wizard-noise-figure) · [phase noise](reference/wizards.md#ref-wizard-phase-noise) · [intermodulation](reference/wizards.md#ref-wizard-intermodulation)
+In the reference: [limits](reference/wizards.md#ref-wizard-limits) · [filter](reference/wizards.md#ref-wizard-filter) · [amplifier](reference/wizards.md#ref-wizard-amplifier) · [antenna](reference/wizards.md#ref-wizard-reflection) · [component](reference/wizards.md#ref-wizard-impedance) · [mixer](reference/wizards.md#ref-wizard-mixer) · [noise figure](reference/wizards.md#ref-wizard-noise-figure) · [phase noise](reference/wizards.md#ref-wizard-phase-noise) · [stability](reference/wizards.md#ref-wizard-stability) · [intermodulation](reference/wizards.md#ref-wizard-intermodulation) · [FM transceiver](reference/wizards.md#ref-wizard-transceiver) · [FM receiver](reference/wizards.md#ref-wizard-fm-receiver) · [selectivity](reference/wizards.md#ref-wizard-selectivity)
 
 Press **Wizards** (F9). A wizard asks for the settings, shows how to connect the parts, sets the unit, measures, and shows the results. Every result can be kept, saved, or put in a [PDF report](#report).
 
@@ -776,8 +823,12 @@ Press **Wizards** (F9). A wizard asks for the settings, shows how to connect the
 | Mixer or frequency converter | An oscillator, or the second generator | Conversion loss, leakage |
 | Device with a noise source | A broadband noise source | Gain over the whole range at once |
 | Noise figure | A noise source with known ENR | Noise figure and gain (Y factor) |
-| Phase noise | – | dBc/Hz from 20 Hz to 800 kHz, phase error, jitter |
+| Phase noise | – | dBc/Hz from 20 Hz to 800 kHz, phase error, jitter, with the limit of the unit itself |
+| Oscillator stability | A good reference at REF IN, for an absolute result | Frequency error, drift, Allan deviation; a large number to adjust a 10 MHz reference |
 | Intermodulation | Second generator | Products and IP3 |
+| FM transceiver | Option B41, an attenuator that stands the power of the radio | Power, deviation, distortion, hum and noise of the transmitter; sensitivity, audio and squelch of the receiver |
+| FM broadcast receiver | Options K14 and B41 | Signal to noise, stereo separation, pilot tone, distortion, frequency response, sensitivity |
+| Receiver: selectivity and blocking | Option B41; second generator for the method with two signals | How much stronger a signal beside the channel may be |
 | I/Q and IF interface | Option B17 | Balance and level of I and Q, pins of the connector |
 
 <a id="filterw"></a>
@@ -815,6 +866,35 @@ The wizard Amplifier can also make a **Record with AM**: the level then goes thr
 
 Press Record with AM in step 2, with the cables connected to each other, and again in step 3 with the amplifier. When the gain of this record is different from that of the slow level sweep, the amplifier becomes warm or its supply gives way.
 
+<a id="radio"></a>
+
+### Radios: transceiver, broadcast receiver, selectivity
+
+Three wizards test complete radios with the audio connectors of the option B41. The result shows every value beside the usual one of a good radio.
+
+| FM transceiver: the transmitter and the receiver | FM broadcast receiver |
+|---|---|
+| ![FM transceiver: the result](img/w_transceiver_4.png) | ![FM broadcast receiver: the result](img/w_fm_receiver_3.png) |
+
+> [!WARNING]
+> **Transceiver: never without an attenuator.** Use one that stands the power of the radio (5 W: 30 dB, 10 W), also when you only test the receiver: the radio can transmit by accident.
+
+- **Transceiver**: one cable from the antenna socket through the attenuator to RF 2. AF OUT goes to the microphone input, the loudspeaker output to AF IN.
+- **Broadcast receiver**: the generator to the antenna input, the left output to AF IN and the right one to AUX 1.
+- **Selectivity**: with two signals as in real life, or with one signal at every frequency. The noise of the generators limits it to about 50 dB at 25 kHz and 80 dB from 1 MHz; the gray curve shows this, and the sign &gt; means "at least".
+
+<a id="osc"></a>
+
+### Oscillators: phase noise and stability
+
+**Phase noise** looks at the noise close to the carrier. The gray curve is the limit of the CMU 200 itself. Where your curve lies on it, the results have the sign **≤**: your oscillator is at least as good as this, and possibly much better.
+
+**Oscillator stability** looks at the frequency: how far it is from its nominal value, how it drifts, and the Allan deviation. The large number follows the trimmer of a 10 MHz reference within a second.
+
+| Phase noise, with the limit of the unit in gray | Stability of an oscillator that warms up |
+|---|---|
+| ![Phase noise with the limit of the unit](img/w_phase_noise_3.png) | ![Oscillator stability: warming up](img/w_stability_3.png) |
+
 <a id="others"></a>
 
 ### More examples
@@ -827,9 +907,9 @@ Press Record with AM in step 2, with the cables connected to each other, and aga
 |---|---|
 | ![A coil: values from the curve](img/w_impedance_4.png) | ![Noise figure](img/w_noise_figure_4.png) |
 
-| Phase noise | Third order intercept point |
+| Selectivity of a receiver | Third order intercept point |
 |---|---|
-| ![Phase noise](img/w_phase_noise_3.png) | ![Third order intercept point](img/w_intermodulation_4.png) |
+| ![Selectivity of a receiver](img/w_selectivity_3.png) | ![Third order intercept point](img/w_intermodulation_4.png) |
 
 | Conversion loss of a mixer | I/Q interface: the pins and the signals |
 |---|---|
@@ -844,6 +924,8 @@ Complete measurements with settings that work. Change the frequencies for your o
 <a id="ex-radio"></a>
 
 ### Test a handheld radio (5 W, 145 MHz)
+
+With the option B41 the wizard **FM transceiver** does the transmitter and the receiver together. Without it, or for a closer look:
 
 > [!WARNING]
 > **Never without an attenuator.** 5 W is more than RF 2 can stand. Use 30 dB that can stand at least 5 W: the unit then gets +7 dBm. Do not connect it to RF 3 OUT or RF 4 IN.
@@ -918,7 +1000,7 @@ Complete measurements with settings that work. Change the frequencies for your o
 2. Page Spectrum: the oscillator in the center, span 10 kHz, resolution 100 Hz.
 3. Page Time: follow **Frequency of the peak**, memory 1 h, one every 5 s. Press Run and switch the oscillator on.
 4. The tile Change shows the drift. The cursors A and B give the drift per minute.
-5. More exact: page Power, With frequency: steps of 0.1 Hz.
+5. More exact: the wizard **Oscillator stability**. It sees 0.01 Hz within a second and gives the Allan deviation too.
 
 <a id="ex-filter"></a>
 
@@ -977,7 +1059,7 @@ Complete measurements with settings that work. Change the frequencies for your o
 
 1. A directional bridge: its source to RF 3 OUT, its reflected output to RF 2.
 2. Wizards, **Antenna or input match**, 135 to 155 MHz, 201 points, 0 dBm.
-3. Calibrate with Open and Short at the end of the cable, then connect the antenna.
+3. Calibrate with Open, Short and Load at the end of the cable, then connect the antenna. The load tells where the bridge itself stops.
 4. Look at the lowest point: is it in your band? Too low in frequency: the antenna is too long, make it shorter.
 5. VSWR below 1.5 in the whole band is good, below 2 is usable.
 
@@ -1037,9 +1119,11 @@ At most 30 V at the input: 112 W in 8 Ω. An amplifier with a bridge output has 
 |---|---|---|
 | External loss | The loss of cables, attenuators, filters and amplifiers, for every frequency | Type a table, open a CSV or S2P file, measure the cable with the wizard, or use a direct connection of the page Response |
 | Reference frequency | The error of the crystal oscillator | Measure a signal with a known frequency, or connect 10 MHz to REF IN |
-| Noise | The noise of the analyzer in a spectrum | Take the signal off and measure; then switch on "Subtract the noise" |
+| Noise | The noise of the analyzer in a spectrum | Take the signal off and measure, at one level setting or at all of them; then switch on "Subtract the noise" |
+| Below 10 MHz | What your unit differs from the one that the numbers of the program were measured with | Without cables in 10 seconds, or with a short cable for one input |
 | I/Q offset | The small line at the center of the page Signal | Take the signal off and measure |
 | Response | The two cables, or the errors of a bridge | Direct, or open and short, on the page Response |
+| In the unit | Errors of the boards of the unit itself | Calibrations of the menu Maintenance, see [below](#calunit) |
 
 **External loss**: every part between the connector and the device has its own line, with a check mark, a name that you can change there, and the place: input or generator, and the connector. The table of the selected line is in the frame with the same color.
 
@@ -1047,10 +1131,26 @@ At most 30 V at the input: 112 W in 8 Ω. An amplifier with a bridge output has 
 
 **Frequency response**: the plot shows the curve of the reference that is selected. With **Use as external loss** a direct connection comes in the list on the first tab, with the loss of the whole connection. The loss and the reference can be used together: it counts once.
 
-![Calibration: the references of the frequency response with their curve](img/d_calibration_5.png)
+![Calibration: the references of the frequency response with their curve](img/d_calibration_6.png)
 
-> [!NOTE]
-> The deviation of the FM modulator can be calibrated by the unit itself (menu Maintenance on the unit). This writes in its memory, so the program does not do it. A deviation of up to 5 % is normal.
+<a id="callow"></a>
+
+### Below 10 MHz, for your own unit
+
+The maker does not specify the unit below 10 MHz. The program corrects the level there with numbers of one unit. **Measure without cables** finds out how much your unit differs: RF 1 and RF 2 are output and input at the same time, and nothing may be connected. For RF 4 IN a short cable is more exact: **Measure with this cable**.
+
+![Calibration below 10 MHz](img/d_calibration_4.png)
+
+<a id="calunit"></a>
+
+### Calibrations in the unit
+
+The unit can calibrate some of its own boards: audio, FM modulation, settling time, and boards for mobile phones. It stores the result in its own memory and uses it also without this program. **This is not needed regularly**: only after new firmware, after a repair, or when a test shows an error.
+
+> [!WARNING]
+> **Take everything off the unit first**, and let it warm up for 30 minutes. The unit overwrites its stored data: the old data cannot be brought back. Do not switch it off before it is ready.
+
+The maker of this program has not started these calibrations on a real unit. The result is that of the unit itself, the same as from its menu Maintenance.
 
 <a id="curves"></a>
 
@@ -1078,16 +1178,16 @@ The plots are drawn on white paper with sharp lines, with the axes, markers and 
 
 - [Using the program and the plots](reference/using-the-program-and-the-plots.md): 17 pages
 - [Connection and unit](reference/connection-and-unit.md): 12 pages
-- [Measuring](reference/measuring.md): 9 pages
-- [The generator](reference/the-generator.md): 18 pages
+- [Measuring](reference/measuring.md): 10 pages
+- [The generator](reference/the-generator.md): 19 pages
 - [Stored curves](reference/stored-curves.md): 8 pages
 - [Page Spectrum](reference/page-spectrum.md): 27 pages
 - [Page Time](reference/page-time.md): 7 pages
-- [Page Signal](reference/page-signal.md): 16 pages
+- [Page Signal](reference/page-signal.md): 17 pages
 - [Page Power](reference/page-power.md): 12 pages
-- [Page Response](reference/page-response.md): 16 pages
+- [Page Response](reference/page-response.md): 17 pages
 - [Page Audio](reference/page-audio.md): 15 pages
-- [Wizards](reference/wizards.md): 12 pages
+- [Wizards](reference/wizards.md): 16 pages
 
 The same pages as **What's this?** in the program. Click on a title to open it. Each page tells what the part does, gives typical values, and lists all its buttons, settings and the items of the right mouse button.
 
@@ -1125,11 +1225,29 @@ Values of a CMU 200 with firmware 5.21, with a cable from RF 3 OUT to RF 2. They
 | Noise of RF 2 | −142 dBm/Hz (noise figure about 32 dB) |
 | Noise of RF 4 IN | −163 dBm/Hz (noise figure about 12 dB) |
 | Noise source of +10.5 dBm at RF 2 | Flat to 1 GHz; 45 dB above the analyzer on average. The same connection measured twice: 0 dB ± 0.2 dB from 10 MHz to 2.7 GHz |
-| Phase noise at 1 GHz | −81 dBc/Hz at 100 Hz, −92 at 1 kHz, −105 at 10 kHz, −104 at 100 kHz, −125 at 500 kHz |
+| Phase noise at 1 GHz, generator and receiver together | −81 dBc/Hz at 100 Hz, −92 at 1 kHz, −105 at 10 kHz, −104 at 100 kHz, −125 at 500 kHz |
 | Leakage between the connectors | A signal of +11 dBm at RF 2 also arrived at the inputs that were not selected: 53 to 93 dB lower at RF 4 IN, but only 18 to 68 dB lower at RF 1 (100 MHz to 2.6 GHz) |
 | RF 3 OUT above 2.2 GHz | +13 dBm was still correct up to 2.7 GHz |
 | Intermodulation of the unit itself | 72 to 77 dB below two equal tones |
 | AM 50 %, FM 20 kHz | Measured back as 50.9 % and 20.6 kHz |
+| Stability of the measurement itself | Allan deviation after 0.5 s: 2·10⁻¹⁰ at 10 MHz, 2·10⁻¹² at 1 GHz |
+| Level steps of the generator and receiver | 1.5 dB at 1200 and 2200 MHz; a calibration takes them away |
+
+<a id="devices"></a>
+
+### Checked with real devices
+
+Each device was measured with the wizard, and point by point with the power meter as a comparison.
+
+| Device | Result | Difference |
+|---|---|---|
+| Amplifier, 5 W | 46 to 49 dB gain from 10 to 100 MHz | 0.1 dB |
+| Active mixer (AD831) | +4 dB at an output of 10 MHz, 0 dB at 50 MHz, −20 dB at 200 MHz | 0.2 dB |
+| Low-pass and high-pass filter | −3 dB at 355 MHz and at 523 MHz | 0.35 dB |
+| Ceramic filter 10.7 MHz in 50 Ω | 217 kHz wide, 21 dB loss | 0.1 dB |
+| Attenuators of 10 and 3 dB | 9.97 and 3.14 dB | 0.1 dB |
+| Resistors of 33 and 75 Ω, with a bridge | VSWR 1.47 to 1.57 up to 200 MHz | 0.1 dB |
+| Signals with a known phase noise | At 100 Hz and 1 kHz beside the carrier | 0.5 dB |
 
 <a id="trouble"></a>
 
@@ -1148,6 +1266,10 @@ Values of a CMU 200 with firmware 5.21, with a cable from RF 3 OUT to RF 2. They
 | Short wave: many weak lines everywhere | A strong station overloads the receiver, because there is no filter in front of it. Put 10 or 20 dB in front of the input. |
 | Frequencies are a little wrong | Correct the reference: Calibration, Reference frequency. |
 | "Not locked" | The external reference is missing or has another frequency than the one that was typed. |
+| The power jumps by several dB | The signal has AM, and **Reading** is Momentary: choose Average power, and a time much longer than one period of the modulation. |
+| Wideband shows more than Selective | Wideband is the peak power, and of everything at the connector. This is normal with noise, AM and digital signals. |
+| A result has the sign ≤ or &gt; | The CMU 200 itself is the limit: the device is at least as good as this value. |
+| Waves in a response curve above 1 GHz | Put attenuators of 6 to 10 dB at both ends of the device, and calibrate with them. |
 | Pulses move through the picture | Use a trigger: RF power for strong signals, IF power for weak ones. |
 | "Waiting for the trigger" does not end | No signal arrives at AUX 3: look at the pin (8), the ground (1), the edge and the level (TTL). Or choose None as the trigger. |
 | Not calibrated (orange) | The range, the connectors or the cables changed. Press Direct again. |

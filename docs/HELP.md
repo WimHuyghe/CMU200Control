@@ -53,6 +53,7 @@ Makes a general RF laboratory of the Rohde &amp; Schwarz CMU 200: spectrum analy
   - [Hard disk](#disk)
   - [Self-tests](#tests)
 - [Connections](#connections)
+  - [Virtual cables of the simulator](#cables)
   - [Connectors and highest levels](#connectors)
 - [Wizards](#wizards)
   - [Example: a filter](#filterw)
@@ -137,7 +138,7 @@ The cable goes from a COM port of the computer to the connector **COM 1** of the
 
 ### First measurement
 
-1. Press the gear wheel at the top left, choose the interface and the address, then press **Connect**. Without the unit: choose **Simulator**.
+1. Press the gear wheel at the top left, choose the interface and the address, then press **Connect**. Without the unit: choose **Simulator**; what is connected to it is set with the [virtual cables](#cables).
 2. The program reads the options, the ranges and all settings of the unit. They are on the page [Unit](#unit).
 3. Connect a cable from RF 3 OUT to RF 2. Set the generator to 1 GHz and −20 dBm, and press the triangle of **Generator 1** (F4). The button becomes green and gets a square to stop it.
 4. On the page Spectrum press **Run** (F5). The line at 1 GHz is about −20 dBm minus the loss of the cable.
@@ -768,6 +769,19 @@ Tests that write in the memory of the unit are left out. Its own calibrations ar
 The table shows what all connectors at the front and at the rear do now, and what they can do; a double click opens the page with their settings. Under **Signal routing at the rear** you choose the reference frequency, the clock, and, with the option B17, the way through the I/Q and IF connectors.
 
 ![The page Connections](img/07_connections.png)
+
+<a id="cables"></a>
+
+### Virtual cables of the simulator
+
+With the simulator you choose yourself what is connected: every line is a cable with its two ends, a part that is in it, and its loss. It can go from an output to an input, such as RF 3 OUT to RF 2 or AF OUT to AF IN, or bring a signal from outside: an antenna, an oscillator, a transmitter or a noise source.
+
+![Virtual cables: a filter of your own as a table](img/07_cables.png)
+
+- **Loss**: one value (a negative number is a gain), a usual cable, or a table of loss against frequency. The table can be typed, come from a CSV or S2P file, or from a curve, reference or external loss of the program. So a device that was measured with the real unit can stay in the simulator.
+- **One connector has one cable.** Another one at the same connector is taken off and stays in the list: with the check mark you change between a direct connection and your device.
+- **Nothing connected**: that input only has noise, and the card CMU 200 at the left warns about it.
+- **Wizards** use your device when it is between the connectors that they use. Otherwise they have an example for every step.
 
 <a id="connectors"></a>
 

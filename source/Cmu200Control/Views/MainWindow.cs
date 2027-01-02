@@ -192,7 +192,24 @@ public sealed partial class MainWindow : Window
         _gen.ToolTip = $"Starts or stops {(on ? "generator 1" : "the signal generator")} (F4). Frequency and level are in the panel at the left, everything else is on the page {Generator1}."; GeneratorCard.Rebuild(); if (_open >= 0) ShowTab();
     }
     private void AudioTabNow() { var t = (TabItem)_strip.Items[AudioTab]; var v = HasAudioTab ? Visibility.Visible : Visibility.Collapsed; if (t.Visibility == v) return; if (v != Visibility.Visible && _strip.SelectedIndex == AudioTab) { _sure = true; _strip.SelectedIndex = 0; _sure = false; } t.Visibility = v; if (_open is 0 or 3) ShowTab(); }
-    public void SimDutChanged() => Core.Comm.GpibFactory.Simulator.Dut = (SimDut)Ui.SimulatedDut;
+    /// <summary>The simulated unit is connected, or will be at the next connection.</summary>
+    public bool Simulated => Engine.State == LinkState.Off ? Ui.Connection.Backend == GpibBackend.Simulator : Engine.IsSimulator; private bool _ownDevice;
+    /// <summary>The simulator gets what is connected to it: the virtual cables of the user, or the part of a step of a wizard.</summary>
+    public void SimDutChanged()
+    {
+        var s = Core.Comm.GpibFactory.Simulator; if (Ui.SimulatedDut < 0) { _ownDevice = false; if (Ui.VirtualDevice == SimDut.Cable) s.Cables = [.. Ui.VirtualCables.Select(c => c.Copy())]; else s.Dut = Ui.VirtualDevice; return; }
+        var step = (SimDut)Ui.SimulatedDut; if (Mine(step) is not { } c) s.Dut = step; else if (VirtualCable.IsSource(c.From) && !step.ToString().StartsWith("Noise")) s.Cables = [c.Copy()]; else s.Example(step, c.Copy());
+    }
+    private VirtualCable? Mine(SimDut step) => _ownDevice && Ui.VirtualDevice == SimDut.Cable ? VirtualCable.ForStep(step, Ui.VirtualCables, Ui.Generator.Output, Ui.Input.Connector) : null;
+    /// <summary>A step of a wizard: the simulator has the example of this step, or the device of the user when there is one that fits. Returns what it is.</summary>
+    /// <param name="own">The user works with virtual cables (not in a test with one part).</param>
+    public string Simulate(SimDut step, bool own) { (Ui.SimulatedDut, _ownDevice) = ((int)step, own); SimDutChanged(); UnitCard.Refresh(); return SimulatedNow().Text; }
+    /// <summary>What is connected to the input in use of the simulator.</summary>
+    public (string Text, bool Missing) SimulatedNow()
+    {
+        string Name(SimDut d) => d == SimDut.Cable ? "Direct connection" : Array.Find(SimCmu.Names, n => n.Dut == d).Name ?? ""; if (Ui.SimulatedDut >= 0) { var d = (SimDut)Ui.SimulatedDut; return (Mine(d) is { } c ? $"your device: {(VirtualCable.IsSource(c.From) ? VirtualCable.Label(c.From) + ", " : "")}{c.Describe}" : Name(d), false); } if (Ui.VirtualDevice != SimDut.Cable) return (Name(Ui.VirtualDevice), false);
+        string[] ends = Page is AudioPage ? [.. VirtualCable.AfIn.Where((_, n) => Ui.Audio.Uses(n))] : [Ui.Input.Connector]; var l = ends.Select(e => (End: e, C: Ui.VirtualCables.Find(c => c.Into(e) != null))).ToArray(); return (string.Join("\n", l.Select(q => q.C == null ? $"Nothing is connected to {VirtualCable.Label(q.End)}" : $"{VirtualCable.Label(q.C.Into(q.End)!)} → {VirtualCable.Label(q.End)}: {q.C.Describe}")), l.Any(q => q.C == null));
+    }
 
     // ================================================================== measuring
     private bool _running; public bool Running => _running; /// <summary>For the self test: how often a measurement was started, also a short one.</summary>
@@ -421,7 +438,7 @@ public sealed partial class MainWindow : Window
     {
         int i = _strip.SelectedIndex; if (i < 0) return; Ui.Tab = _open = i; var v = _views[i] ??= i switch { 0 => new SpectrumPage(this), 1 => new TimePage(this), 2 => new SignalPage(this), 3 => new PowerPage(this), 4 => new ResponsePage(this), AudioTab => new AudioPage(this), GeneratorTab => new GeneratorPage(this), Generator2Tab => new Generator2Page(this), ConnectTab => new ConnectionsPage(this), _ => new UnitPage(this) }; _page.Content = v; PanelNow();
         _cards.Children.Clear(); _small.Children.Clear(); foreach (var c in v.Cards) { _cards.Children.Add(c); if (!_mini.TryGetValue(c, out var m)) { m = MiniCard.Of(this, c); m.SetBinding(VisibilityProperty, new System.Windows.Data.Binding(nameof(Visibility)) { Source = c }); _mini.Add(c, m); } _small.Children.Add(m); } if (v.HasPanel) SideCards(i); _side.ScrollToTop(); _strip8.ScrollToTop();
-        if (v.Measures is { } j && j != _job) { bool was = Running, swept = _work.Job == Job.Response; var old = _work; _job = j; if (was) { if (j == Job.Response) { Run(false); Say("Press Run to measure the frequency response: it uses the generator"); } else { Changed(); if (swept) ApplyGenerator(); AfterAudio(old); } } else TakeWork(); } v.Refresh(); Layout_(); List.Rebuild(); Draw(); SaveSoon();
+        if (v.Measures is { } j && j != _job) { bool was = Running, swept = _work.Job == Job.Response; var old = _work; _job = j; if (was) { if (j == Job.Response) { Run(false); Say("Press Run to measure the frequency response: it uses the generator"); } else { Changed(); if (swept) ApplyGenerator(); AfterAudio(old); } } else TakeWork(); } v.Refresh(); if (Simulated) UnitCard.Refresh(); /* what is connected to the inputs of this page */ Layout_(); List.Rebuild(); Draw(); SaveSoon();
     }
     /// <summary>The general cards of a page: only those that it can use. The page Audio has no use for the RF generator (from 100 kHz up), except when it steps the level of that generator; then its own card tells what the generator gives.</summary>
     private void SideCards(int i)
@@ -463,7 +480,7 @@ public sealed partial class MainWindow : Window
     /// <summary>Uses the settings of a file. The output of the generator is never switched on by a file.</summary>
     public void UseSetup(UiState u)
     {
-        bool run = Running; if (run) Run(false); PlotBox.DockAll(); (u.Window, u.Maximized, u.LeftWidth, u.RightWidth, u.LeftOpen, u.ListOpen, u.Tab) = (Ui.Window, Ui.Maximized, Ui.LeftWidth, Ui.RightWidth, Ui.LeftOpen, Ui.ListOpen, Ui.Tab); u.Generator.On = u.Generator.AuxOn = false; foreach (var c in u.Audio.Ch) c.Out.On = false; u.AudioKnown = Ui.AudioKnown; u.SecondKnown = Ui.SecondKnown; u.IqMissing = Ui.IqMissing; if (Connected) (u.Connection, u.SimulatedDut) = (Ui.Connection, Ui.SimulatedDut); Ui = u; Data = new(u); foreach (var (k, l) in u.Legends.ToArray()) { var o = LegendOptions.For(k); (o.Position, o.Transparent) = (l.Position, l.Transparent); } ThemeManager.Apply(u.Dark); Log.LogBus = u.LogBus; _showTiles.IsChecked = u.Results;
+        bool run = Running; if (run) Run(false); PlotBox.DockAll(); (u.Window, u.Maximized, u.LeftWidth, u.RightWidth, u.LeftOpen, u.ListOpen, u.Tab) = (Ui.Window, Ui.Maximized, Ui.LeftWidth, Ui.RightWidth, Ui.LeftOpen, Ui.ListOpen, Ui.Tab); u.Generator.On = u.Generator.AuxOn = false; foreach (var c in u.Audio.Ch) c.Out.On = false; u.AudioKnown = Ui.AudioKnown; u.SecondKnown = Ui.SecondKnown; u.IqMissing = Ui.IqMissing; if (Connected) (u.Connection, u.SimulatedDut) = (Ui.Connection, Ui.SimulatedDut); if (!u.CablesStored) (u.VirtualCables, u.VirtualDevice) = (Ui.VirtualCables, Ui.VirtualDevice); Ui = u; SimDutChanged(); Data = new(u); foreach (var (k, l) in u.Legends.ToArray()) { var o = LegendOptions.For(k); (o.Position, o.Transparent) = (l.Position, l.Transparent); } ThemeManager.Apply(u.Dark); Log.LogBus = u.LogBus; _showTiles.IsChecked = u.Results;
         FitToUnit(); UnitCard.Rebuild(); InputCard.Rebuild(); GeneratorCard.Rebuild(); Generator2Card.Rebuild(); OutputsCard.Rebuild(); NewPages(); RefreshAll(); ApplyGenerator(); ApplyAudio(); if (run) Run(true); SaveSoon();
     }
     /// <summary>Makes all pages again.</summary>

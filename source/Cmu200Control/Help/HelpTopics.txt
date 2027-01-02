@@ -60,6 +60,9 @@ Add a step after the selected one = The new step gets the values of the selected
 Remove the selected step (Delete) = Click on a row first. The other steps move up.
 Empty the list = Takes all steps away. The check mark that uses the list is then switched off, because a list needs at least one step.
 Load a CSV file with frequency and level = Two columns: frequency in Hz and level in dBm. The units allow at most 500 steps. Files that were made with the button Save fit exactly.
+Add a virtual cable = Only with the simulator. The new cable is at connectors that are free; when all of them have a cable, it is not connected yet.
+Remove this cable (Delete for the selected one) = Nothing is connected there any more. To keep it in the list, take its check mark away instead.
+Virtual cables = Only with the simulator. Opens the page Connections, where you choose what is connected.
 Add an external loss = A new line with its own table: frequencies with their loss in dB. The losses at the same connector are added together, for example a cable and an attenuator.
 Remove this external loss (Delete for the selected one) = The levels are then no longer corrected for it. Stored curves do not change.
 Remove the selected line (Delete), or all lines when none is selected = The levels are then no longer corrected for it. Stored curves do not change.
@@ -527,7 +530,7 @@ Makes a document of what you see: the results, the plots and the tables of the o
 - The plots are drawn on white paper with sharp lines, also when the program is dark.
 - **Settings**: the values in the panel at the left, as they are now.
 - **Data of the unit**: model, serial number, firmware, options and the reference. Switch it off when you give the report to somebody else and do not want to show the serial number.
-- A report that is made with the simulator tells that on its first page.
+- A report that is made with the simulator tells that on its first page, with what was connected to the input.
 
 When the file is still open in another program, Windows does not allow a new one with the same name: close it there first.
 
@@ -537,7 +540,7 @@ Changes the colors of the whole program. The curves keep their colors, but sligh
 
 === setup
 # Setups
-A setup file has everything: the connection, all settings, calibrations, markers, limit lines and the choices of all pages.
+A setup file has everything: the connection, all settings, calibrations, markers, limit lines, the [[simulator|virtual cables]] of the simulator and the choices of all pages.
 
 The program also remembers the last settings by itself, so a setup is not needed to go on tomorrow. Make one for every task that comes back.
 
@@ -625,7 +628,7 @@ The first button at the top left. "Connect" starts the connection. When the unit
 | NI-488.2 | Interfaces of National Instruments |
 | Prologix | The GPIB-USB or GPIB-ETHERNET controller |
 | RS-232 | A COM port of the computer, or a USB adapter, to the connector COM 1 of the unit |
-| Simulator | Trying the program without the unit |
+| Simulator | Trying the program without the unit, with [[simulator|virtual cables]] |
 
 ## Address
 The unit has address 20 from the factory. It is in the unit under MENU SELECT, Setup, Remote. "Search" lists the addresses that are in use; it sends nothing to the instruments. The program also uses secondary addresses, for the RF part and for the audio part; that needs no setting.
@@ -659,11 +662,58 @@ In the unit: SETUP, Remote must be at GPIB + Com 1, and SETUP, Comm. at 8 data b
 3. Is another program using the interface? Close it.
 4. Switch on "Write all commands in the log" in the [[settings]] and look in the log what is answered.
 
-=== simulator
-# Simulated part
-What is connected to the simulator: a cable, filters, an amplifier, a mixer, components, a noise source, a bridge with an antenna, and more. The wizards choose the right part by themselves.
+=== simulator | virtual cables
+# Virtual cables
+Only with the simulator: what is connected to the simulated unit. Every line of this list on the page [[tab:connections|Connections]] is one cable, with its two ends, what is in it and its loss. So you can simulate a device of your own, and prepare a measurement while the unit is in use.
+1. Press the plus. The new cable is at connectors that are free.
+2. Choose where it starts (From) and where it ends (To).
+3. Choose what is in it (Through), and its loss.
 
-The simulator has the noise, the limits and the times of a real unit. Use it to learn the program, or to prepare a [[setup]] when the unit is in use. Nothing in it can be damaged, so it is the best place to try what a setting does: change the resolution or the attenuator and look at the noise.
+The cables are drawn between the connectors below the list. They work at once, also while the program measures, and they are stored with the settings and in a [[setup|setup file]].
+
+## Examples
+| To simulate | From | Through | Loss | To |
+| A good cable | RF 3 OUT | Only the cable | Usual cable | RF 2 |
+| An attenuator of 30 dB | RF 3 OUT | Only the cable | 30 dB | RF 2 |
+| An amplifier behind which an attenuator of 10 dB protects the input | RF 3 OUT | Amplifier 20 dB | 10 dB | RF 4 IN |
+| Your own filter | RF 3 OUT | Only the cable | Table | RF 2 |
+| Radio stations | Antenna | Only the cable | 0 dB | RF 4 IN |
+| An audio amplifier | AF OUT | Small audio amplifier | 0 dB | AF IN |
+
+## The ends
+- A cable starts at an output of the unit, or at a signal from outside: an antenna with radio stations, oscillators, transmitters on 433.92 MHz, or a noise source.
+- It ends at an input that fits: audio cables only at AF IN and AUX 1.
+- Between RF 1 and RF 2 a cable works in both directions, because both are input and output. With an amplifier, a mixer or a bridge in it, it works only from its start to its end.
+- An input without a cable only has noise. The card CMU 200 in the panel at the left warns about it.
+
+## Loss
+| Choice | What it is |
+| Value | The same loss at every frequency. A negative number is a gain |
+| Usual cable | 2 to 6 dB, more at high frequencies, with the small waves of its connectors |
+| Table | Loss against frequency, for a device of your own |
+
+The loss comes behind the part: an amplifier gets the whole signal of the generator, and is overloaded as without the loss.
+
+It works like a real attenuator. Type the same value as [[external loss]] of the input, and the level is again the one in front of the cable.
+
+## A device of your own
+A table can be typed, one frequency with its loss on each line, or come from:
+- **A CSV or S2P file**: the sheet button. Of an S2P file the curve S21 is used; its gain becomes a loss with the other sign.
+- **The program**: the button with the chain. It offers the external losses of the [[calibration]], the references of the page Response, and the stored curves in dB.
+
+So a filter that you measured once with the real unit can stay in the simulator: store its curve on the page Response, and choose it here. Between two frequencies the program calculates the values. Below the first and above the last frequency the loss stays as at the ends; this is different from an external loss, which counts as 0 dB there.
+
+## One connector, one cable
+When a cable is connected where another one is, the other one is taken off. It stays in the list without a check mark. So a direct connection and a device can be in the list at the same time, at the same connectors: one click on the check mark changes between them.
+
+## In the wizards
+Every step of a wizard has an example in the simulator that fits. When you have a device of your own between the output and the input that are chosen in the wizard, it takes the place of the example. The line "Simulator:" below the drawing tells what it is. Afterwards your cables are connected again.
+
+## FM radio and stereo receiver
+These two have several connections at the same time, for radio frequency and audio. The choice at the top puts one of them in the place of all cables of the list.
+
+## How real is it?
+The simulator has the noise, the limits and the times of a real unit. Nothing in it can be damaged, so it is the best place to try what a setting does: change the resolution or the attenuator and look at the noise. Reflections between two parts are not simulated.
 
 === tab:unit | unit
 # Page Unit
@@ -679,6 +729,8 @@ Everything about the unit itself: model, firmware, temperature, options, and the
 What all connectors at the front and at the rear do now and what they can do, and the signals of the connectors at the rear: the reference frequency, the clock at REF OUT 2 and, with the option B17, the I/Q and IF connectors.
 
 Look here first when a signal is not visible: the table shows at once whether the cable is at the connector that is in use.
+
+With the simulator there are also the [[simulator|virtual cables]]: you choose what is connected to the simulated unit.
 
 === unit clock
 # Clock of the unit
@@ -938,7 +990,7 @@ Everything between the connector and the point where you want to know the level:
 - The **place**: the input or the generator, and the connector.
 - Its **table** is below the list, in the frame with the same color as the selected line: one frequency with its loss on each line. An amplifier has negative numbers.
 
-A table can be typed, come from a CSV or S2P file, or be measured with the [[wizard filter]]. Between two frequencies the program calculates the values.
+A table can be typed, come from a CSV or S2P file, or be measured with the [[wizard filter]]. Between two frequencies the program calculates the values. Of an S2P file the program takes S21: a filter gets positive numbers, an amplifier negative ones.
 
 **Several parts in series**: add a line for each of them, with the same place. The correction is the sum of all checked ones at each frequency.
 - Outside its own frequencies a loss counts as 0 dB. So the total makes a step where a table begins or ends: give the table a wider range when the part is also used there.

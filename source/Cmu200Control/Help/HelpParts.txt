@@ -155,7 +155,7 @@ switch		Shunt		The component is between the line and ground: for 0.05 Ω to 500 
 === connection
 switch		Disconnect: Simulator		Connected. A click ends the connection and gives the unit back to its own keys. It keeps all its settings.\nSimulator
 button		Connection		The interface and the address of the unit
-list		Simulated part	simulator	What is connected to the simulator, to try the program without the unit\nChoices: Cable from RF3 OUT to RF2 · Band-pass filter 900 MHz · Low-pass filter 500 MHz · Attenuator 20 dB · Amplifier 20 dB · Mixer with an oscillator of 800 MHz … Nothing
+button		Virtual cables	simulator	Choose what is connected to the simulated unit (page Connections)\nOnly with the simulator. Opens the page Connections, where you choose what is connected.
 list		Interface		Choices: VISA (Keysight / NI) · NI-488.2 · Prologix GPIB-USB · Prologix GPIB-ETHERNET · Simulator · RS-232 (COM port)
 field		Interface number		Range: 0 … 20\n0 for GPIB0; see the settings of the VISA library
 field		Address of the CMU		Range: 0 … 30\nPrimary address: MENU SELECT, Setup, Remote; 20 from the factory
@@ -871,7 +871,19 @@ list		Trigger	trigger	What starts a record. It starts exactly at the trigger, or
 === signal view
 list				What this plot shows\nChoices: Spectrum · Spectrogram · Level · I and Q · Frequency · Phase … Digital results
 === simulator
-list		Simulated part		What is connected to the simulator, to try the program without the unit\nChoices: Cable from RF3 OUT to RF2 · Band-pass filter 900 MHz · Low-pass filter 500 MHz · Attenuator 20 dB · Amplifier 20 dB · Mixer with an oscillator of 800 MHz … Nothing
+button		Virtual cables		Choose what is connected to the simulated unit (page Connections)\nOnly with the simulator. Opens the page Connections, where you choose what is connected.
+button		Add a virtual cable		Only with the simulator. The new cable is at connectors that are free; when all of them have a cable, it is not connected yet.
+list		What is connected		What is connected to the simulated unit.\nThe cables of this list: every cable has its own ends, part and loss.\nThe two receivers have several connections (radio frequency and audio), so they take the place of the list.\nChoices: The cables of this list · FM radio 433.5 MHz · Stereo receiver 98 MHz
+check		Connected		Connected. Without the mark the cable stays in the list, but it is not connected: so you can change between a device and a direct connection.\nA connector has one cable, so another cable at the same connector is taken off.
+list		From		Where the cable starts: an output of the unit, or a signal from outside: an antenna with radio stations, a transmitter on 433.92 MHz, a crystal oscillator that warms up, or a noise source\nChoices: RF 1 · RF 2 · RF 3 OUT · AF OUT · AUX 2 · Antenna · Oscillator 1 GHz · Crystal oscillator 10 MHz · Transmitter, QPSK · Transmitter, 16-QAM · Transmitter, FSK · Remote control (on-off) · Noise source · Noise source, off
+list		Through		What is in the cable. "Only the cable" has nothing but the loss beside it. Every part has the response of a real one; the crystal, the inductor and the capacitor are in series. The loss comes behind the part.\nChoices: Only the cable · Band-pass filter 900 MHz · Low-pass filter 500 MHz · Amplifier 20 dB · Mixer, oscillator 800 MHz · Quartz crystal 12 MHz · Inductor 100 nH · Capacitor 10 pF · Bridge, open end · Bridge, short · Bridge, 50 Ω load · Bridge, antenna 868 MHz
+list		Loss		The external loss of this cable, with everything that is in it.\nValue: the same at every frequency. 0 dB is an ideal cable, a negative number is a gain.\nUsual cable: 2 to 6 dB, more at high frequencies, with the small waves of its connectors.\nTable: loss against frequency, typed or from a file. So any device can be simulated.\nChoices: Value · Usual cable · Table
+list		To		The input of the unit where the cable ends. Between RF 1 and RF 2 a cable works in both directions, unless there is an amplifier, a mixer or a bridge in it.\nChoices: RF 1 · RF 2 · RF 4 IN
+button		Remove this cable (Delete for the selected one)		Nothing is connected there any more. To keep it in the list, take its check mark away instead.
+field		Loss in dB		Range: −60 … 150 dB\nLoss of the cable and of everything in it: for example 20 dB for an attenuator of 20 dB. A negative number is a gain.
+button		Open		A CSV or S2P file with the gain or the loss of a device. So the simulator has your own device.
+button		From the program		An external loss of the calibration, a reference, or a stored curve of the page Response
+text		Table		One point on each line: frequency and dB, for example\n100 MHz   0.35\n2.7 GHz   1.8\nA table from a spreadsheet can be pasted; a number without unit is in Hz.
 === single
 button		Single		Measures once: one spectrum, one record, one reading or one sweep (F7)\nFor a measurement of a moment, or with a trigger. Click again while it is busy: stops.
 === smooth
@@ -939,6 +951,7 @@ value		Reference	reference	The oscillator that all frequencies come from.
 value		REF OUT 2	clock output	The clock at the connector REF OUT 2 at the rear.
 value		AF OUT	audio output	What the audio output AF OUT gives now.
 box		Signal routing at the rear	routing	
+box		Virtual cables	simulator	
 box		Connectors	connectors	
 === tab:generator
 value		Generator 1	generator	On or off, and the kind of modulation.

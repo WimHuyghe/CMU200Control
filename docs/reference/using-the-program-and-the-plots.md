@@ -276,7 +276,7 @@ Makes a document of what you see: the results, the plots and the tables of the o
 - The plots are drawn on white paper with sharp lines, also when the program is dark.
 - **Settings**: the values in the panel at the left, as they are now.
 - **Data of the unit**: model, serial number, firmware, options and the reference. Switch it off when you give the report to somebody else and do not want to show the serial number.
-- A report that is made with the simulator tells that on its first page.
+- A report that is made with the simulator tells that on its first page, with what was connected to the input.
 
 When the file is still open in another program, Windows does not allow a new one with the same name: close it there first.
 
@@ -322,7 +322,7 @@ Changes the colors of the whole program. The curves keep their colors, but sligh
 
 ### Setups
 
-A setup file has everything: the connection, all settings, calibrations, markers, limit lines and the choices of all pages.
+A setup file has everything: the connection, all settings, calibrations, markers, limit lines, the [virtual cables](connection-and-unit.md#ref-simulator) of the simulator and the choices of all pages.
 
 The program also remembers the last settings by itself, so a setup is not needed to go on tomorrow. Make one for every task that comes back.
 

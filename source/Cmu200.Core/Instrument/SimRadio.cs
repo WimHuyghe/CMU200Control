@@ -24,9 +24,10 @@ public sealed partial class SimCmu
         if (!_k29.ContainsKey(h)) { _errors.Enqueue("-113,\"Undefined header\""); return null; } if (ask) return _k29[h]; if (h == "SOUR:RFG:FREQ" && Math.Abs(Num(arg) / 30000 - Math.Round(Num(arg) / 30000)) > 1e-6 || h == "SOUR:RFG:FREQ:OFFS" && Math.Abs(Num(arg)) > 15000) { _errors.Enqueue("-222,\"Data out of range\""); return null; } _k29[h] = arg; return null;
     }
     private double LiveHz => Num(_k29["SOUR:RFG:FREQ"]) + Num(_k29["SOUR:RFG:FREQ:OFFS"]);
-    private List<(double Df, double A)> LiveLines() { double d = LiveDeviation(.25 / V("SOUR:AFG:SEC:FREQ")); return d < 1 ? [(0, 1)] : FmLines(V("SOUR:AFG:SEC:FREQ"), d); }
-    /// <summary>The sound at AUX 1 comes from AUX 2 through the cable.</summary>
-    private double LiveDeviation(double t) => !_liveMod || _k29["SENS:AFC:MSO"] != "EXT" || !_af[1] || !AudioCable[1] ? 0 : Math.Clamp(Cmu.LivePerVolt * V("SOUR:AFG:SEC:LEV") * (V("SOUR:AFG:SEC:FREQ") > 4000 ? 0 : 1), 0, 28000) is var d ? d * Math.Sin(2 * Math.PI * V("SOUR:AFG:SEC:FREQ") * t) : 0;
+    private List<(double Df, double A)> LiveLines() { var (f, d) = LiveSound(); return d < 1 ? [(0, 1)] : FmLines(f, d); }
+    /// <summary>The sound at AUX 1 comes from AUX 2 (or AF OUT) through the cable: its frequency and the deviation that it makes.</summary>
+    private (double F, double Deviation) LiveSound() { if (!_liveMod || _k29["SENS:AFC:MSO"] != "EXT" || At(1) is not { } s || !_af[s.From] || s.From == 0 && _silent) return (1000, 0); string p = Circuit[s.From]; double f = V($"SOUR:AFG:{p}:FREQ"); return (f, f > 4000 ? 0 : Math.Clamp(Cmu.LivePerVolt * V($"SOUR:AFG:{p}:LEV") * (s.Cable == null ? 1 : Passes(s, f)), 0, 28000)); }
+    private double LiveDeviation(double t) { var (f, d) = LiveSound(); return d * Math.Sin(2 * Math.PI * f * t); }
 
     // ------------------------------------------------------------------ the transmitter of the handheld
     /// <summary>The frequency of the transmitter against time: tone from AF OUT with 6 dB per octave, limiter, hum and some noise.</summary>

@@ -10,7 +10,7 @@ The same pages as "What's this?" in the program (<kbd>Shift</kbd> + <kbd>F1</kbd
 
 ## [Connection and unit](connection-and-unit.md)
 
-[Connection](connection-and-unit.md#ref-connection) · [Simulated part](connection-and-unit.md#ref-simulator) · [Page Unit](connection-and-unit.md#ref-tab-unit) · [Page Connections](connection-and-unit.md#ref-tab-connections) · [Clock of the unit](connection-and-unit.md#ref-unit-clock) · [Hard disk of the unit](connection-and-unit.md#ref-unit-disk) · [Connectors](connection-and-unit.md#ref-connectors) · [Signal routing at the rear](connection-and-unit.md#ref-routing) · [Options](connection-and-unit.md#ref-options) · [Settings found at the connection](connection-and-unit.md#ref-found-settings) · [Self-tests](connection-and-unit.md#ref-self-tests) · [Reference frequency](connection-and-unit.md#ref-reference)
+[Connection](connection-and-unit.md#ref-connection) · [Virtual cables](connection-and-unit.md#ref-simulator) · [Page Unit](connection-and-unit.md#ref-tab-unit) · [Page Connections](connection-and-unit.md#ref-tab-connections) · [Clock of the unit](connection-and-unit.md#ref-unit-clock) · [Hard disk of the unit](connection-and-unit.md#ref-unit-disk) · [Connectors](connection-and-unit.md#ref-connectors) · [Signal routing at the rear](connection-and-unit.md#ref-routing) · [Options](connection-and-unit.md#ref-options) · [Settings found at the connection](connection-and-unit.md#ref-found-settings) · [Self-tests](connection-and-unit.md#ref-self-tests) · [Reference frequency](connection-and-unit.md#ref-reference)
 
 ## [Measuring](measuring.md)
 

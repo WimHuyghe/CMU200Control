@@ -48,18 +48,18 @@ public abstract class SideCard
 /// <summary>The connected unit: what it is. The button and the settings of the connection are in the toolbar.</summary>
 public sealed class UnitCard : SideCard
 {
-    private TextBlock _name = null!, _info = null!; private Ellipse _dot = null!; private FrameworkElement _dut = null!;
+    private TextBlock _name = null!, _info = null!; private Ellipse _dot = null!; private FrameworkElement _dut = null!; private TextBlock _cable = null!;
     public UnitCard(MainWindow w) : base(w, "\uE839", "connection") => Rebuild();
     protected override FrameworkElement Make()
     {
         _dot = UiBuild.Dot(); _name = new TextBlock { FontSize = 13.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center }; _info = UiKit.Colored("", "TextSecondary", 12.5); _info.Margin = new Thickness(0, 4, 0, 0); var line = new DockPanel(); DockPanel.SetDock(_dot, Dock.Left); line.Children.Add(_dot); line.Children.Add(_name);
-        var f = new Fields(); _dut = UiBuild.Stack(UiKit.Colored("Simulated part", "TextSecondary", 13), f.Combo(SimCmu.Names.Select(n => ((int)n.Dut, n.Name)), () => Ui.SimulatedDut, v => { Ui.SimulatedDut = v; W.SimDutChanged(); W.SaveSoon(); W.Touch(); }, "What is connected to the simulator, to try the program without the unit", "simulator").Top(4)); _dut.Margin = new Thickness(0, 6, 0, 0);
+        _cable = UiKit.Colored("", "TextSecondary", 12.5); var go = UiKit.IconButton("\uE8CE", "Virtual cables: choose what is connected to the simulated unit (page Connections)", () => W.Tab = MainWindow.ConnectTab).Help("simulator"); _dut = Dialogs.Beside(_cable, go); _dut.Margin = new Thickness(0, 6, 0, 0);
         return UiBuild.Card("CMU 200", UiBuild.Stack(line, _info, _dut), "\uE839").Help("connection");
     }
     public override void Refresh()
     {
         var st = W.Engine.State; var i = W.Info; string brush = st == LinkState.On ? W.Running ? "OnBrush" : "AccentBrush" : st == LinkState.Off ? "TextDimmed" : "WarningBrush"; _dot.SetResourceReference(Shape.FillProperty, brush); _name.Text = st switch { LinkState.On when i != null => $"{(W.Engine.IsSimulator ? "Simulator" : "Serial " + i.Serial)}, {i.Firmware}", LinkState.Connecting => "Connecting…", LinkState.Lost => "Connection lost", _ => "Not connected" }; _info.Text = st == LinkState.On && i != null ? $"{Ui.Connection.Describe()}\n{(i.ReferenceExternal ? "External reference" : i.OvenText)}{(i.ReferenceLocked ? "" : ", NOT locked")}{(double.IsNaN(i.Temperature) ? "" : $", {i.Temperature:0} °C")}" : st == LinkState.Lost ? "The program tries again every 5 seconds" : Ui.Connection.Describe();
-        _info.SetResourceReference(TextBlock.ForegroundProperty, i is { ReferenceLocked: false } ? "WarningBrush" : "TextSecondary"); _dut.Visibility = Ui.Connection.Backend == GpibBackend.Simulator ? Visibility.Visible : Visibility.Collapsed; Mini("CMU", brush, $"CMU 200: {_name.Text}{(W.Running ? ", measuring" : "")}");
+        _info.SetResourceReference(TextBlock.ForegroundProperty, i is { ReferenceLocked: false } ? "WarningBrush" : "TextSecondary"); _dut.Visibility = W.Simulated ? Visibility.Visible : Visibility.Collapsed; if (W.Simulated) { var (text, missing) = W.SimulatedNow(); _cable.Text = text; _cable.SetResourceReference(TextBlock.ForegroundProperty, missing ? "WarningBrush" : "TextSecondary"); } Mini("CMU", brush, $"CMU 200: {_name.Text}{(W.Running ? ", measuring" : "")}");
     }
 }
 

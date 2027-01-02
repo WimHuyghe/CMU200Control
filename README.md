@@ -6,7 +6,7 @@ Turns a **Rohde & Schwarz CMU 200** radio communication tester into a general RF
 power meter, signal generator and scalar network analyzer, from 100 kHz to 2.7 GHz. A Windows program, one file, over **GPIB** or **RS-232**.
 
 It uses the RF functions of the base unit ("non signalling"), so no options for mobile phone standards are needed. With the option B41 there is also an audio analyzer.
-Everything can be tried without an instrument: a **simulator** is built in.
+Everything can be tried without an instrument: a **simulator** is built in. With virtual cables you choose what is connected to it, also a device of your own.
 
 Questions, experiences and news: the **[topic on the EEVblog forum](https://www.eevblog.com/forum/testgear/rohde-schwarz-cmu-200-new-free-open-source-windows-software/)**.
 
@@ -32,7 +32,7 @@ Questions, experiences and news: the **[topic on the EEVblog forum](https://www.
 | **Response** | Generator and receiver step together: filters, cables, amplifiers, return loss with a bridge, impedance and values of a component. From 100 kHz, 20 to 25 points per second, with calibration of the cables. Several levels in one sweep, also drawn above each other. Minimum, maximum, average, envelope and persistence of many sweeps show a drift, for example of an amplifier that warms up |
 | **Audio** (B41) | Level, THD+N, SINAD, sweeps, multitone, harmonics; sensitivity of a receiver (12 dB SINAD) |
 | **Generator 1, 2** | AM, FM, SSB, DSB, FM stereo, hopping, pulses, list of up to 500 steps. With the option K29 your own sound modulates the generator live. A second generator with the option B95 or B96: two tones without a combiner |
-| **Unit, Connections** | Options, clock, self-tests of the hardware with measured and allowed values and a PDF report, files on the hard disk of the unit; what every connector does now, and what it can stand |
+| **Unit, Connections** | Options, clock, self-tests of the hardware with measured and allowed values and a PDF report, files on the hard disk of the unit; what every connector does now, and what it can stand. With the simulator: virtual cables between the connectors, each with its own loss |
 
 **Fifteen wizards** with drawings lead through complete measurements: limits (transmitter masks, spurious emissions, EMI pre-scan), filter or cable, amplifier (compression, AM/AM and AM/PM), antenna match, component, mixer, device with a noise source, noise figure, phase noise, oscillator stability (Allan deviation), intermodulation, FM transceiver, FM broadcast receiver, selectivity and blocking of a receiver, I/Q and IF interface.
 
@@ -52,6 +52,7 @@ These pictures were made with the built-in simulator.
 | ![Digital modulation](docs/img/27_digital.png) **Digital modulation** – constellation, eye diagram, results and bits of a QPSK signal | ![Below 10 MHz](docs/img/27_low.png) **Below 10 MHz** – 150 kHz to 30 MHz with the limits for the mains side of a device |
 | ![Mask](docs/img/27_mask.png) **Wizard** – a radio telephone against the mask of its channel | ![Lines](docs/img/27_lines.png) **Check the lines** – which ones are real? |
 | ![FM transceiver](docs/img/w_transceiver_4.png) **Wizard** – transmitter and receiver of an FM transceiver | ![Stability](docs/img/w_stability_3.png) **Wizard** – an oscillator that warms up |
+| ![Virtual cables](docs/img/07_cables.png) **Virtual cables** – the simulator with a filter of your own | ![Wizard drawing](docs/img/w_filter_2.png) **Wizard** – the drawing tells how to connect everything |
 | ![Audio](docs/img/15_audio_sweep.png) **Audio** – response and distortion of an amplifier | ![What's this](docs/img/24_input.png) **What's this?** – the page of the input connector |
 
 ## Download
@@ -61,17 +62,17 @@ Take the 64-bit version (x64), unless your Windows is 32-bit or your GPIB interf
 
 | Zip | Needs on the PC | Size |
 |---|---|---|
-| `CMU200Control-v1.18-win-x64.zip` | 64 bit; nothing else (self-contained) | ≈ 73 MB |
-| `CMU200Control-v1.18-win-x64-runtime.zip` | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) x64 | ≈ 17 MB |
-| `CMU200Control-v1.18-win-x86.zip` | 32 bit; nothing else (self-contained) | ≈ 69 MB |
-| `CMU200Control-v1.18-win-x86-runtime.zip` | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) x86 | ≈ 17 MB |
+| `CMU200Control-v1.19-win-x64.zip` | 64 bit; nothing else (self-contained) | ≈ 73 MB |
+| `CMU200Control-v1.19-win-x64-runtime.zip` | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) x64 | ≈ 17 MB |
+| `CMU200Control-v1.19-win-x86.zip` | 32 bit; nothing else (self-contained) | ≈ 69 MB |
+| `CMU200Control-v1.19-win-x86-runtime.zip` | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) x86 | ≈ 17 MB |
 
 Unzip to a folder where the program may write (not `C:\Program Files`) and start `Cmu200Control.exe`.
 Windows SmartScreen may warn the first time because the exe is not code-signed ("More info" → "Run anyway").
 
 ## First steps
 
-1. **Without an instrument:** press the gear wheel at the top left, choose *Simulator*, press *Connect*, then *Run*.
+1. **Without an instrument:** press the gear wheel at the top left, choose *Simulator*, press *Connect*, then *Run*. What is connected to the simulated unit is set on the page *Connections*.
 2. **GPIB:** install the driver of your GPIB interface ([drivers/README.md](drivers/README.md)). In the unit: Setup > Remote, address 20.
 3. **RS-232:** a null-modem cable **with the control lines** to COM 1 of the unit; many simple cables have only three wires and do not work. The pins are in the [help](docs/HELP.md#rs232). About one spectrum per second instead of 14.
 4. Connect a cable from RF 3 OUT to RF 2, set the generator to 1 GHz and −20 dBm, and press *Run*.

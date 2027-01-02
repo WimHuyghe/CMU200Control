@@ -1,5 +1,21 @@
 # Changes
 
+## v1.19 (January 2027)
+
+**Virtual cables for the simulator**
+
+With the simulator you now choose yourself what is connected, on the page Connections:
+- Cables from any output to any input that fits, such as RF 3 OUT to RF 2, RF 1 to RF 4 IN or AF OUT to AF IN, and signals from outside: an antenna, oscillators, transmitters and noise sources
+- Each cable has its own external loss: one value, a usual cable, or a table of loss against frequency. The table can be typed, come from a CSV or S2P file, or from a curve, reference or external loss of the program. So a device that was measured with the real unit can stay in the simulator
+- Parts in a cable: filters, attenuator, amplifiers, mixer, crystal, inductor, capacitor and bridges
+- The cables are drawn between the connectors, and the card CMU 200 warns when nothing is connected to the input in use
+- The wizards use your own virtual device when it is between the connectors that they use
+- This replaces the list "Simulated part" in the card CMU 200; older settings are converted
+- The simulator now takes the external losses in the settings into account, as the real unit does
+
+**Corrected, also for the real unit**
+- Calibration, external loss: a file with the gain of an amplifier (S2P with a positive S21, or a CSV file with a gain) was taken as a loss. It is now a gain. Please check such a table if you opened one with an older version
+
 ## v1.18 (January 2027)
 
 **Only choices that fit**

@@ -11,7 +11,7 @@ using Cmu200.Core.Dsp;
 namespace Cmu200.Core.Instrument;
 
 /// <summary>What is connected between the generator output and the input of the simulated unit.</summary>
-public enum SimDut { Cable, BandPass, LowPass, Attenuator, Amplifier, Mixer, Crystal, Inductor, Capacitor, NoiseSource, NoiseSourceOff, NoiseThroughFilter, NoiseThroughAmplifier, NoiseOffThroughAmplifier, Antenna, BridgeOpen, BridgeShort, BridgeLoad, BridgeAntenna, Nothing, Oscillator, SenderQpsk, SenderQam, SenderFsk, SenderOok, Radio, Tuner, Clock }
+public enum SimDut { Cable, BandPass, LowPass, Attenuator, Amplifier, Mixer, Crystal, Inductor, Capacitor, NoiseSource, NoiseSourceOff, NoiseThroughFilter, NoiseThroughAmplifier, NoiseOffThroughAmplifier, Antenna, BridgeOpen, BridgeShort, BridgeLoad, BridgeAntenna, Nothing, Oscillator, SenderQpsk, SenderQam, SenderFsk, SenderOok, Radio, Tuner, Clock, AudioAmplifier }
 
 /// <summary>
 /// A simulated CMU 200 with its options, driven by the same commands as the real one. It computes spectra, powers and I/Q data from the generator, the simulated device under test and the noise of the receiver,
@@ -19,7 +19,13 @@ public enum SimDut { Cable, BandPass, LowPass, Attenuator, Amplifier, Mixer, Cry
 /// </summary>
 public sealed partial class SimCmu
 {
-    public SimDut Dut { get; set; } = SimDut.Cable;
+    /// <summary>One part that is always between the generator and the input in use (tests, and the examples of the wizards).</summary>
+    public SimDut Dut { get => _world.Dut; set => _world = new(value, null, null); }
+    /// <summary>The cables of the user, each between its own connectors; null = one part (<see cref="Dut"/>).</summary>
+    public VirtualCable[]? Cables { get => _world.Cables; set => _world = new(SimDut.Cable, value, null); }
+    /// <summary>A step of a wizard, with the device of the user in place of the example.</summary>
+    public void Example(SimDut step, VirtualCable device) => _world = new(step, null, device);
+    private sealed record World(SimDut Dut, VirtualCable[]? Cables, VirtualCable? Device); private volatile World _world = new(SimDut.Cable, null, null);
     /// <summary>Pauses as long as the real unit measures; off for tests.</summary>
     public bool RealTime { get; set; } = true; /// <summary>For the self test: as if the cable is pulled out.</summary>
     /// <summary>The speed of COM 1 of the simulated unit.</summary>
@@ -33,7 +39,7 @@ public sealed partial class SimCmu
     public static readonly (SimDut Dut, string Name)[] Names =
     [
         (SimDut.Cable, "Cable from RF3 OUT to RF2"), (SimDut.BandPass, "Band-pass filter 900 MHz"), (SimDut.LowPass, "Low-pass filter 500 MHz"), (SimDut.Attenuator, "Attenuator 20 dB"), (SimDut.Amplifier, "Amplifier 20 dB"), (SimDut.Mixer, "Mixer with an oscillator of 800 MHz"), (SimDut.Crystal, "Quartz crystal 12 MHz, in series"), (SimDut.Inductor, "Inductor 100 nH, in series"), (SimDut.Capacitor, "Capacitor 10 pF, in series"),
-        (SimDut.NoiseSource, "Noise source"), (SimDut.NoiseSourceOff, "Noise source, switched off"), (SimDut.NoiseThroughFilter, "Noise source and band-pass filter"), (SimDut.NoiseThroughAmplifier, "Noise source and amplifier"), (SimDut.NoiseOffThroughAmplifier, "Amplifier, noise source off"), (SimDut.Antenna, "Antenna with radio stations"), (SimDut.BridgeOpen, "Bridge with an open end"), (SimDut.BridgeShort, "Bridge with a short"), (SimDut.BridgeLoad, "Bridge with a 50 Ω load"), (SimDut.BridgeAntenna, "Bridge with an antenna for 868 MHz"), (SimDut.SenderQpsk, "Transmitter with QPSK, 433.92 MHz"), (SimDut.SenderQam, "Transmitter with 16-QAM, 433.92 MHz"), (SimDut.SenderFsk, "Transmitter with FSK, 433.92 MHz"), (SimDut.SenderOok, "Remote control (on-off), 433.92 MHz"), (SimDut.Radio, "FM radio 433.5 MHz behind 30 dB"), (SimDut.Tuner, "Stereo receiver, 98 MHz"), (SimDut.Clock, "Crystal oscillator 10 MHz that warms up"), (SimDut.Nothing, "Nothing"),
+        (SimDut.NoiseSource, "Noise source"), (SimDut.NoiseSourceOff, "Noise source, switched off"), (SimDut.NoiseThroughFilter, "Noise source and band-pass filter"), (SimDut.NoiseThroughAmplifier, "Noise source and amplifier"), (SimDut.NoiseOffThroughAmplifier, "Amplifier, noise source off"), (SimDut.Antenna, "Antenna with radio stations"), (SimDut.BridgeOpen, "Bridge with an open end"), (SimDut.BridgeShort, "Bridge with a short"), (SimDut.BridgeLoad, "Bridge with a 50 Ω load"), (SimDut.BridgeAntenna, "Bridge with an antenna for 868 MHz"), (SimDut.SenderQpsk, "Transmitter with QPSK, 433.92 MHz"), (SimDut.SenderQam, "Transmitter with 16-QAM, 433.92 MHz"), (SimDut.SenderFsk, "Transmitter with FSK, 433.92 MHz"), (SimDut.SenderOok, "Remote control (on-off), 433.92 MHz"), (SimDut.Radio, "FM radio 433.5 MHz behind 30 dB"), (SimDut.Tuner, "Stereo receiver, 98 MHz"), (SimDut.Clock, "Crystal oscillator 10 MHz that warms up"), (SimDut.Oscillator, "Oscillator 1 GHz"), (SimDut.Nothing, "Nothing"),
     ];
 
     public SimCmu()
@@ -54,7 +60,7 @@ public sealed partial class SimCmu
     /// <summary>One command line for the base system (secondary address 0) or the function group; null = no answer.</summary>
     internal byte[]? Do(int secondary, string line)
     {
-        line = line.Trim(); if (line.Length == 0) return null; int sp = line.IndexOf(' '); string head = (sp < 0 ? line : line[..sp]).TrimStart(':'), arg = sp < 0 ? "" : line[(sp + 1)..].Trim(); bool ask = head.EndsWith('?'); if (ask) head = head[..^1];
+        line = line.Trim(); if (line.Length == 0) return null; _w = Wired(); int sp = line.IndexOf(' '); string head = (sp < 0 ? line : line[..sp]).TrimStart(':'), arg = sp < 0 ? "" : line[(sp + 1)..].Trim(); bool ask = head.EndsWith('?'); if (ask) head = head[..^1];
         string? a; try { a = secondary == 0 ? Base(head, ask, arg) : secondary == 2 ? Audio(head, ask, arg) : secondary == 3 ? Amps(head, ask, arg) : Rf(head, ask, arg); } catch (FormatException) { _errors.Enqueue("-120,\"Numeric data error\""); a = null; } if (_bin != null) { var b = _bin; _bin = null; return b; } return a == null ? null : Encoding.ASCII.GetBytes(a + "\n");
     }
     private byte[]? _bin;
@@ -91,7 +97,7 @@ public sealed partial class SimCmu
     private double Longest => V("POW:FREQ:BAND") switch { >= 1e6 => 9.7536e-3, >= 5e5 => 14.63e-3, >= 2e5 => 39.01e-3, >= 1e5 => 65.02e-3, var b => 6177 / b };
     /// <summary>Time in seconds from the start of a measurement to the external trigger of the simulated unit; infinite = nothing is connected. The unit gives up after <see cref="GivesUp"/> seconds.</summary>
     public static double External { get; set; } = .12; public static double GivesUp { get; set; } = 10; private long _armed;
-    private double Trigger_() => Math.Min(GivesUp, Comes()); private double Comes() => _s["TRIG:SOUR"] switch { "IMM" => 0, "EXT" => External, _ => _tx ? .01 : double.PositiveInfinity };
+    private double Trigger_() => Math.Min(GivesUp, Comes()); private double Comes() => _s["TRIG:SOUR"] switch { "IMM" => 0, "EXT" => External, _ => (_world.Cables == null ? _tx : Tones().Any(t => t.Dbm > V("LEV:MAX") - 40)) ? .01 : double.PositiveInfinity };
     private readonly Dictionary<int, double> _listF = [], _listL = []; private int _listN = 50; private double _listDwell = .5;
     private string? Rf(string h, bool ask, string arg)
     {
@@ -121,27 +127,53 @@ public sealed partial class SimCmu
     private static double Db(Cx z) => 20 * Math.Log10(Math.Max(1e-9, z.Abs));
     private static double Filter(double f) { double q = Math.Abs(f / 9e8 - 9e8 / Math.Max(1, f)) * 9e8 / 25e6; return -1.6 - 10 * Math.Log10(1 + .05 * Math.Pow(Math.Cos(4 * Math.Acos(Math.Min(1, q))), 2) * (q <= 1 ? 1 : 0) + (q > 1 ? .05 * Math.Pow(Math.Cosh(4 * Math.Acosh(q)), 2) : 0)) is var a && a < -75 ? -75 : a; }
     private static double Reflect(double f) { var z = new Cx(38, 0) + new Cx(0, 2 * Math.PI * 45e-9 * (f - 868e6 * 868e6 / f)); var g = (z - 50) / (z + 50); return g.Abs; }
-    /// <summary>The device under test without the cables, in dB.</summary>
-    public double Through(double f) => Dut switch
+    /// <summary>The loss of a usual cable with its connectors, in dB.</summary>
+    public static double Typical(double f) => Loss(f);
+    /// <summary>What is connected to the input that is chosen: where the signal comes from, the part that it goes through, the output of the unit that feeds it, and the loss behind the part.</summary>
+    /// <param name="Source">Cable = the generator.</param><param name="Before">The usual cable in front of the part.</param>
+    private readonly record struct Wire(SimDut Source, SimDut Part, string From, VirtualCable? Cable, bool Before); private Wire _w;
+    /// <summary>A source and a part of the older names with both.</summary>
+    public static (SimDut Source, SimDut Part) Split(SimDut d) => d switch { SimDut.NoiseThroughFilter => (SimDut.NoiseSource, SimDut.BandPass), SimDut.NoiseThroughAmplifier => (SimDut.NoiseSource, SimDut.Amplifier), SimDut.NoiseOffThroughAmplifier => (SimDut.NoiseSourceOff, SimDut.Amplifier), SimDut.BandPass or SimDut.LowPass or SimDut.Attenuator or SimDut.Amplifier or SimDut.Mixer or SimDut.Crystal or SimDut.Inductor or SimDut.Capacitor or SimDut.BridgeOpen or SimDut.BridgeShort or SimDut.BridgeLoad or SimDut.BridgeAntenna => (SimDut.Cable, d), _ => (d, SimDut.Cable) };
+    private Wire Wired()
     {
-        SimDut.BandPass or SimDut.NoiseThroughFilter => Filter(f), SimDut.LowPass => -.4 - 10 * Math.Log10(1 + Math.Pow(f / 5e8, 14)) is var a && a < -80 ? -80 : a, SimDut.Attenuator => -20 - f / 5e9, SimDut.Amplifier or SimDut.NoiseThroughAmplifier or SimDut.NoiseOffThroughAmplifier => 20 - 3 * Math.Pow(f / 2.7e9, 2) - 10 * Math.Log10(1 + Math.Pow(3e7 / f, 4)), SimDut.Nothing => -110,
+        var (dut, cables, device) = _world; string input = _s["INP"], output = _s["OUTP"]; if (cables == null) { var (s, p) = Split(dut); return new(s, device?.Part ?? p, output, device, true); }
+        if ((_tx || _list) && output == input || _aux && _s["OUTP:AUXT:OLEV"] == input) return new(SimDut.Cable, SimDut.Cable, input, null, true); /* the same connector for both: that is inside the unit, no cable is needed */
+        foreach (var c in cables) if (c.Into(input) is { } from) return new(VirtualCable.IsSource(from) ? Enum.Parse<SimDut>(from) : SimDut.Cable, c.Part, from, c, false); return new(SimDut.Nothing, SimDut.Cable, "", null, false);
+    }
+    /// <summary>What is between the generator and the input without the usual cable, in dB.</summary>
+    public double Through(double f) { var w = Wired(); return Gain(w.Part, f) - (w.Cable?.At(f) ?? 0); }
+    private static double Gain(SimDut part, double f) => part switch
+    {
+        SimDut.BandPass => Filter(f), SimDut.LowPass => -.4 - 10 * Math.Log10(1 + Math.Pow(f / 5e8, 14)) is var a && a < -80 ? -80 : a, SimDut.Attenuator => -20 - f / 5e9, SimDut.Amplifier => 20 - 3 * Math.Pow(f / 2.7e9, 2) - 10 * Math.Log10(1 + Math.Pow(3e7 / f, 4)),
         SimDut.Crystal => Db(new Cx(100, 0) / (new Cx(100, 0) + Crystal(f))), SimDut.Inductor => Db(new Cx(100, 0) / (new Cx(100, 0) + 1 / (1 / new Cx(1.5 * Math.Sqrt(f / 1e8), 2 * Math.PI * f * 100e-9) + new Cx(0, 2 * Math.PI * f * .25e-12)))), SimDut.Capacitor => Db(new Cx(100, 0) / (new Cx(100, 0) + new Cx(.3, 2 * Math.PI * f * 1.1e-9 - 1 / (2 * Math.PI * f * 10e-12)))),
-        SimDut.BridgeOpen or SimDut.BridgeShort => -12.5 - f / 1e9 + (Dut == SimDut.BridgeOpen ? .4 : -.4) * Math.Sin(f / 1.1e8), SimDut.BridgeLoad => -12.5 - f / 1e9 - 34, SimDut.BridgeAntenna => -12.5 - f / 1e9 + 20 * Math.Log10(Math.Max(.02, Reflect(f))), SimDut.NoiseSource or SimDut.NoiseSourceOff or SimDut.Antenna => -300, SimDut.Mixer => -45, _ => 0,
+        SimDut.BridgeOpen or SimDut.BridgeShort => -12.5 - f / 1e9 + (part == SimDut.BridgeOpen ? .4 : -.4) * Math.Sin(f / 1.1e8), SimDut.BridgeLoad => -12.5 - f / 1e9 - 34, SimDut.BridgeAntenna => -12.5 - f / 1e9 + 20 * Math.Log10(Math.Max(.02, Reflect(f))), SimDut.Mixer => -45, _ => 0,
     };
     private static Cx Crystal(double f) { double w = 2 * Math.PI * f; var m = new Cx(12, w * 10e-3 - 1 / (w * 17.59e-15)); return 1 / (1 / m + new Cx(0, w * 5e-12)); }
     /// <summary>One line at the input: frequency, level in dBm, and which generator it comes from (for the modulation).</summary>
     private readonly record struct Tone(double F, double Dbm, int Of);
-    private bool ToInput => _s["OUTP"] != _s["INP"];
+    /// <summary>All lines at the input. Their levels are as the unit tells them, so with its external loss.</summary>
     private List<Tone> Tones()
     {
-        var l = new List<Tone>(); if (_live) { double f = LiveHz, p = Num(_k29["SOUR:RFG:LEV"]) - Loss(f) + Through(f); l.Add(new(f, p, 6)); return l; } if (Dut == SimDut.Clock) { l.Add(new(ClockFrequency, 3.1, 5)); l.Add(new(2 * ClockFrequency, -31, 0)); return l; } if (Dut == SimDut.Radio && !_tx && !_aux) { double back = RadioLoss - InLoss; l.Add(new(RadioChannel + RadioError, 36.8 - back, 7)); l.Add(new(2 * (RadioChannel + RadioError), -31 - back, 0)); return l; } if (Dut is SimDut.Radio or SimDut.Tuner) return l; if (Sender(Dut) is { } sent) { l.Add(new(sent.F, sent.Dbm, 4)); l.Add(new(2 * sent.F, sent.Dbm - 44, 0)); return l; } if (Dut == SimDut.Antenna) { foreach (var (f, p) in new[] { (198e3, -71.0), (621e3, -52), (927e3, -58), (1.512e6, -63), (3.985e6, -74), (5.955e6, -66), (6.155e6, -59), (7.345e6, -61), (9.52e6, -57), (11.78e6, -64), (15.4e6, -69), (88.3e6, -62.0), (91.7e6, -48), (94.2e6, -55), (97.5e6, -44), (101.1e6, -66), (105.6e6, -51), (174.93e6, -70), (225.6e6, -72), (433.92e6, -78), (806e6, -58), (947.4e6, -52), (1842.6e6, -61), (2140e6, -63) }) l.Add(new(f, p + .4 * Math.Sin(_phase += .02), 3)); return l; }
-        if (Dut is SimDut.NoiseSource or SimDut.NoiseSourceOff or SimDut.NoiseThroughFilter or SimDut.NoiseThroughAmplifier or SimDut.NoiseOffThroughAmplifier or SimDut.Nothing) return l; if (Dut == SimDut.Oscillator) { l.Add(new(1e9 + 12345, -6.2, 0)); l.Add(new(2e9 + 24690, -41, 0)); return l; }
-        var g = new List<(double F, double P, int Of)>(); if (_tx) { double f = V("SOUR:RFG:TX:FREQ"), p = V("SOUR:RFG:TX:LEV") - LowRange.Weak(f); g.Add((f, p, 1)); g.Add((2 * f, p - 38, 0)); g.Add((3 * f, p - 46, 0)); } else if (_list) { int k = 1 + (int)(Environment.TickCount64 / Math.Max(1, _listDwell) % _listN); g.Add((_listF.GetValueOrDefault(k, 9e8), _listL.GetValueOrDefault(k, -30), 1)); }
-        if (_aux && _s["OUTP:AUXT:OLEV"] == _s["OUTP"] && double.TryParse(_s["SOUR:RFG:AUXT:OLEV"], NumberStyles.Float, Inv, out double al)) { double fa = V("SOUR:RFG:AUXT:FREQ:" + _s["SOUR:RFG:AUXT:PATH"]); al += V($"CORR:LOSS:OUTP{_s["OUTP"][^1]}:AUXT:OLEV"); g.Add((_s["SOUR:RFG:MOD"] == "SSB" ? fa + V("SOUR:RFG:MOD:SSB:FREQ") : fa, al, 2)); }
-        if (Dut == SimDut.Mixer) { if (!_tx) l.Add(new(8e8, -28, 0)); if (_tx) { double f = V("SOUR:RFG:TX:FREQ"), p = V("SOUR:RFG:TX:LEV") - LowRange.Weak(f) - Loss(f); foreach (var (q, d) in new[] { (f + 8e8, -6.8), (Math.Abs(f - 8e8), -6.8), (f, -35.0), (8e8, 0) }) l.Add(new(q, (d == 0 ? -28 : p + d - 10 * Math.Log10(1 + Math.Pow(10, (p - 3) / 10))), d == 0 ? 0 : 1)); } return l; }
-        bool amp = Dut == SimDut.Amplifier; double sum = 0; var main = new List<(double F, double Out, int Of)>(); foreach (var (f, p, of) in g) { double o = p - Loss(f) + Through(f); main.Add((f, o, of)); if (of > 0) sum += Math.Pow(10, o / 10); }
-        double psat = 14, squeeze = amp ? -10 * Math.Log10(Math.Pow(1 + Math.Pow(sum / Math.Pow(10, psat / 10), 2), .5)) : 0; foreach (var (f, o, of) in main) l.Add(new(f, o + squeeze, of));
-        if (amp && sum > 0) { var t = main.Where(m => m.Of > 0).ToArray(); foreach (var (f, o, of) in t) { l.Add(new(2 * f, 2 * o - 32, 0)); l.Add(new(3 * f, 3 * o - 48, 0)); } if (t.Length == 2) { var (a, b) = (t[0], t[1]); l.Add(new(2 * a.F - b.F, 2 * a.Out + b.Out - 48, 0)); l.Add(new(2 * b.F - a.F, 2 * b.Out + a.Out - 48, 0)); } } return l;
+        var l = new List<Tone>(); var w = _w; if (w.Source is SimDut.NoiseSource or SimDut.NoiseSourceOff or SimDut.Nothing or SimDut.Tuner) return l; if (w.Source == SimDut.Radio) { if (_tx || _aux) return l; double back = RadioLoss - InLoss; l.Add(new(RadioChannel + RadioError, 36.8 - back, 7)); l.Add(new(2 * (RadioChannel + RadioError), -31 - back, 0)); return l; }
+        // what goes in
+        var g = new List<(double F, double P, int Of)>(); if (Sender(w.Source) is { } sent) { g.Add((sent.F, sent.Dbm, 4)); g.Add((2 * sent.F, sent.Dbm - 44, 0)); }
+        else if (w.Source == SimDut.Clock) { g.Add((ClockFrequency, 3.1, 5)); g.Add((2 * ClockFrequency, -31, 0)); } else if (w.Source == SimDut.Oscillator) { g.Add((1e9 + 12345, -6.2, 0)); g.Add((2e9 + 24690, -41, 0)); }
+        else if (w.Source == SimDut.Antenna) { foreach (var (f, p) in new[] { (198e3, -71.0), (621e3, -52), (927e3, -58), (1.512e6, -63), (3.985e6, -74), (5.955e6, -66), (6.155e6, -59), (7.345e6, -61), (9.52e6, -57), (11.78e6, -64), (15.4e6, -69), (88.3e6, -62.0), (91.7e6, -48), (94.2e6, -55), (97.5e6, -44), (101.1e6, -66), (105.6e6, -51), (174.93e6, -70), (225.6e6, -72), (433.92e6, -78), (806e6, -58), (947.4e6, -52), (1842.6e6, -61), (2140e6, -63) }) g.Add((f, p + .4 * Math.Sin(_phase += .02), 3)); }
+        else
+        {
+            if (_live) { if (_world.Cables == null || _k29["OUTP:STAT"] == w.From) g.Add((LiveHz, Num(_k29["SOUR:RFG:LEV"]), 6)); }
+            else
+            {
+                bool first = _s["OUTP"] == w.From; if (_tx && first) { double f = V("SOUR:RFG:TX:FREQ"), p = V("SOUR:RFG:TX:LEV") + OutLoss - LowRange.Weak(f); g.Add((f, p, 1)); g.Add((2 * f, p - 38, 0)); g.Add((3 * f, p - 46, 0)); } else if (_list && first) { int k = 1 + (int)(Environment.TickCount64 / Math.Max(1, _listDwell) % _listN); g.Add((_listF.GetValueOrDefault(k, 9e8), _listL.GetValueOrDefault(k, -30) + OutLoss, 1)); }
+                if (_aux && _s["OUTP:AUXT:OLEV"] == w.From && double.TryParse(_s["SOUR:RFG:AUXT:OLEV"], NumberStyles.Float, Inv, out double al)) { double fa = V("SOUR:RFG:AUXT:FREQ:" + _s["SOUR:RFG:AUXT:PATH"]); al += V($"CORR:LOSS:OUTP{w.From[^1]}:AUXT:OLEV"); g.Add((_s["SOUR:RFG:MOD"] == "SSB" ? fa + V("SOUR:RFG:MOD:SSB:FREQ") : fa, al, 2)); }
+            }
+            if (w.Before) for (int i = 0; i < g.Count; i++) g[i] = g[i] with { P = g[i].P - Loss(g[i].F) };
+        }
+        // what comes out of the part, and what is left of it behind the cable
+        void Out(double f, double p, int of) => l.Add(new(f, p - (w.Cable?.At(f) ?? 0) + InLoss, of)); if (w.Part == SimDut.Mixer) { Out(8e8, -28, 0); foreach (var (f, p, of) in g) if (of > 0) foreach (var (q, d) in new[] { (f + 8e8, -6.8), (Math.Abs(f - 8e8), -6.8), (f, -35.0) }) Out(q, p + d - 10 * Math.Log10(1 + Math.Pow(10, (p - 3) / 10)), of); return l; }
+        bool amp = w.Part == SimDut.Amplifier; double sum = 0; var main = new List<(double F, double Out, int Of)>(); foreach (var (f, p, of) in g) { double o = p + Gain(w.Part, f); main.Add((f, o, of)); if (of > 0) sum += Math.Pow(10, o / 10); }
+        double psat = 14, squeeze = amp ? -10 * Math.Log10(Math.Pow(1 + Math.Pow(sum / Math.Pow(10, psat / 10), 2), .5)) : 0; foreach (var (f, o, of) in main) Out(f, o + squeeze, of);
+        if (amp && sum > 0) { var t = main.Where(m => m.Of > 0).ToArray(); foreach (var (f, o, of) in t) { Out(2 * f, 2 * o - 32, 0); Out(3 * f, 3 * o - 48, 0); } if (t.Length == 2) { var (a, b) = (t[0], t[1]); Out(2 * a.F - b.F, 2 * a.Out + b.Out - 48, 0); Out(2 * b.F - a.F, 2 * b.Out + a.Out - 48, 0); } } return l;
     }
     /// <summary>Strength of the simulated noise source above 290 K in dB. 93 dB is a noise generator with an amplifier: +10 dBm in total.</summary>
     public double SourceEnr { get; set; } = 35;
@@ -151,8 +183,9 @@ public sealed partial class SimCmu
     /// <summary>Noise at the input in dBm/Hz, with the noise of the receiver for this level setting.</summary>
     private double Noise(double f, double level)
     {
-        double q = _s["INP"] switch { "RF1" => 13, "RF4" => -22, _ => 0 }, l = level - q; double floor = -142 + (l <= -20 ? 0 : l < 0 ? (l + 20) * .25 : l < 15 ? 5 + l * .87 : 18 + (l - 15)) + q + (_s["LEV:ATT"] == "LNO" ? 0 : _s["LEV:ATT"] == "LDIS" ? 14 : 9) + f / 2.7e9; double n = Math.Pow(10, floor / 10), enr = SourceEnr - 2 * f / 2.7e9;
-        double ext = Dut switch { SimDut.NoiseSource => Math.Pow(10, (Kt + enr) / 10), SimDut.NoiseThroughFilter => Math.Pow(10, (Kt + enr + Through(f)) / 10), SimDut.NoiseThroughAmplifier => (Math.Pow(10, enr / 10) + Math.Pow(10, .35)) * Math.Pow(10, (Kt + Through(f)) / 10), SimDut.NoiseOffThroughAmplifier or SimDut.Amplifier => Math.Pow(10, .35) * Math.Pow(10, (Kt + Through(f)) / 10), _ => Math.Pow(10, Kt / 10) }; return n + ext;
+        var w = _w; double back = InLoss, q = _s["INP"] switch { "RF1" => 13, "RF4" => -22, _ => 0 }, l = level - back - q; double floor = -142 + (l <= -20 ? 0 : l < 0 ? (l + 20) * .25 : l < 15 ? 5 + l * .87 : 18 + (l - 15)) + q + (_s["LEV:ATT"] == "LNO" ? 0 : _s["LEV:ATT"] == "LDIS" ? 14 : 9) + f / 2.7e9; double n = Math.Pow(10, floor / 10), hot = w.Source == SimDut.NoiseSource ? Math.Pow(10, (SourceEnr - 2 * f / 2.7e9) / 10) : 0, behind = w.Cable == null ? 1 : Math.Pow(10, -w.Cable.At(f) / 10), through = Math.Pow(10, Gain(w.Part, f) / 10) * behind; bool amp = w.Part == SimDut.Amplifier;
+        // the noise of the source above that of a resistor, and that of the amplifier: a noise figure of 3.5 dB
+        double ext = Math.Pow(10, Kt / 10) * ((hot + (amp ? Math.Pow(10, .35) : 0)) * through + (amp ? Math.Max(0, 1 - behind) : 1)); return (n + ext) * Math.Pow(10, back / 10);
     }
     private double Gauss() { double u = 1 - _r.NextDouble(); return Math.Sqrt(-2 * Math.Log(u)) * Math.Cos(2 * Math.PI * _r.NextDouble()); }
     /// <summary>The generator signal as lines: carrier and sidebands with their voltage relative to the set level.</summary>
@@ -169,7 +202,7 @@ public sealed partial class SimCmu
     /// <summary>A digital signal in a spectrum: many lines beside each other.</summary>
     private static List<(double Df, double A)> Broad(double rate) { const int n = 41; return [.. Enumerable.Range(0, n).Select(i => ((i - n / 2) * rate / n, 1 / Math.Sqrt(n)))]; }
     private static double Bessel(int n, double x) { int m = 60 + 4 * n + (int)(3 * x); double s = 0; for (int i = 0; i < m; i++) { double t = Math.PI * (i + .5) / m; s += Math.Cos(n * t - x * Math.Sin(t)); } return s / m; }
-    private double Total() { double p = 0; foreach (var t in Tones()) p += Math.Pow(10, t.Dbm / 10); p += Noise(1e9, V("LEV:MAX")) * 5e6; double d = 10 * Math.Log10(p); if (_s["INP"] == "RF2" && d < -18 || _s["INP"] == "RF1" && d < -5) return double.NaN; return d + .02 * Gauss(); }
+    private double Total() { double p = 0; foreach (var t in Tones()) p += Math.Pow(10, t.Dbm / 10); p += Noise(1e9, V("LEV:MAX")) * 5e6; double d = 10 * Math.Log10(p); if (_s["INP"] == "RF2" && d - InLoss < -18 || _s["INP"] == "RF1" && d - InLoss < -5) return double.NaN; return d + .02 * Gauss(); }
     /// <summary>What the receiver reads too low below 10 MHz, as in the real unit.</summary>
     private double Low(double f, double tuned) => LowRange.Loss(_s["INP"], f, tuned, V("LEV:MAX") - V("CORR:LOSS:INP" + _s["INP"][^1]));
     private double In(double f, double bw, double level) { double p = Noise(f, level) * bw * 1.06 * (1 + .04 * Gauss()); var lines = Lines(); foreach (var t in Tones()) foreach (var (d, a) in t.Of == 1 ? lines : [(0, 1)]) { double x = Math.Abs(f - t.F - d) / (bw / 2); if (x < 6) p += Math.Pow(10, (t.Dbm - Low(t.F, f)) / 10) * a * a * Math.Pow(10, -.3 * x * x); } return 10 * Math.Log10(p); }
@@ -188,7 +221,7 @@ public sealed partial class SimCmu
         double strongest = -200, beside = -200, much = Wide() - lev - 10; if (much > 0) { _over = true; for (int i = 0; i < n; i++) p[i] *= Math.Pow(10, -.5 * much / 10); } var lines = Lines(); var real = Tones(); foreach (var t in real.Concat(Own(real, lev)))
         {
             double pt = Math.Pow(10, t.Dbm / 10); if (t.F < f0 - 2 * rbw || t.F > f0 + s + 2 * rbw) beside = Math.Max(beside, t.Dbm); else strongest = Math.Max(strongest, t.Dbm); if (t.F < f0 - s || t.F > f0 + 2 * s) continue; bool fm = t.Of == 3 && t.F > 3e7; double wob = fm ? 60e3 * Math.Sin(_phase * 40 + t.F) : 0;
-            foreach (var (d, a) in t.Of == 1 ? lines : t.Of == 6 ? LiveLines() : t.Of == 3 ? [(wob, 1)] : t.Of == 4 ? Broad(Sender(Dut)!.Value.Rate) : [(0.0, 1.0)])
+            foreach (var (d, a) in t.Of == 1 ? lines : t.Of == 6 ? LiveLines() : t.Of == 3 ? [(wob, 1)] : t.Of == 4 ? Broad(Sender(_w.Source)!.Value.Rate) : [(0.0, 1.0)])
             {
                 double ft = t.F + d, w = fm ? Math.Max(rbw, 90e3) : rbw; for (int i = Math.Max(0, (int)((ft - f0 - 6 * w) / step) - 1); i < n && f0 + i * step < ft + 6 * w; i++) { double f = f0 + i * step; if (rms && step > w / 3) { double q = w / 1.6651, u = (f - ft - step / 2) / q, v = (f - ft + step / 2) / q; p[i] += pt * a * a * q * .8862 * (Erf(v) - Erf(u)) / step; } else { double dx = Math.Max(0, Math.Abs(f - ft) - (rms ? 0 : step / 2)) / (w / 2); p[i] += pt * a * a * Math.Pow(10, -.301 * dx * dx); } }
                 if (Math.Abs(a) > .7 && t.Of < 3) for (int i = 0; i < n; i++) { double df = Math.Abs(f0 + i * step - ft); if (df > rbw && df < 5e6) p[i] += pt * rbw * L(df) * -Math.Log(1 - _r.NextDouble()); }
@@ -201,8 +234,8 @@ public sealed partial class SimCmu
     private static double L(double f) => Math.Pow(10, -10.8) / (1 + Math.Pow(f / 2e4, 2)) + 1e-14;
     private string PowerTime()
     {
-        double f = V("POW:FREQ:CENT"), bw = V("POW:FREQ:BAND"), span = V("POW:TIME:SPAN"), del = V("POW:TIME:DEL"), on = In(f, bw, V("LEV:MAX")) + .003 * Gauss() /* as the real unit repeats it */, off = 10 * Math.Log10(Noise(f, V("LEV:MAX")) * bw); int n = 501; bool pulse = _s["SOUR:RFG:PULS:STAT"] == "ON" && _tx; double t0 = _s["TRIG:SOUR"] == "IMM" ? _r.NextDouble() * 577e-6 * 8 : 0, tr = Math.Max(.7 / bw, 1e-6); var v = new double[n];
-        for (int i = 0; i < n; i++) { double t = del + span * i / (n - 1), a = 1; if (pulse) { double u = ((t + t0) % 1.154e-3 + 1.154e-3) % 1.154e-3; a = u < 577e-6 ? 1 - Math.Exp(-2.2 * u / tr) : Math.Exp(-2.2 * (u - 577e-6) / tr); } double am = 1; if (_s["SOUR:RFG:MOD"] == "AM" && _tx) am = 1 + V("SOUR:RFG:MOD:AM:IND") / 100 * Math.Sin(2 * Math.PI * V("SOUR:RFG:MOD:FREQ1") * t); v[i] = 10 * Math.Log10(Math.Pow(10, on / 10) * a * a * am * am + Math.Pow(10, off / 10) * -Math.Log(1 - _r.NextDouble())); }
+        double f = V("POW:FREQ:CENT"), bw = V("POW:FREQ:BAND"), span = V("POW:TIME:SPAN"), del = V("POW:TIME:DEL"), on = In(f, bw, V("LEV:MAX")) + .003 * Gauss() /* as the real unit repeats it */, off = 10 * Math.Log10(Noise(f, V("LEV:MAX")) * bw); int n = 501; bool own = _w.Source == SimDut.Cable && _s["OUTP"] == _w.From, pulse = _s["SOUR:RFG:PULS:STAT"] == "ON" && _tx && own; double t0 = _s["TRIG:SOUR"] == "IMM" ? _r.NextDouble() * 577e-6 * 8 : 0, tr = Math.Max(.7 / bw, 1e-6); var v = new double[n];
+        for (int i = 0; i < n; i++) { double t = del + span * i / (n - 1), a = 1; if (pulse) { double u = ((t + t0) % 1.154e-3 + 1.154e-3) % 1.154e-3; a = u < 577e-6 ? 1 - Math.Exp(-2.2 * u / tr) : Math.Exp(-2.2 * (u - 577e-6) / tr); } double am = 1; if (_s["SOUR:RFG:MOD"] == "AM" && _tx && own) am = 1 + V("SOUR:RFG:MOD:AM:IND") / 100 * Math.Sin(2 * Math.PI * V("SOUR:RFG:MOD:FREQ1") * t); v[i] = 10 * Math.Log10(Math.Pow(10, on / 10) * a * a * am * am + Math.Pow(10, off / 10) * -Math.Log(1 - _r.NextDouble())); }
         Pause((int)(40 + 1000 * span)); return string.Join(',', v.Select(N));
     }
     private string Path(string way) => _s.GetValueOrDefault("CONF:IQIF:" + way + "P", "BYP");
@@ -215,11 +248,11 @@ public sealed partial class SimCmu
         bool outside = Path("RX") == "IOIO" || Path("TX") == "IOIO"; if (outside) for (int i = 0; i < m; i++) { double p = 2 * Math.PI * 1e5 * i / fs, v = Path("RX") == "IOIO" ? .2 : .02; re[i] += v * Math.Cos(p) + .02 * v; im[i] += v * 1.035 * Math.Sin(p + .026) - .01 * v; } string mod = _s["SOUR:RFG:MOD"]; bool pulse = _s["SOUR:RFG:PULS:STAT"] == "ON"; double worst = -200; foreach (var t in outside ? [] : Tones())
         {
             double df = t.F - fc + (t.Of == 5 ? ClockRate(Since) : 0); if (Math.Abs(df) > fs * .6) continue; worst = Math.Max(worst, t.Dbm); double a = Math.Sqrt(Math.Pow(10, (t.Dbm - Low(t.F, fc)) / 10) * 1e-3 * 50), now = Since, turns = t.Of == 5 ? ClockTurns(now) - (fc - ClockFrequency) * now : df * now /* the phase goes on from record to record, as in the real unit */, ph = 2 * Math.PI * (t.Of is 1 or 5 ? turns - Math.Floor(turns) : _r.NextDouble()), t0 = _r.NextDouble() * 1e-2, walk = 0, live = 0, sd = 2 * Math.PI * Math.Sqrt(Math.Pow(10, -10.8) * 4e8 * .5 / fs) * (t.Of is 1 or 5 && n <= 512 ? .1 : 1.4);
-            var (di, dq) = t.Of == 4 ? Data(Sender(Dut)!.Value.Kind, Sender(Dut)!.Value.Rate, fs, m) : ([], []); bool amp = t.Of == 1 && Dut == SimDut.Amplifier && mod == "AM"; double raw = amp ? Math.Pow(10, (V("SOUR:RFG:TX:LEV") - Loss(t.F) + Through(t.F)) / 10) : 0;
+            var (di, dq) = t.Of == 4 ? Data(Sender(_w.Source)!.Value.Kind, Sender(_w.Source)!.Value.Rate, fs, m) : ([], []); bool amp = t.Of == 1 && _w.Part == SimDut.Amplifier && mod == "AM"; double raw = amp ? Math.Pow(10, (V("SOUR:RFG:TX:LEV") + OutLoss - (_w.Before ? Loss(t.F) : 0) + Gain(_w.Part, t.F)) / 10) : 0, rest = amp ? Math.Pow(10, (InLoss - (_w.Cable?.At(t.F) ?? 0)) / 20) : 1;
             for (int i = 0; i < m; i++)
             {
                 double s = i / fs + t0; if (t.Of is 6 or 7) live += 2 * Math.PI * (t.Of == 6 ? LiveDeviation(s) : RadioDeviation(s)) / fs; double e = a, p = live + ph + 2 * Math.PI * df * i / fs + (walk += sd * Gauss() * .7);
-                if (t.Of == 1) { switch (mod) { case "AM": { double h = 1 + V("SOUR:RFG:MOD:AM:IND") / 100 * Math.Sin(2 * Math.PI * V("SOUR:RFG:MOD:FREQ1") * s); if (amp) { var (g, turn) = Squeeze(raw * h * h); e = Math.Sqrt(raw * 1e-3 * 50) * g; p += turn; } e *= h; break; } case "DSB": e *= Math.Sqrt(2) * Math.Sin(2 * Math.PI * V("SOUR:RFG:MOD:FREQ1") * s); break; case "SSB": p += 2 * Math.PI * V("SOUR:RFG:MOD:SSB:FREQ") * s; break; case "FM": { double fm = V("SOUR:RFG:MOD:FM:FREQ"); p += V("SOUR:RFG:MOD:FM:DEV") / fm * Math.Sin(2 * Math.PI * fm * s); break; } case "FMST": { double fa = V("SOUR:RFG:MOD:FMST:AUD:FREQ"); p += V("SOUR:RFG:MOD:FMST:AUD:DEV") / fa * Math.Sin(2 * Math.PI * fa * s) + V("SOUR:RFG:MOD:FMST:PIL:DEV") / 19e3 * Math.Sin(2 * Math.PI * 19e3 * s); break; } } if (pulse && s % 1.154e-3 > 577e-6) e = 0; }
+                if (t.Of == 1) { switch (mod) { case "AM": { double h = 1 + V("SOUR:RFG:MOD:AM:IND") / 100 * Math.Sin(2 * Math.PI * V("SOUR:RFG:MOD:FREQ1") * s); if (amp) { var (g, turn) = Squeeze(raw * h * h); e = Math.Sqrt(raw * 1e-3 * 50) * g * rest; p += turn; } e *= h; break; } case "DSB": e *= Math.Sqrt(2) * Math.Sin(2 * Math.PI * V("SOUR:RFG:MOD:FREQ1") * s); break; case "SSB": p += 2 * Math.PI * V("SOUR:RFG:MOD:SSB:FREQ") * s; break; case "FM": { double fm = V("SOUR:RFG:MOD:FM:FREQ"); p += V("SOUR:RFG:MOD:FM:DEV") / fm * Math.Sin(2 * Math.PI * fm * s); break; } case "FMST": { double fa = V("SOUR:RFG:MOD:FMST:AUD:FREQ"); p += V("SOUR:RFG:MOD:FMST:AUD:DEV") / fa * Math.Sin(2 * Math.PI * fa * s) + V("SOUR:RFG:MOD:FMST:PIL:DEV") / 19e3 * Math.Sin(2 * Math.PI * 19e3 * s); break; } } if (pulse && s % 1.154e-3 > 577e-6) e = 0; }
                 if (t.Of == 3 && t.F < 3e7) e *= 1 + .5 * Math.Sin(2 * Math.PI * 800 * s) + .3 * Math.Sin(2 * Math.PI * 2700 * s); /* broadcast below 30 MHz has amplitude modulation */ else if (t.Of == 3) p += 45e3 / 1000 * Math.Sin(2 * Math.PI * 1000 * s) + 20e3 / 3300 * Math.Sin(2 * Math.PI * 3300 * s); if (t.Of == 4) { double c = e * Math.Cos(p), u = e * Math.Sin(p); re[i] += c * di[i] - u * dq[i]; im[i] += c * dq[i] + u * di[i]; continue; } re[i] += e * Math.Cos(p); im[i] += e * Math.Sin(p);
             }
         }

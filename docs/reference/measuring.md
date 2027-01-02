@@ -209,7 +209,7 @@ Everything between the connector and the point where you want to know the level:
 - The **place**: the input or the generator, and the connector.
 - Its **table** is below the list, in the frame with the same color as the selected line: one frequency with its loss on each line. An amplifier has negative numbers.
 
-A table can be typed, come from a CSV or S2P file, or be measured with the [Filter, cable or attenuator](wizards.md#ref-wizard-filter). Between two frequencies the program calculates the values.
+A table can be typed, come from a CSV or S2P file, or be measured with the [Filter, cable or attenuator](wizards.md#ref-wizard-filter). Between two frequencies the program calculates the values. Of an S2P file the program takes S21: a filter gets positive numbers, an amplifier negative ones.
 
 **Several parts in series**: add a line for each of them, with the same place. The correction is the sum of all checked ones at each frequency.
 

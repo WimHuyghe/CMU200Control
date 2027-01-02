@@ -135,7 +135,13 @@ public sealed class LevelCurve { public double Level { get; set; } public double
 public sealed class UiState
 {
     // ------------------------------------------------------------ connection
-    public GpibConnection Connection { get; set; } = new() { Address = 20 }; public bool ConnectAtStart { get; set; } public int SimulatedDut { get; set; } public bool ShowDisplay { get; set; } = true;
+    public GpibConnection Connection { get; set; } = new() { Address = 20 }; public bool ConnectAtStart { get; set; } /// <summary>−1 = the virtual cables of the user; else one part of the simulator between the connectors in use: a step of a wizard, or a test.</summary>
+    [JsonIgnore] public int SimulatedDut { get; set; } = App.Testing ? 0 : -1; /// <summary>The choice of the versions before 1.19, only to read their files.</summary>
+    [JsonPropertyName("SimulatedDut"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? SimulatedPart { get; set; }
+    private List<VirtualCable>? _cables; /// <summary>What is connected to the simulator.</summary>
+    public List<VirtualCable> VirtualCables { get => _cables ??= VirtualCable.Start(); set { _cables = value; CablesStored = value != null; } } /// <summary>The file had virtual cables.</summary>
+    [JsonIgnore] public bool CablesStored { get; private set; } /// <summary>A receiver with several connections in place of the cables; <see cref="SimDut.Cable"/> = the cables.</summary>
+    public SimDut VirtualDevice { get; set; } = SimDut.Cable; public bool ShowDisplay { get; set; } = true;
     public bool ExternalReference { get; set; } public double ReferenceHz { get; set; } = 10e6;
     // ------------------------------------------------------------ measuring
     public InputSettings Input { get; set; } = new(); public SweepSettings Sweep { get; set; } = new(); public PowerSettings Power { get; set; } = new(); public SignalSettings Signal { get; set; } = new(); public ResponseSettings Response { get; set; } = new(); public GeneratorSettings Generator { get; set; } = new(); public AudioSettings Audio { get; set; } = new();
@@ -269,6 +275,7 @@ public sealed class UiState
         CalShown ??= []; ResponseAverages = Math.Clamp(ResponseAverages, 0, 500); (Response.Start, Response.Stop) = Above(Response.Start, Response.Stop); Response.Frequency = Math.Max(ResponseSettings.Lowest, Response.Frequency); foreach (string k in new[] { "filter", "amplifier", "reflection", "impedance", "mixer" }) if (Wizards.TryGetValue(k, out var own) && own != null && own.TryGetValue("start", out double from)) { bool to = own.TryGetValue("stop", out double end); var (a, b) = Above(from, to ? end : 2.7e9); own["start"] = a; if (to) own["stop"] = b; }
         PeakCount = Math.Clamp(PeakCount, 1, 200); Markers.RemoveAll(m => m == null); var used = new HashSet<int>(); foreach (var m in Markers) { m.Name ??= ""; if (m.Number < 1 || !used.Add(m.Number)) { int n = 1; while (used.Contains(n) || Markers.Any(q => q.Number == n)) n++; m.Number = n; used.Add(n); } } if (Markers.Count > 0) { var r = Reference ?? Markers[0]; foreach (var m in Markers) m.Reference = m == r; if (r.Kind == MarkerKind.Delta) r.Kind = MarkerKind.Normal; Markers.Remove(r); Markers.Insert(0, r); } Follows.RemoveAll(t => t == null); foreach (var t in Follows) if (t.Marker == 0 ? t.Kind > FollowKind.BandPower : MarkerOf(t) == null) { t.Marker = 0; if (t.Kind > FollowKind.BandPower) t.Kind = FollowKind.PeakLevel; }
         if (Views is not { Length: 4 }) Views = [SignalView.Spectrum, SignalView.Level, SignalView.Frequency, SignalView.Report]; Known ??= new(); Device ??= new(); if (Input.Connector is not ("RF1" or "RF2" or "RF4")) Input.Connector = "RF2"; Sweep.Set(Sweep.Start, Sweep.Stop); HistoryMax = Math.Clamp(HistoryMax, 10, 50000); SignalMemory = SignalMemory > 0 ? Math.Clamp(SignalMemory, 5, 3600) : 0; HistoryTime = HistoryTime > 0 ? Math.Clamp(HistoryTime, 5, 7 * 86400) : 0; TimeShown = Math.Max(0, TimeShown); if (Enr.Length != EnrF.Length || Enr.Length == 0) (EnrF, Enr) = ([10e6, 2.7e9], [15, 15]);
+        if (SimulatedPart is { } old && _cables == null && Enum.IsDefined((SimDut)old)) (_cables, VirtualDevice) = VirtualCable.Before((SimDut)old, Generator.Output, Input.Connector); SimulatedPart = null; _cables = VirtualCable.Check(_cables); if (VirtualDevice is not (SimDut.Radio or SimDut.Tuner)) VirtualDevice = SimDut.Cable;
         Suit(null); /* older versions let every choice be made with every measurement */
     }
 }
